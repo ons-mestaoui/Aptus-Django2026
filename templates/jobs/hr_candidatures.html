@@ -55,40 +55,64 @@
 .d-none {
   display: none !important;
 }
+[data-theme="dark"] .cand-count-pill .text-secondary {
+  color: #ffffff !important;
+}
+[data-theme="dark"] .cand-search-input {
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .cand-search-input::placeholder {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .hr-sidebar-card select.form-select,
+[data-theme="dark"] .hr-sidebar-card select.form-select option {
+  color: #f8fafc !important;
+  background-color: #1e293b !important;
+}
+/* Override global.css .modal conflict so Bootstrap modal centers fullscreen */
+.cand-detail-modal.modal {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  background: rgba(15, 23, 42, 0.55) !important;
+  backdrop-filter: blur(6px) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  overflow-y: auto !important;
+}
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container py-4">
+<div class="container py-4" style="margin-top: -5rem;">
   <!-- Page Header -->
-  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-    <div>
-      <h1 class="h2 fw-bold mb-1 d-flex align-items-center gap-2" style="color:var(--text-primary);">
-        <i data-lucide="users" style="width:28px;height:28px;color:var(--accent-primary);"></i>
-        <span>Candidatures Reçues</span>
-      </h1>
-      <p class="text-secondary mb-0">Examinez et triez les candidatures pour vos postes</p>
-    </div>
-    <a href="{% url 'jobs:entreprise_posts' %}" class="btn btn-secondary" style="border-radius:12px; font-weight:600;">
-      <i data-lucide="briefcase" style="width:16px;height:16px;"></i>
-      <span>Gérer Mes Postes</span>
-    </a>
+  <div class="mb-4">
+    <h1 class="h2 fw-bold mb-1 d-flex align-items-center gap-2" style="color:var(--text-primary); letter-spacing: -0.5px;">
+      <i data-lucide="users" style="width:26px;height:26px;color:var(--accent-primary);"></i>
+      <span>Candidatures Reçues</span>
+    </h1>
+    <p class="text-secondary small mb-0" style="font-size: 0.9rem;">Examinez et triez les candidatures pour vos postes</p>
   </div>
 
-  <div class="hr-layout">
+  <div class="row g-4">
     <!-- ═══ SIDEBAR GAUCHE (Filtres Poste & Statut) ═══ -->
-    <aside>
+    <div class="col-lg-4 col-xl-3">
       <form method="GET" action="{% url 'jobs:entreprise_candidatures' %}">
         {% if query %}
           <input type="hidden" name="q" value="{{ query }}">
         {% endif %}
 
         <!-- Filtre par poste -->
-        <div class="hr-sidebar-card">
-          <h5 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-tertiary); font-weight: 800; letter-spacing: 0.1em; margin-bottom: 1rem;">
-            Filtrer par poste
+        <div class="hr-sidebar-card" style="padding: 1.25rem 1.35rem; margin-bottom: 1.25rem;">
+          <h5 style="font-size: 0.74rem; text-transform: uppercase; color: var(--text-tertiary); font-weight: 700; letter-spacing: 0.8px; margin-bottom: 0.9rem;">
+            FILTRER PAR POSTE
           </h5>
-          <select class="form-select" name="offre_id" onchange="this.form.submit()" style="border-radius:10px; cursor:pointer;">
+          <select class="form-select" name="offre_id" onchange="this.form.submit()" style="border-radius:12px; cursor:pointer; background: var(--bg-secondary); border: 1px solid var(--border-color-light); font-size: 0.9rem; padding: 0.6rem 0.9rem;">
             <option value="">Tous les postes</option>
             {% for o in mes_offres %}
               <option value="{{ o.id_offre }}" {% if current_offre_id == o.id_offre|stringformat:"s" %}selected{% endif %}>
@@ -99,208 +123,350 @@
         </div>
 
         <!-- Filtre par statut -->
-        <div class="hr-sidebar-card">
-          <h5 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-tertiary); font-weight: 800; letter-spacing: 0.1em; margin-bottom: 1.25rem;">
-            Statut
+        <div class="hr-sidebar-card" style="padding: 1.25rem 1.35rem;">
+          <h5 style="font-size: 0.74rem; text-transform: uppercase; color: var(--text-tertiary); font-weight: 700; letter-spacing: 0.8px; margin-bottom: 0.9rem;">
+            STATUT
           </h5>
-          <div class="d-flex flex-column gap-3">
-            <label style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: {% if current_status == '' %}700{% else %}500{% endif %}; color: {% if current_status == '' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">
-              <span>Tous</span>
-              <input type="radio" name="status" value="" onchange="this.form.submit()" {% if current_status == '' %}checked{% endif %} class="form-check-input m-0">
-            </label>
-            <label style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: {% if current_status == 'shortliste' %}700{% else %}500{% endif %}; color: {% if current_status == 'shortliste' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">
-              <span>Shortlisté</span>
-              <input type="radio" name="status" value="shortliste" onchange="this.form.submit()" {% if current_status == 'shortliste' %}checked{% endif %} class="form-check-input m-0">
-            </label>
-            <label style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: {% if current_status == 'en_attente' %}700{% else %}500{% endif %}; color: {% if current_status == 'en_attente' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">
-              <span>En attente</span>
-              <input type="radio" name="status" value="en_attente" onchange="this.form.submit()" {% if current_status == 'en_attente' %}checked{% endif %} class="form-check-input m-0">
-            </label>
-            <label style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: {% if current_status == 'accepte' %}700{% else %}500{% endif %}; color: {% if current_status == 'accepte' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">
-              <span>Accepté</span>
-              <input type="radio" name="status" value="accepte" onchange="this.form.submit()" {% if current_status == 'accepte' %}checked{% endif %} class="form-check-input m-0">
-            </label>
-            <label style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: {% if current_status == 'refuse' %}700{% else %}500{% endif %}; color: {% if current_status == 'refuse' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">
-              <span>Refusé</span>
-              <input type="radio" name="status" value="refuse" onchange="this.form.submit()" {% if current_status == 'refuse' %}checked{% endif %} class="form-check-input m-0">
-            </label>
+          <div class="d-flex flex-column gap-1">
+            <a href="?{% if current_offre_id %}offre_id={{ current_offre_id }}&{% endif %}{% if query %}q={{ query }}{% endif %}" class="d-block px-2 py-2 rounded-3 text-decoration-none" style="font-size: 0.92rem; font-weight: {% if current_status == '' %}700{% else %}600{% endif %}; color: {% if current_status == '' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">Tous</a>
+            <a href="?status=shortliste{% if current_offre_id %}&offre_id={{ current_offre_id }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="d-block px-2 py-2 rounded-3 text-decoration-none" style="font-size: 0.92rem; font-weight: {% if current_status == 'shortliste' %}700{% else %}600{% endif %}; color: {% if current_status == 'shortliste' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">Shortlisté</a>
+            <a href="?status=en_attente{% if current_offre_id %}&offre_id={{ current_offre_id }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="d-block px-2 py-2 rounded-3 text-decoration-none" style="font-size: 0.92rem; font-weight: {% if current_status == 'en_attente' %}700{% else %}600{% endif %}; color: {% if current_status == 'en_attente' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">En attente</a>
+            <a href="?status=refuse{% if current_offre_id %}&offre_id={{ current_offre_id }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="d-block px-2 py-2 rounded-3 text-decoration-none" style="font-size: 0.92rem; font-weight: {% if current_status == 'refuse' %}700{% else %}600{% endif %}; color: {% if current_status == 'refuse' %}var(--accent-primary){% else %}var(--text-secondary){% endif %};">Refusé</a>
           </div>
         </div>
       </form>
-    </aside>
+    </div>
 
     <!-- ═══ CONTENU PRINCIPAL (Cartes Candidats & Actions RH) ═══ -->
-    <main>
-      <!-- Results info & search input -->
-      <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
-        <div style="background:var(--bg-card); padding:0.6rem 1.25rem; border-radius:14px; border:1px solid var(--border-color); font-weight:500;">
-          <span style="color:#0ea5e9; font-weight:800; font-size:1.15rem;">{{ total_count }}</span>
-          <span class="text-secondary ms-1">candidature{{ total_count|pluralize }} reçue{{ total_count|pluralize }} au total</span>
+    <div class="col-lg-8 col-xl-9">
+      <!-- Top Bar: Count Pill & View Toggle -->
+      <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+        <div class="cand-count-pill" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.55rem 1.15rem; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; font-weight: 600; box-shadow: var(--shadow-sm);">
+          <span style="color: #0284c7; font-weight: 800;">{{ total_count }}</span>
+          <span class="text-secondary">candidature{{ total_count|pluralize }} reçue{{ total_count|pluralize }} au total</span>
         </div>
 
-        <form method="GET" action="{% url 'jobs:entreprise_candidatures' %}" style="flex:1; max-width:380px;">
-          {% if current_offre_id %}
-            <input type="hidden" name="offre_id" value="{{ current_offre_id }}">
-          {% endif %}
-          {% if current_status %}
-            <input type="hidden" name="status" value="{{ current_status }}">
-          {% endif %}
-          <div style="position:relative;">
-            <i data-lucide="search" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:var(--text-tertiary);"></i>
-            <input type="text" name="q" value="{{ query|default:'' }}" class="form-control" placeholder="Rechercher un candidat par nom..." style="padding-left:42px; border-radius:14px;">
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.25rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+          <button type="button" id="btn-cand-grid" onclick="setCandView('grid')" style="width: 34px; height: 34px; border-radius: 9px; border: none; background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" title="Vue Grille">
+            <i data-lucide="layout-grid" style="width: 16px; height: 16px;"></i>
+          </button>
+          <button type="button" id="btn-cand-list" onclick="setCandView('list')" style="width: 34px; height: 34px; border-radius: 9px; border: none; background: transparent; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" title="Vue Liste">
+            <i data-lucide="list" style="width: 16px; height: 16px;"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-width Search Bar -->
+      <form method="GET" action="{% url 'jobs:entreprise_candidatures' %}" class="mb-4" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 0.65rem 0.75rem; box-shadow: var(--shadow-sm);">
+        {% if current_offre_id %}<input type="hidden" name="offre_id" value="{{ current_offre_id }}">{% endif %}
+        {% if current_status %}<input type="hidden" name="status" value="{{ current_status }}">{% endif %}
+        <div class="input-group" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light); border-radius: 12px; height: 44px; overflow: hidden;">
+          <span class="input-group-text bg-transparent border-0 ps-3 text-secondary">
+            <i data-lucide="search" style="width: 18px; height: 18px;"></i>
+          </span>
+          <input type="text" name="q" value="{{ query|default:'' }}" class="form-control border-0 bg-transparent cand-search-input" placeholder="Rechercher un candidat par nom..." style="box-shadow: none; font-size: 0.94rem;">
+        </div>
+      </form>
+
+      <!-- Grid of Candidate Cards -->
+      <div id="cand-grid-container" class="row g-4">
+        {% for cand in candidatures %}
+        <div class="col-md-6 col-xl-4">
+          <div class="candidate-card h-100" id="candidate-{{ cand.id_candidature }}" style="padding: 1.35rem; border-radius: 20px; gap: 0;">
+            
+            <!-- Top Section: Avatar + Info + Status Pill -->
+            <div class="d-flex align-items-start gap-3 mb-3">
+              <div style="width: 50px; height: 50px; border-radius: 14px; background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); color: white; font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);">
+                {{ cand.candidat.utilisateur.prenom|slice:":1"|upper }}{{ cand.candidat.utilisateur.nom|slice:":1"|upper }}
+              </div>
+              <div class="flex-grow-1 overflow-hidden">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                  <h4 class="h6 fw-bold mb-0 text-truncate" style="color: var(--text-primary); font-size: 1.02rem;">
+                    {{ cand.candidat.utilisateur.prenom }} {{ cand.candidat.utilisateur.nom|default:'' }}
+                  </h4>
+                  <span style="padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; flex-shrink: 0; {% if cand.statut == 'shortliste' or cand.statut == 'accepte' %}background: #ede9fe; color: #5b21b6;{% elif cand.statut == 'refuse' %}background: #fee2e2; color: #991b1b;{% else %}background: #fef3c7; color: #92400e;{% endif %}">
+                    {% if cand.statut == 'shortliste' or cand.statut == 'accepte' %}Shortlisté{% else %}{{ cand.get_statut_display }}{% endif %}
+                  </span>
+                </div>
+                <div class="d-flex align-items-center gap-1 fw-semibold text-truncate mb-2" style="color: #6d28d9; font-size: 0.78rem; text-transform: uppercase;">
+                  <i data-lucide="briefcase" style="width: 13px; height: 13px; flex-shrink: 0;"></i>
+                  <span class="text-truncate">{{ cand.offre.titre }}</span>
+                </div>
+                <div class="mb-2">
+                  <span style="display: inline-flex; align-items: center; gap: 0.35rem; background: #ecfdf5; color: #059669; border: 1px solid #34d399; border-radius: 8px; padding: 0.22rem 0.6rem; font-size: 0.78rem; font-weight: 700;">
+                    <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i>
+                    <span>Score IA: {{ cand.note|default:85|floatformat:0 }}%</span>
+                  </span>
+                </div>
+                <div class="text-secondary" style="font-size: 0.78rem;">
+                  Déposé le {{ cand.date_envoi|default:cand.offre.date_publication|date:"d/m/Y" }}
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-2" style="border-color: var(--border-color-light, #e2e8f0);">
+
+            <!-- Bottom Action: Voir Détails & CV -->
+            <div class="mt-auto pt-2">
+              <button type="button" data-bs-toggle="modal" data-bs-target="#modalCandDetail{{ cand.id_candidature }}" class="btn btn-sm w-100 d-inline-flex align-items-center justify-content-center gap-2 text-white fw-semibold" style="background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%); border: none; border-radius: 10px; padding: 0.58rem 0.75rem; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);">
+                <i data-lucide="file-text" style="width: 15px; height: 15px;"></i>
+                <span>Voir Détails &amp; CV</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <div class="card-flat p-5 text-center text-secondary" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px;">
+            <i data-lucide="inbox" style="width:48px;height:48px;margin-bottom:1rem;opacity:0.4;"></i>
+            <h4 class="h5 fw-bold mb-1">Aucune candidature correspondante</h4>
+            <p class="small mb-0">Modifiez vos filtres ou sélectionnez un autre poste pour afficher les candidats.</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- List View of Candidate Cards (Hidden by default) -->
+      <div id="cand-list-container" class="d-flex flex-column gap-3 d-none">
+        {% for cand in candidatures %}
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 p-3 px-4" style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 18px; box-shadow: var(--shadow-sm);">
+          <div class="d-flex align-items-center gap-3">
+            <div style="width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); color: white; font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              {{ cand.candidat.utilisateur.prenom|slice:":1"|upper }}{{ cand.candidat.utilisateur.nom|slice:":1"|upper }}
+            </div>
+            <div>
+              <h5 class="fw-bold mb-1" style="color: var(--text-primary); font-size: 1rem;">{{ cand.candidat.utilisateur.prenom }} {{ cand.candidat.utilisateur.nom|default:'' }}</h5>
+              <div class="d-flex align-items-center gap-1 fw-semibold mb-1" style="color: #6d28d9; font-size: 0.78rem;">
+                <i data-lucide="briefcase" style="width: 13px; height: 13px;"></i>
+                <span>{{ cand.offre.titre }}</span>
+              </div>
+              <div class="mb-1">
+                <span style="display: inline-flex; align-items: center; gap: 0.3rem; background: #ecfdf5; color: #059669; border: 1px solid #34d399; border-radius: 8px; padding: 0.18rem 0.55rem; font-size: 0.75rem; font-weight: 700;">
+                  <i data-lucide="sparkles" style="width: 12px; height: 12px;"></i>
+                  <span>Score IA: {{ cand.note|default:85|floatformat:0 }}%</span>
+                </span>
+              </div>
+              <div class="text-secondary" style="font-size: 0.76rem;">Déposé le {{ cand.date_envoi|default:cand.offre.date_publication|date:"d/m/Y" }}</div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-4">
+            <span style="padding: 0.22rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; {% if cand.statut == 'shortliste' or cand.statut == 'accepte' %}background: #ede9fe; color: #5b21b6;{% elif cand.statut == 'refuse' %}background: #fee2e2; color: #991b1b;{% else %}background: #fef3c7; color: #92400e;{% endif %}">
+              {% if cand.statut == 'shortliste' or cand.statut == 'accepte' %}Shortlisté{% else %}{{ cand.get_statut_display }}{% endif %}
+            </span>
+
+            <button type="button" data-bs-toggle="modal" data-bs-target="#modalCandDetail{{ cand.id_candidature }}" class="btn btn-sm d-inline-flex align-items-center gap-2 text-white fw-semibold" style="background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%); border: none; border-radius: 10px; padding: 0.55rem 1.1rem; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);">
+              <i data-lucide="file-text" style="width: 15px; height: 15px;"></i>
+              <span>Voir Détails &amp; CV</span>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+  </div>
+</div>
+
+<!-- Modals Détails & CV (hors grille pour centrage parfait) -->
+{% for cand in candidatures %}
+<div class="modal fade cand-detail-modal" id="modalCandDetail{{ cand.id_candidature }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl" style="margin: 1.75rem auto !important; max-width: 1100px !important; width: 92vw !important;">
+    <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden;">
+      <!-- Header -->
+      <div class="modal-header border-bottom px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-3" style="border-color: var(--border-color-light) !important;">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--text-primary); font-size: 1.25rem;">
+            {{ cand.candidat.utilisateur.prenom }} {{ cand.candidat.utilisateur.nom|default:'' }}
+          </h4>
+          <div class="text-secondary small d-flex align-items-center gap-3 flex-wrap">
+            <span class="d-inline-flex align-items-center gap-1">
+              <i data-lucide="mail" style="width: 14px; height: 14px;"></i>
+              <span>{{ cand.candidat.utilisateur.email }}</span>
+            </span>
+            <span class="d-inline-flex align-items-center gap-1">
+              <i data-lucide="calendar" style="width: 14px; height: 14px;"></i>
+              <span>Déposée le {{ cand.date_envoi|default:cand.offre.date_publication|date:"d/m/Y" }}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <form method="POST" action="{% url 'jobs:entreprise_candidatures' %}" class="d-inline-flex align-items-center gap-2" id="form-statut-{{ cand.id_candidature }}">
+            {% csrf_token %}
+            <input type="hidden" name="id_candidature" value="{{ cand.id_candidature }}">
+            <button type="button" onclick="toggleInterviewArea('{{ cand.id_candidature }}')" {% if cand.statut == 'shortliste' or cand.statut == 'accepte' or cand.statut == 'refuse' %}disabled{% endif %} class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold" style="background: #10b981; color: #fff; border: none; border-radius: 10px; padding: 0.45rem 0.9rem; {% if cand.statut == 'shortliste' or cand.statut == 'accepte' or cand.statut == 'refuse' %}opacity: 0.55; cursor: not-allowed;{% endif %}">
+              <i data-lucide="check" style="width: 14px; height: 14px;"></i>
+              <span>Shortlister</span>
+            </button>
+            <button type="submit" name="update_statut" value="Refusé" {% if cand.statut == 'shortliste' or cand.statut == 'accepte' or cand.statut == 'refuse' %}disabled{% endif %} class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold" style="background: #ef4444; color: #fff; border: none; border-radius: 10px; padding: 0.45rem 0.9rem; {% if cand.statut == 'shortliste' or cand.statut == 'accepte' or cand.statut == 'refuse' %}opacity: 0.55; cursor: not-allowed;{% endif %}">
+              <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+              <span>Refuser</span>
+            </button>
+          </form>
+          <span class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold text-white" style="background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); border: none; border-radius: 10px; padding: 0.45rem 0.9rem;">
+            <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i>
+            <span>Rapport IA</span>
+          </span>
+          <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+      </div>
+
+      {% if cand.date_entretien %}
+      <div class="px-4 py-2 d-flex align-items-center gap-2" style="background: rgba(16, 185, 129, 0.12); border-bottom: 1px solid rgba(16, 185, 129, 0.25); color: #10b981; font-size: 0.85rem; font-weight: 700;">
+        <i data-lucide="calendar-check" style="width: 16px; height: 16px;"></i>
+        <span>Entretien présentiel planifié le {{ cand.date_entretien|date:"d/m/Y à H:i" }}</span>
+      </div>
+      {% endif %}
+
+      <!-- Interview Scheduling Area (shown when Shortlister is clicked) -->
+      <div id="interview-area-{{ cand.id_candidature }}" class="px-4 py-3" style="display: none; background: var(--bg-secondary, #f8fafc); border-bottom: 1px solid var(--border-color-light, #e2e8f0);">
+        <form method="POST" action="{% url 'jobs:entreprise_candidatures' %}" class="d-flex align-items-end gap-3 flex-wrap">
+          {% csrf_token %}
+          <input type="hidden" name="id_candidature" value="{{ cand.id_candidature }}">
+          <div>
+            <label class="form-label fw-bold mb-1" style="font-size: 0.74rem; text-transform: uppercase; color: var(--text-tertiary, #64748b);">
+              Date de l'entretien présentiel
+            </label>
+            <input type="date" name="interview_date" min="{{ tomorrow_date }}" required class="form-control form-control-sm" style="border-radius: 10px; background: var(--bg-card, #fff); color: var(--text-primary, #1e293b); border: 1px solid var(--border-color, #cbd5e1); padding: 0.45rem 0.75rem;">
+          </div>
+          <div>
+            <label class="form-label fw-bold mb-1" style="font-size: 0.74rem; text-transform: uppercase; color: var(--text-tertiary, #64748b);">
+              Heure
+            </label>
+            <input type="time" name="interview_time" value="10:00" required class="form-control form-control-sm" style="border-radius: 10px; background: var(--bg-card, #fff); color: var(--text-primary, #1e293b); border: 1px solid var(--border-color, #cbd5e1); padding: 0.45rem 0.75rem;">
+          </div>
+          <div class="d-flex align-items-center gap-2 ms-auto">
+            <button type="button" onclick="toggleInterviewArea('{{ cand.id_candidature }}')" class="btn btn-sm btn-secondary" style="border-radius: 10px; padding: 0.45rem 0.9rem;">Annuler</button>
+            <button type="submit" name="update_statut" value="Shortlisté" class="btn btn-sm fw-semibold text-white d-inline-flex align-items-center gap-1" style="background: #10b981; border: none; border-radius: 10px; padding: 0.45rem 1rem;">
+              <i data-lucide="calendar-check" style="width: 14px; height: 14px;"></i>
+              <span>Confirmer &amp; Shortlister</span>
+            </button>
           </div>
         </form>
       </div>
 
-      <!-- Grid of Candidate Cards -->
-      <div class="d-flex flex-column gap-4">
-        {% for cand in candidatures %}
-        <div class="candidate-card" id="candidate-{{ cand.id_candidature }}">
-          <!-- Candidate Header -->
-          <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
-            <div class="d-flex align-items-center gap-3">
-              <div style="width:52px; height:52px; border-radius:16px; background:linear-gradient(135deg, #a864e4, #4fb5ff); color:white; font-weight:800; font-size:1.2rem; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(168,100,228,0.25);">
-                {{ cand.candidat.utilisateur.prenom|slice:":1" }}{{ cand.candidat.utilisateur.nom|slice:":1" }}
+      <!-- Body: 2 columns -->
+      <div class="modal-body p-4">
+        <div class="row g-4">
+          <!-- Left Column: Offre & Motivations -->
+          <div class="col-lg-5 d-flex flex-column gap-3">
+            <div class="p-3 rounded-4 d-flex align-items-center gap-3" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
+              <div style="width: 42px; height: 42px; border-radius: 12px; background: var(--accent-primary-light, #ede9fe); color: var(--accent-primary, #7c3aed); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i data-lucide="briefcase" style="width: 20px; height: 20px;"></i>
               </div>
               <div>
-                <h4 class="h5 fw-bold mb-1" style="color:var(--text-primary);">
-                  {{ cand.candidat.utilisateur.prenom }} {{ cand.candidat.utilisateur.nom|default:'' }}
-                </h4>
-                <div class="text-secondary small d-flex align-items-center gap-2 flex-wrap">
-                  <span>{{ cand.candidat.utilisateur.email }}</span>
-                  <span>&bull;</span>
-                  <span class="text-primary fw-semibold">{{ cand.offre.titre }}</span>
-                  <span>&bull;</span>
-                  <span>{{ cand.candidat.utilisateur.telephone|default:'Tél non renseigné' }}</span>
-                </div>
+                <div class="text-secondary fw-bold" style="font-size: 0.7rem; letter-spacing: 0.6px; text-transform: uppercase;">OFFRE CONCERNÉE</div>
+                <div class="fw-bold" style="color: var(--text-primary); font-size: 0.95rem;">{{ cand.offre.titre }}</div>
               </div>
             </div>
 
-            <!-- Score IA Badge -->
-            <div class="d-flex align-items-center gap-2">
-              <div class="score-badge">
-                <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
-                <span>{{ cand.note|default:85|floatformat:0 }}% Match IA</span>
+            <div class="d-flex align-items-center gap-2 fw-bold mt-1" style="color: var(--text-primary); font-size: 0.92rem;">
+              <i data-lucide="message-square" style="width: 16px; height: 16px; color: var(--accent-primary);"></i>
+              <span>Motivations &amp; Réponses</span>
+            </div>
+
+            <div class="p-3 rounded-3" style="background: var(--accent-primary-light, #f5f3ff); border-left: 3px solid var(--accent-primary, #7c3aed); color: var(--text-primary); font-style: italic; font-weight: 600; font-size: 0.88rem;">
+              {{ cand.offre.question|default:'Motivation pour ce poste ?' }}
+            </div>
+
+            <div class="p-3 rounded-4 flex-grow-1" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light); color: var(--text-primary); font-size: 0.9rem; line-height: 1.6; min-height: 220px; white-space: pre-wrap;">{{ cand.reponses_ques|default:'Aucune réponse fournie.' }}</div>
+          </div>
+
+          <!-- Right Column: Curriculum Vitae Viewer -->
+          <div class="col-lg-7 d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <div class="d-flex align-items-center gap-2 fw-bold" style="color: var(--text-primary); font-size: 0.92rem;">
+                <i data-lucide="file-text" style="width: 16px; height: 16px; color: var(--accent-primary);"></i>
+                <span>Curriculum Vitae</span>
               </div>
-              <span class="badge {% if cand.statut == 'accepte' %}badge-success{% elif cand.statut == 'refuse' %}badge-danger{% elif cand.statut == 'shortliste' %}badge-primary{% else %}badge-warning{% endif %}" style="padding:0.45rem 0.8rem; font-size:0.85rem; border-radius:8px;">
-                {{ cand.get_statut_display }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Question & Answer Box -->
-          <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color-light);">
-            <div class="small fw-bold text-secondary mb-1">
-              <i data-lucide="help-circle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i>
-              Question de filtrage : {{ cand.offre.question|default:'Motivation pour ce poste ?' }}
-            </div>
-            <div style="color:var(--text-primary); font-size:0.95rem; line-height:1.6; white-space:pre-wrap;">
-              {{ cand.reponses_ques|default:'Aucune réponse fournie.' }}
-            </div>
-          </div>
-
-          <!-- Action Buttons for the Enterprise -->
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top">
-            <div>
               {% if cand.cv_cand %}
-                <a href="{{ cand.cv_cand.url }}" target="_blank" class="btn btn-sm btn-ghost d-inline-flex align-items-center gap-1" style="font-weight:600; color:var(--accent-primary);">
-                  <i data-lucide="file-text" style="width:16px;height:16px;"></i>
-                  <span>Consulter le CV joint</span>
-                </a>
-              {% else %}
-                <span class="text-secondary small d-inline-flex align-items-center gap-1">
-                  <i data-lucide="file" style="width:14px;height:14px;"></i>
-                  <span>CV généré sur Aptus</span>
-                </span>
+              <a href="{{ cand.cv_cand.url }}" target="_blank" class="small text-decoration-none fw-semibold" style="color: var(--accent-primary);">
+                Ouvrir dans un nouvel onglet &nearr;
+              </a>
               {% endif %}
             </div>
 
-            <form method="POST" action="{% url 'jobs:entreprise_candidatures' %}" class="d-flex align-items-center gap-2 flex-wrap">
-              {% csrf_token %}
-              <input type="hidden" name="id_candidature" value="{{ cand.id_candidature }}">
-
-              {% if cand.statut == 'accepte' or cand.statut == 'refuse' or cand.statut == 'shortliste' %}
-                <div id="decision-summary-{{ cand.id_candidature }}" class="d-flex align-items-center gap-2 flex-wrap">
-                  {% if cand.statut == 'accepte' %}
-                    <span class="badge badge-success d-inline-flex align-items-center gap-1" style="padding:0.45rem 0.85rem; font-size:0.85rem; border-radius:10px; font-weight:700;">
-                      <i data-lucide="check-circle" style="width:14px;height:14px;"></i>
-                      <span>Acceptée</span>
-                    </span>
-                  {% elif cand.statut == 'refuse' %}
-                    <span class="badge badge-danger d-inline-flex align-items-center gap-1" style="padding:0.45rem 0.85rem; font-size:0.85rem; border-radius:10px; font-weight:700;">
-                      <i data-lucide="x-circle" style="width:14px;height:14px;"></i>
-                      <span>Refusée</span>
-                    </span>
-                  {% elif cand.statut == 'shortliste' %}
-                    <span class="badge badge-primary d-inline-flex align-items-center gap-1" style="padding:0.45rem 0.85rem; font-size:0.85rem; border-radius:10px; font-weight:700;">
-                      <i data-lucide="star" style="width:14px;height:14px;"></i>
-                      <span>Shortlistée</span>
-                    </span>
-                  {% endif %}
-
-                  <button type="button"
-                          class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 js-toggle-decision"
-                          data-target="decision-actions-{{ cand.id_candidature }}"
-                          data-summary="decision-summary-{{ cand.id_candidature }}"
-                          aria-expanded="false"
-                          style="border-radius:10px; font-weight:600;">
-                    <i data-lucide="edit-2" style="width:14px;height:14px;"></i>
-                    <span>Changer la décision</span>
-                  </button>
-                </div>
-              {% endif %}
-
-              <div id="decision-actions-{{ cand.id_candidature }}"
-                   class="decision-actions d-flex align-items-center gap-2 flex-wrap{% if cand.statut == 'accepte' or cand.statut == 'refuse' or cand.statut == 'shortliste' %} d-none{% endif %}">
-                <button type="submit" name="update_statut" value="Shortlisté" class="btn btn-sm btn-secondary" style="border-radius:10px; font-weight:600;">
-                  <i data-lucide="star" style="width:14px;height:14px;"></i>
-                  <span>Shortlister</span>
-                </button>
-
-                <button type="submit" name="update_statut" value="Accepté" class="btn btn-sm btn-success" style="border-radius:10px; font-weight:600; background:#10b981; border:none; color:white;">
-                  <i data-lucide="check" style="width:14px;height:14px;"></i>
-                  <span>Accepter</span>
-                </button>
-
-                <button type="submit" name="update_statut" value="Refusé" class="btn btn-sm btn-danger" style="border-radius:10px; font-weight:600;">
-                  <i data-lucide="x" style="width:14px;height:14px;"></i>
-                  <span>Refuser</span>
-                </button>
-
-                {% if cand.statut == 'accepte' or cand.statut == 'refuse' or cand.statut == 'shortliste' %}
-                  <button type="button"
-                          class="btn btn-sm btn-ghost js-cancel-decision"
-                          data-target="decision-actions-{{ cand.id_candidature }}"
-                          data-summary="decision-summary-{{ cand.id_candidature }}"
-                          style="border-radius:10px; font-weight:600; color:var(--text-secondary);">
-                    <span>Annuler</span>
-                  </button>
-                {% endif %}
+            {% if cand.cv_cand %}
+              <iframe src="{{ cand.cv_cand.url }}" style="width: 100%; height: 480px; border-radius: 14px; border: 1px solid var(--border-color); background: #fff;"></iframe>
+            {% else %}
+              <div class="d-flex flex-column align-items-center justify-content-center p-5 rounded-4 text-secondary" style="height: 480px; background: var(--bg-secondary); border: 1px dashed var(--border-color);">
+                <i data-lucide="file-x" style="width: 40px; height: 40px; opacity: 0.5; margin-bottom: 0.75rem;"></i>
+                <div class="fw-semibold">Aucun fichier CV joint</div>
               </div>
-
-              <button type="button" class="btn btn-sm btn-outline-danger" style="border-radius:10px; font-weight:600;" title="Supprimer définitivement cette candidature" onclick="aptusConfirm('Supprimer cette candidature ?', 'Êtes-vous sûr de vouloir supprimer définitivement cette candidature ?', 'Oui, supprimer', 'error').then(ok => { if (ok) { const f = this.closest('form'); const inp = document.createElement('input'); inp.type='hidden'; inp.name='delete_candidature'; inp.value='1'; f.appendChild(inp); f.submit(); } });">
-                <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
-                <span>Supprimer</span>
-              </button>
-            </form>
+            {% endif %}
           </div>
         </div>
-        {% empty %}
-        <div class="card-flat p-5 text-center text-secondary" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px;">
-          <i data-lucide="inbox" style="width:48px;height:48px;margin-bottom:1rem;opacity:0.4;"></i>
-          <h4 class="h5 fw-bold mb-1">Aucune candidature correspondante</h4>
-          <p class="small mb-0">Modifiez vos filtres ou sélectionnez un autre poste pour afficher les candidats.</p>
-        </div>
-        {% endfor %}
       </div>
-    </main>
+    </div>
   </div>
 </div>
+{% endfor %}
 {% endblock %}
 
 {% block extra_js %}
 <script>
   if (window.lucide) lucide.createIcons();
+
+  // Dynamic Live Search by candidate name
+  (function() {
+    const searchInput = document.querySelector('.cand-search-input');
+    const searchForm = searchInput ? searchInput.closest('form') : null;
+    if (!searchInput || !searchForm) return;
+    let searchTimer = null;
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        const params = new URLSearchParams(new FormData(searchForm));
+        const url = window.location.pathname + '?' + params.toString();
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) return;
+          const html = await resp.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+
+          const newGrid = doc.getElementById('cand-grid-container');
+          const curGrid = document.getElementById('cand-grid-container');
+          if (newGrid && curGrid) curGrid.innerHTML = newGrid.innerHTML;
+
+          const newList = doc.getElementById('cand-list-container');
+          const curList = document.getElementById('cand-list-container');
+          if (newList && curList) curList.innerHTML = newList.innerHTML;
+
+          const newCount = doc.querySelector('.cand-count-pill');
+          const curCount = document.querySelector('.cand-count-pill');
+          if (newCount && curCount) curCount.innerHTML = newCount.innerHTML;
+
+          window.history.replaceState({}, '', url);
+          if (window.lucide) lucide.createIcons();
+        } catch (e) {
+          console.error(e);
+        }
+      }, 300);
+    });
+  })();
+
+  function setCandView(mode) {
+    const grid = document.getElementById('cand-grid-container');
+    const list = document.getElementById('cand-list-container');
+    const btnGrid = document.getElementById('btn-cand-grid');
+    const btnList = document.getElementById('btn-cand-list');
+    if (!grid || !list) return;
+    if (mode === 'list') {
+      grid.classList.add('d-none');
+      list.classList.remove('d-none');
+      btnGrid.style.background = 'transparent';
+      btnGrid.style.color = 'var(--text-secondary)';
+      btnList.style.background = 'linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%)';
+      btnList.style.color = '#fff';
+    } else {
+      list.classList.add('d-none');
+      grid.classList.remove('d-none');
+      btnList.style.background = 'transparent';
+      btnList.style.color = 'var(--text-secondary)';
+      btnGrid.style.background = 'linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%)';
+      btnGrid.style.color = '#fff';
+    }
+  }
 
   document.addEventListener('click', function (event) {
     const toggleBtn = event.target.closest('.js-toggle-decision');
@@ -331,5 +497,18 @@
       }
     }
   });
+  window.toggleInterviewArea = function(id) {
+    const area = document.getElementById('interview-area-' + id);
+    if (!area) return;
+    const isHidden = area.style.display === 'none' || !area.style.display;
+    area.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) {
+      const dateInput = area.querySelector('input[type="date"]');
+      if (dateInput && !dateInput.value && dateInput.min) {
+        dateInput.value = dateInput.min;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+  };
 </script>
 {% endblock %}

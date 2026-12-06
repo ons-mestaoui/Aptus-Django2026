@@ -1,0 +1,790 @@
+{% extends 'layout_front.html' %}
+{% load static %}
+
+{% block title %}Carte des Offres — Aptus{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  .map-page-wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  .btn-back-gradient {
+    background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 999px;
+    padding: 0.48rem 1.15rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-back-gradient:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(139, 92, 246, 0.32);
+  }
+  .map-count-pill {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-primary, #1e293b);
+    border-radius: 999px;
+    padding: 0.45rem 1.05rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    box-shadow: var(--shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.05));
+  }
+  .map-search-box {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 14px;
+    padding: 0.65rem 1.1rem;
+    box-shadow: var(--shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.05));
+  }
+  .map-search-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary, #1e293b);
+    font-size: 0.92rem;
+  }
+  .map-search-box input::placeholder {
+    color: var(--text-tertiary, #94a3b8);
+  }
+  .map-radius-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 14px;
+    padding: 0.55rem 1rem;
+    min-width: 210px;
+    box-shadow: var(--shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.05));
+  }
+  .map-radius-slider {
+    width: 100%;
+    accent-color: #7c3aed;
+    cursor: pointer;
+    height: 5px;
+  }
+  .map-container-shell {
+    position: relative;
+    height: 610px;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid var(--border-color, #e2e8f0);
+    box-shadow: var(--shadow-lg, 0 18px 40px rgba(15, 23, 42, 0.1));
+    background: var(--bg-secondary, #f1f5f9);
+  }
+  #jobs-map {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+  .map-floating-card {
+    position: absolute;
+    top: 14px;
+    left: 58px;
+    z-index: 500;
+    width: 250px;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 18px;
+    padding: 1.1rem;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  }
+  .btn-recenter-map {
+    position: absolute;
+    bottom: 24px;
+    right: 18px;
+    z-index: 500;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-recenter-map:hover {
+    transform: scale(1.06);
+    box-shadow: 0 8px 22px rgba(56, 189, 248, 0.3);
+  }
+  .map-detail-sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 340px;
+    max-width: 90%;
+    z-index: 600;
+    background: var(--bg-card, #ffffff);
+    border-right: 1px solid var(--border-color, #e2e8f0);
+    padding: 1.5rem 1.35rem;
+    box-shadow: 8px 0 30px rgba(15, 23, 42, 0.12);
+    transform: translateX(-105%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .map-detail-sidebar.open {
+    transform: translateX(0);
+  }
+  .sidebar-info-box {
+    background: var(--bg-secondary, #f8fafc);
+    border: 1px solid var(--border-color-light, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.65rem 0.85rem;
+  }
+  .btn-sidebar-primary {
+    background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 12px;
+    padding: 0.72rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    width: 100%;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.25);
+  }
+  .btn-sidebar-secondary {
+    background: var(--bg-card, #ffffff);
+    color: var(--text-primary, #1e293b);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.68rem 1rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm, 0 2px 6px rgba(15, 23, 42, 0.04));
+  }
+  .route-summary-card {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    z-index: 650;
+    width: 315px;
+    max-width: calc(100% - 40px);
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 20px;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 14px 35px rgba(15, 23, 42, 0.22);
+    display: none;
+  }
+  .route-summary-card.active {
+    display: block;
+  }
+  .route-stat-col {
+    flex: 1;
+    text-align: center;
+    padding: 0 0.4rem;
+  }
+  .route-stat-col + .route-stat-col {
+    border-left: 1px solid var(--border-color-light, #e2e8f0);
+  }
+  .route-steps-list {
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color-light, #e2e8f0);
+    max-height: 190px;
+    overflow-y: auto;
+    display: none;
+  }
+  .route-steps-list.active {
+    display: block;
+  }
+  .route-step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.4rem 0;
+    font-size: 0.78rem;
+    color: var(--text-primary, #1e293b);
+    border-bottom: 1px dashed var(--border-color-light, #e2e8f0);
+  }
+  .route-step-item:last-child {
+    border-bottom: none;
+  }
+  .map-city-input {
+    width: 100%;
+    background: var(--bg-secondary, #f1f5f9);
+    border: 1px solid var(--border-color-light, #e2e8f0);
+    border-radius: 10px;
+    padding: 0.48rem 0.85rem;
+    font-size: 0.82rem;
+    color: var(--text-primary, #1e293b);
+    outline: none;
+    text-align: center;
+  }
+  .map-city-input::placeholder {
+    color: var(--text-tertiary, #94a3b8);
+  }
+  .map-city-input:focus {
+    border-color: #7c3aed;
+  }
+  [data-theme="dark"] .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+  }
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: var(--bg-card, #ffffff) !important;
+    color: var(--text-primary, #1e293b) !important;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 14px !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2) !important;
+  }
+  .leaflet-popup-content {
+    margin: 12px 14px !important;
+    min-width: 210px;
+  }
+  @media (max-width: 576px) {
+    .map-floating-card {
+      width: calc(100% - 76px);
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+  <div class="map-page-wrap">
+    <!-- Top Bar: Back Button & Offer Count -->
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-3 flex-wrap">
+      <a href="{% url 'jobs:offre_list' %}" class="btn-back-gradient">
+        <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+        <span>Retour aux offres</span>
+      </a>
+      <div class="map-count-pill">
+        <span id="map-offer-count">{{ total_offres }}</span> offres trouvées
+      </div>
+    </div>
+
+    <!-- Search & Radius Row -->
+    <div class="d-flex align-items-stretch gap-3 mb-3 flex-wrap flex-md-nowrap">
+      <div class="map-search-box flex-grow-1 d-flex align-items-center">
+        <input type="text" id="map-title-search" placeholder="Rechercher par titre...">
+      </div>
+      <div class="map-radius-card">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.7px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">RAYON</span>
+          <span style="font-size: 0.78rem; font-weight: 800; color: #7c3aed;"><span id="radius-value">50</span> km</span>
+        </div>
+        <input type="range" id="map-radius-slider" class="map-radius-slider" min="0" max="70" step="1" value="50">
+      </div>
+    </div>
+
+    <!-- Map Shell -->
+    <div class="map-container-shell">
+      <!-- Sliding Offer Detail Sidebar -->
+      <aside id="map-detail-sidebar" class="map-detail-sidebar">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <span style="background: rgba(139, 92, 246, 0.12); color: #7c3aed; border-radius: 999px; padding: 0.28rem 0.75rem; font-size: 0.72rem; font-weight: 700;">
+            Offre Active
+          </span>
+          <button type="button" onclick="closeOfferSidebar()" aria-label="Fermer" style="width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--bg-secondary, #f1f5f9); color: var(--text-secondary, #64748b); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+            <i data-lucide="x" style="width: 15px; height: 15px;"></i>
+          </button>
+        </div>
+
+        <h3 id="sidebar-offre-titre" class="h5 fw-bold mb-1" style="color: var(--text-primary, #1e293b); line-height: 1.3;"></h3>
+        <div id="sidebar-offre-entreprise" class="fw-semibold mb-3" style="color: #7c3aed; font-size: 0.88rem;"></div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="sidebar-info-box h-100">
+              <div style="font-size: 0.66rem; font-weight: 700; letter-spacing: 0.6px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">LIEU</div>
+              <div id="sidebar-offre-lieu" class="fw-bold mt-1" style="color: var(--text-primary, #1e293b); font-size: 0.85rem;"></div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="sidebar-info-box h-100">
+              <div style="font-size: 0.66rem; font-weight: 700; letter-spacing: 0.6px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">TYPE</div>
+              <div id="sidebar-offre-type" class="fw-bold mt-1" style="color: var(--text-primary, #1e293b); font-size: 0.85rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="fw-bold mb-1" style="color: var(--text-primary, #1e293b); font-size: 0.82rem;">Description courte</div>
+          <p id="sidebar-offre-desc" class="mb-0" style="color: var(--text-secondary, #64748b); font-size: 0.8rem; line-height: 1.55;"></p>
+        </div>
+
+        <div class="d-flex flex-column gap-2 mt-1">
+          <a id="sidebar-btn-postuler" href="#" onclick="if(this.getAttribute('href') && this.getAttribute('href') !== '#'){ window.location.assign(this.href); } return false;" class="btn-sidebar-primary text-decoration-none d-block">Postuler maintenant</a>
+          <button type="button" onclick="startInternalRoute()" class="btn-sidebar-secondary">Itinéraire interne</button>
+          <a id="sidebar-btn-gmaps" href="#" target="_blank" rel="noopener noreferrer" onclick="if(this.getAttribute('href') && this.getAttribute('href') !== '#'){ window.open(this.href, '_blank', 'noopener,noreferrer'); } return false;" class="btn-sidebar-secondary text-decoration-none">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84.95 1.54 2.2 2.86 3.16 4.4.47.75.81 1.45 1.17 2.26.26.55.47 1.5 1.26 1.5s1-.95 1.26-1.5c.36-.81.7-1.51 1.17-2.26.96-1.54 2.21-2.86 3.16-4.4C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z" fill="#EA4335"/>
+              <path d="M12 2v7h7c0-3.87-3.13-7-7-7z" fill="#4285F4"/>
+              <path d="M5 9h7V2C8.13 2 5 5.13 5 9z" fill="#FBBC05"/>
+              <path d="M12 9v13c.79 0 1-.95 1.26-1.5.36-.81.7-1.51 1.17-2.26.96-1.54 2.21-2.86 3.16-4.4C18.5 12.37 19 10.74 19 9h-7z" fill="#34A853"/>
+              <circle cx="12" cy="9" r="3" fill="#FFFFFF"/>
+            </svg>
+            <span>Ouvrir dans Google Maps</span>
+          </a>
+        </div>
+
+        <div class="text-center mt-3">
+          <a id="sidebar-link-full" href="#" onclick="if(this.getAttribute('href') && this.getAttribute('href') !== '#'){ window.location.assign(this.href); } return false;" style="font-size: 0.76rem; color: var(--text-tertiary, #94a3b8); cursor: pointer; text-decoration: none;">Voir l'offre complète sur le site</a>
+        </div>
+      </aside>
+
+      <div class="map-floating-card">
+        <h2 class="h6 fw-bold mb-1" style="color: var(--text-primary, #1e293b); font-size: 0.98rem;">Exploration Locale</h2>
+        <p class="mb-3" style="color: var(--text-secondary, #64748b); font-size: 0.76rem; line-height: 1.4;">
+          Trouvez les meilleures opportunités à proximité de chez vous.
+        </p>
+        <div class="mb-3">
+          <input type="text" id="map-city-search" class="map-city-input" placeholder="Rechercher une ville...">
+        </div>
+        <div class="d-flex flex-column gap-2" style="font-size: 0.78rem; font-weight: 600; color: var(--text-primary, #1e293b);">
+          <div class="d-flex align-items-center gap-2">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; display: inline-block; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);"></span>
+            <span>Ma position</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: #7c3aed; display: inline-block; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.25);"></span>
+            <span>Offre disponible</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-recenter-map" onclick="recenterToMyPosition()" title="Recentrer sur ma position actuelle">
+        <i data-lucide="locate-fixed" style="width: 20px; height: 20px;"></i>
+      </button>
+
+      <!-- Route Summary & Guidance Card -->
+      <div id="route-summary-card" class="route-summary-card">
+        <div class="d-flex align-items-center mb-3">
+          <div class="route-stat-col">
+            <div id="route-car-time" class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 0.95rem;">--</div>
+            <div style="font-size: 0.64rem; font-weight: 700; color: var(--text-tertiary, #94a3b8); letter-spacing: 0.5px;">VOITURE</div>
+          </div>
+          <div class="route-stat-col">
+            <div id="route-walk-time" class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 0.95rem;">--</div>
+            <div style="font-size: 0.64rem; font-weight: 700; color: var(--text-tertiary, #94a3b8); letter-spacing: 0.5px;">À PIED</div>
+          </div>
+          <div class="route-stat-col">
+            <div id="route-distance" class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 0.95rem;">--</div>
+            <div style="font-size: 0.64rem; font-weight: 700; color: var(--text-tertiary, #94a3b8); letter-spacing: 0.5px;">DISTANCE</div>
+          </div>
+        </div>
+
+        <button type="button" id="btn-start-guidance" onclick="showRouteGuidance()" class="btn-sidebar-primary mb-2">
+          Commencer le guidage
+        </button>
+
+        <div class="text-center">
+          <button type="button" onclick="cancelInternalRoute()" style="background: none; border: none; color: var(--text-secondary, #64748b); font-size: 0.78rem; text-decoration: underline; cursor: pointer;">
+            Annuler
+          </button>
+        </div>
+
+        <div id="route-steps-list" class="route-steps-list"></div>
+      </div>
+
+      <div id="jobs-map"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  if (window.lucide) lucide.createIcons();
+
+  const OFFRES_DATA = {{ offres_json|safe }};
+  const FOCUS_OFFRE_ID = "{{ focus_offre_id }}";
+
+  // Built-in coordinates for major Tunisian & regional cities for instant offline/fast rendering
+  const CITY_COORDS = {
+    'tunis': [36.8065, 10.1815],
+    'ariana': [36.8665, 10.1647],
+    'la marsa': [36.8782, 10.3247],
+    'marsa': [36.8782, 10.3247],
+    'lac': [36.8350, 10.2380],
+    'les berges du lac': [36.8350, 10.2380],
+    'centre urbain nord': [36.8455, 10.1975],
+    'ben arous': [36.7531, 10.2189],
+    'manouba': [36.8080, 10.0972],
+    'bizerte': [37.2744, 9.8739],
+    'nabeul': [36.4561, 10.7376],
+    'hammamet': [36.4000, 10.6167],
+    'sousse': [35.8256, 10.6084],
+    'monastir': [35.7643, 10.8113],
+    'mahdia': [35.5047, 11.0622],
+    'sfax': [34.7406, 10.7603],
+    'kairouan': [35.6781, 10.0963],
+    'gabes': [33.8815, 10.0982],
+    'gabès': [33.8815, 10.0982],
+    'gafsa': [34.4250, 8.7842],
+    'tozeur': [33.9197, 8.1335],
+    'djerba': [33.8076, 10.8451],
+    'paris': [48.8566, 2.3522],
+    'lyon': [45.7640, 4.8357],
+  };
+
+  function resolveKnownCity(addr) {
+    const clean = (addr || 'tunis').toLowerCase().trim();
+    for (const [key, coords] of Object.entries(CITY_COORDS)) {
+      if (clean.includes(key)) return coords;
+    }
+    return null;
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  let userPos = [36.8065, 10.1815]; // Default Tunis
+  const map = L.map('jobs-map', { zoomControl: true }).setView(userPos, 11);
+
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri',
+    maxZoom: 19
+  }).addTo(map);
+
+  const userIcon = L.divIcon({
+    className: '',
+    html: '<div style="width:16px;height:16px;border-radius:50%;background:#38bdf8;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(14,165,233,0.6);"></div>',
+    iconSize: [16, 16],
+    iconAnchor: [8, 8]
+  });
+
+  const offerPinIcon = L.divIcon({
+    className: '',
+    html: `<svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 4px 6px rgba(124,58,237,0.35));">
+      <path d="M14 0C6.268 0 0 6.268 0 14C0 24.5 14 36 14 36C14 36 28 24.5 28 14C28 6.268 21.732 0 14 0Z" fill="url(#pinGrad)"/>
+      <circle cx="14" cy="14" r="5.5" fill="white" fill-opacity="0.25"/>
+      <defs>
+        <linearGradient id="pinGrad" x1="0" y1="0" x2="28" y2="36" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#8B5CF6"/>
+          <stop offset="1" stop-color="#4F46E5"/>
+        </linearGradient>
+      </defs>
+    </svg>`,
+    iconSize: [28, 36],
+    iconAnchor: [14, 36],
+    popupAnchor: [0, -34]
+  });
+
+  const userMarker = L.marker(userPos, { icon: userIcon }).addTo(map).bindPopup('<strong>Ma position</strong>');
+  const markersLayer = L.layerGroup().addTo(map);
+  const offerMarkers = [];
+
+  // Assign coordinates to offers (with slight deterministic jitter for same-city offers)
+  OFFRES_DATA.forEach((offre, idx) => {
+    const base = resolveKnownCity(offre.adresse) || [36.8065, 10.1815];
+    const angle = (idx * 137.5) * (Math.PI / 180);
+    const offset = idx === 0 ? 0 : 0.008 + (idx % 4) * 0.005;
+    offre.lat = base[0] + Math.sin(angle) * offset;
+    offre.lng = base[1] + Math.cos(angle) * offset;
+
+    const popupHtml = `
+      <div>
+        <div style="font-weight:800;font-size:0.9rem;margin-bottom:2px;line-height:1.25;">${offre.titre}</div>
+        <div style="font-size:0.78rem;color:var(--text-secondary,#64748b);">${offre.entreprise}</div>
+      </div>
+    `;
+    const marker = L.marker([offre.lat, offre.lng], { icon: offerPinIcon }).bindPopup(popupHtml);
+    marker.on('mouseover', () => marker.openPopup());
+    marker.on('mouseout', () => marker.closePopup());
+    marker.on('click', () => {
+      marker.openPopup();
+      openOfferSidebar(offre);
+    });
+    offerMarkers.push({ offre, marker });
+  });
+
+  let activeSidebarOffre = null;
+  let routePolyline = null;
+  let activeRouteSteps = [];
+
+  function openOfferSidebar(offre) {
+    activeSidebarOffre = offre;
+    document.getElementById('sidebar-offre-titre').textContent = offre.titre;
+    document.getElementById('sidebar-offre-entreprise').textContent = offre.entreprise;
+    document.getElementById('sidebar-offre-lieu').textContent = offre.adresse || 'Tunis';
+    document.getElementById('sidebar-offre-type').textContent = offre.type_poste || 'Sur site';
+    const rawDesc = (offre.description || '').trim();
+    document.getElementById('sidebar-offre-desc').textContent =
+      rawDesc.length > 150 ? rawDesc.slice(0, 150) + '...' : (rawDesc || 'Aucune description disponible.');
+    document.getElementById('sidebar-btn-postuler').href = offre.apply_url;
+    document.getElementById('sidebar-link-full').href = offre.detail_url;
+    document.getElementById('sidebar-btn-gmaps').href =
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(offre.adresse || 'Tunis')}`;
+    document.getElementById('map-detail-sidebar').classList.add('open');
+  }
+
+  function closeOfferSidebar() {
+    document.getElementById('map-detail-sidebar').classList.remove('open');
+  }
+
+  function formatDuration(minutes) {
+    if (minutes < 60) return `${Math.max(1, Math.round(minutes))} min`;
+    const h = Math.floor(minutes / 60);
+    const m = Math.round(minutes % 60);
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+
+  function formatStepInstruction(step) {
+    const type = step.maneuver?.type || '';
+    const mod = step.maneuver?.modifier || '';
+    const road = step.name ? ` sur <strong>${step.name}</strong>` : '';
+    const modMap = {
+      'left': 'à gauche',
+      'right': 'à droite',
+      'slight left': 'légèrement à gauche',
+      'slight right': 'légèrement à droite',
+      'sharp left': 'fortement à gauche',
+      'sharp right': 'fortement à droite',
+      'uturn': 'demi-tour',
+      'straight': 'tout droit'
+    };
+    const dir = modMap[mod] || '';
+    if (type === 'depart') return `Départ${road}`;
+    if (type === 'arrive') return `Arrivée à destination (${activeSidebarOffre?.adresse || 'Offre'})`;
+    if (type === 'roundabout' || type === 'rotary') return `Au rond-point, prendre la sortie${road}`;
+    if (dir) return `Tourner ${dir}${road}`;
+    return `Continuer${road}`;
+  }
+
+  async function startInternalRoute() {
+    if (!activeSidebarOffre) return;
+    closeOfferSidebar();
+
+    if (routePolyline) {
+      map.removeLayer(routePolyline);
+      routePolyline = null;
+    }
+
+    const dest = [activeSidebarOffre.lat, activeSidebarOffre.lng];
+    const distFallbackKm = haversineKm(userPos[0], userPos[1], dest[0], dest[1]);
+
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${userPos[1]},${userPos[0]};${dest[1]},${dest[0]}?overview=full&geometries=geojson&steps=true`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+
+      if (data.routes && data.routes.length > 0) {
+        const route = data.routes[0];
+        const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+        routePolyline = L.polyline(coords, { color: '#2563eb', weight: 6, opacity: 0.9 }).addTo(map);
+        map.fitBounds(routePolyline.getBounds(), { padding: [50, 50] });
+
+        const distKm = route.distance / 1000;
+        const carMin = route.duration / 60;
+        const walkMin = (distKm / 4.8) * 60;
+
+        document.getElementById('route-car-time').textContent = formatDuration(carMin);
+        document.getElementById('route-walk-time').textContent = formatDuration(walkMin);
+        document.getElementById('route-distance').textContent = `${distKm.toFixed(1)} km`;
+
+        activeRouteSteps = (route.legs && route.legs[0] && route.legs[0].steps) ? route.legs[0].steps : [];
+      } else {
+        throw new Error('No route');
+      }
+    } catch (e) {
+      routePolyline = L.polyline([userPos, dest], { color: '#2563eb', weight: 5, dashArray: '8, 8' }).addTo(map);
+      map.fitBounds(routePolyline.getBounds(), { padding: [50, 50] });
+      document.getElementById('route-car-time').textContent = formatDuration((distFallbackKm / 45) * 60);
+      document.getElementById('route-walk-time').textContent = formatDuration((distFallbackKm / 4.8) * 60);
+      document.getElementById('route-distance').textContent = `${distFallbackKm.toFixed(1)} km`;
+      activeRouteSteps = [
+        { maneuver: { type: 'depart' }, name: 'votre position', distance: distFallbackKm * 1000 },
+        { maneuver: { type: 'arrive' }, name: '', distance: 0 }
+      ];
+    }
+
+    document.getElementById('route-steps-list').classList.remove('active');
+    document.getElementById('btn-start-guidance').textContent = 'Commencer le guidage';
+    document.getElementById('route-summary-card').classList.add('active');
+  }
+
+  function showRouteGuidance() {
+    const listEl = document.getElementById('route-steps-list');
+    if (listEl.classList.contains('active')) {
+      listEl.classList.remove('active');
+      document.getElementById('btn-start-guidance').textContent = 'Commencer le guidage';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    activeRouteSteps.forEach((step, i) => {
+      const distText = step.distance >= 1000
+        ? `${(step.distance / 1000).toFixed(1)} km`
+        : `${Math.round(step.distance)} m`;
+      const item = document.createElement('div');
+      item.className = 'route-step-item';
+      item.innerHTML = `
+        <span style="min-width:20px;height:20px;border-radius:50%;background:rgba(139,92,246,0.14);color:#7c3aed;font-weight:700;font-size:0.7rem;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${i + 1}</span>
+        <div class="flex-grow-1">${formatStepInstruction(step)}</div>
+        <span style="color:var(--text-tertiary,#94a3b8);font-weight:600;white-space:nowrap;">${step.distance > 0 ? distText : ''}</span>
+      `;
+      listEl.appendChild(item);
+    });
+
+    listEl.classList.add('active');
+    document.getElementById('btn-start-guidance').textContent = 'Masquer les instructions';
+    map.flyTo(userPos, 15, { duration: 0.7 });
+  }
+
+  function cancelInternalRoute() {
+    if (routePolyline) {
+      map.removeLayer(routePolyline);
+      routePolyline = null;
+    }
+    document.getElementById('route-summary-card').classList.remove('active');
+    document.getElementById('route-steps-list').classList.remove('active');
+  }
+
+  function renderFilteredMarkers() {
+    const titleQuery = (document.getElementById('map-title-search').value || '').toLowerCase().trim();
+    const parsedRadius = parseInt(document.getElementById('map-radius-slider').value, 10);
+    const radiusKm = Number.isNaN(parsedRadius) ? 50 : parsedRadius;
+    document.getElementById('radius-value').textContent = radiusKm;
+
+    if (radiusKm === 0) {
+      if (window.radiusCircle) {
+        map.removeLayer(window.radiusCircle);
+        window.radiusCircle = null;
+      }
+    } else if (!window.radiusCircle) {
+      window.radiusCircle = L.circle(userPos, {
+        radius: radiusKm * 1000,
+        color: '#dc2626',
+        weight: 2,
+        dashArray: '8, 8',
+        fillColor: '#ef4444',
+        fillOpacity: 0.08,
+        interactive: false
+      }).addTo(map);
+    } else {
+      window.radiusCircle.setLatLng(userPos);
+      window.radiusCircle.setRadius(radiusKm * 1000);
+    }
+
+    markersLayer.clearLayers();
+    let visibleCount = 0;
+
+    offerMarkers.forEach(({ offre, marker }) => {
+      const matchesTitle = !titleQuery ||
+        offre.titre.toLowerCase().includes(titleQuery) ||
+        offre.entreprise.toLowerCase().includes(titleQuery) ||
+        offre.domaine.toLowerCase().includes(titleQuery);
+
+      const dist = haversineKm(userPos[0], userPos[1], offre.lat, offre.lng);
+      const matchesRadius = radiusKm === 0 || dist <= radiusKm;
+
+      if (matchesTitle && matchesRadius) {
+        markersLayer.addLayer(marker);
+        visibleCount++;
+      }
+    });
+
+    document.getElementById('map-offer-count').textContent = visibleCount;
+  }
+
+  // Focus specific offer if ?offre_id=... was passed
+  if (FOCUS_OFFRE_ID) {
+    const found = offerMarkers.find(item => String(item.offre.id) === String(FOCUS_OFFRE_ID));
+    if (found) {
+      userPos = [found.offre.lat, found.offre.lng];
+      userMarker.setLatLng(userPos);
+      map.setView(userPos, 12);
+      renderFilteredMarkers();
+      found.marker.openPopup();
+    } else {
+      renderFilteredMarkers();
+    }
+  } else {
+    renderFilteredMarkers();
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        userPos = [pos.coords.latitude, pos.coords.longitude];
+        userMarker.setLatLng(userPos);
+        map.setView(userPos, 11);
+        renderFilteredMarkers();
+      }, () => {});
+    }
+  }
+
+  function recenterToMyPosition() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          userPos = [pos.coords.latitude, pos.coords.longitude];
+          userMarker.setLatLng(userPos);
+          map.flyTo(userPos, 17, { duration: 0.8 });
+          renderFilteredMarkers();
+        },
+        () => {
+          map.flyTo(userPos, 17, { duration: 0.8 });
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    } else {
+      map.flyTo(userPos, 17, { duration: 0.8 });
+    }
+  }
+
+  document.getElementById('map-title-search').addEventListener('input', renderFilteredMarkers);
+  document.getElementById('map-radius-slider').addEventListener('input', renderFilteredMarkers);
+
+  // City search inside floating card
+  const cityInput = document.getElementById('map-city-search');
+  cityInput.addEventListener('keydown', async function(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const q = cityInput.value.trim();
+    if (!q) return;
+
+    const known = resolveKnownCity(q);
+    if (known) {
+      userPos = known;
+      userMarker.setLatLng(userPos);
+      map.setView(userPos, 12);
+      renderFilteredMarkers();
+      return;
+    }
+
+    try {
+      const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      const results = await resp.json();
+      if (results && results.length > 0) {
+        userPos = [parseFloat(results[0].lat), parseFloat(results[0].lon)];
+        userMarker.setLatLng(userPos);
+        map.setView(userPos, 12);
+        renderFilteredMarkers();
+      }
+    } catch (err) {
+      console.warn('Geocoding error:', err);
+    }
+  });
+</script>
+{% endblock %}

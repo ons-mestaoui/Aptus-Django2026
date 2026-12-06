@@ -10,10 +10,11 @@
   .apply-header-banner {
     position: relative;
     height: 280px;
-    border-radius: 0 0 40px 40px;
+    border-radius: 0 0 24px 24px;
     overflow: hidden;
+    margin-top: -5rem;
     margin-bottom: -80px;
-    background: linear-gradient(135deg, #6B34A3 0%, #00A3DA 100%);
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -21,11 +22,30 @@
     color: #fff;
     padding: 0 2rem;
   }
+  .apply-header-banner img.hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+  .apply-header-banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.8) 100%);
+    z-index: 1;
+  }
+  .apply-header-banner > div {
+    position: relative;
+    z-index: 2;
+  }
   .apply-grid {
     display: grid;
     grid-template-columns: 360px 1fr;
     gap: var(--space-6);
-    max-width: 1200px;
+    max-width: 1320px;
     margin: 0 auto;
     padding: 0 var(--space-4);
     position: relative;
@@ -56,15 +76,27 @@
     border-color: var(--accent-primary);
     background: var(--accent-primary-light);
   }
+  .glass-card .form-control {
+    background: var(--bg-secondary, #f1f5f9) !important;
+    border: 1px solid var(--border-color, #cbd5e1) !important;
+    color: var(--text-primary, #1e293b) !important;
+    border-radius: 12px !important;
+  }
+  .glass-card .form-control::placeholder {
+    color: var(--text-tertiary, #94a3b8) !important;
+    opacity: 1 !important;
+  }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="apply-header-banner">
+  {% if offre.image %}
+    <img src="{{ offre.image.url }}" alt="{{ offre.titre }}" class="hero-bg">
+  {% endif %}
   <div>
-    <span class="badge badge-primary px-3 py-1 mb-2" style="background:rgba(255,255,255,0.2);color:#fff;">RECRUTEMENT EN COURS</span>
-    <h1 class="h1 fw-bold text-white mb-2">{{ offre.titre }}</h1>
-    <p class="text-white opacity-90 fs-5 mb-0">{{ offre.entreprise.raison_sociale|default:'Aptus Recrutement' }} &bull; {{ offre.domaine|default:'Ingénierie & IT' }}</p>
+    <h1 class="h1 fw-bold text-white mb-2">Rejoignez {{ offre.entreprise.raison_sociale|default:offre.entreprise.utilisateur.nom|default:'Aptus' }}</h1>
+    <p class="text-white opacity-90 fs-6 mb-0">Propulsez votre carrière avec nous</p>
   </div>
 </div>
 
@@ -72,49 +104,37 @@
   <div class="apply-grid">
     <!-- Colonne Gauche : Détails du poste -->
     <aside>
-      <div class="glass-card mb-4">
-        <h3 class="h5 fw-bold text-primary mb-3 d-flex align-items-center gap-2">
-          <i data-lucide="briefcase" style="width:20px;height:20px;color:var(--accent-primary);"></i>
-          <span>Fiche du poste</span>
-        </h3>
-
-        <div class="d-flex flex-column gap-3 text-sm">
-          <div class="d-flex align-items-center gap-2 text-secondary">
-            <i data-lucide="building" style="width:18px;height:18px;color:var(--text-tertiary);"></i>
-            <span class="fw-semibold text-primary">{{ offre.entreprise.raison_sociale|default:'Aptus Partner' }}</span>
+      <div class="glass-card mb-4" style="border-radius: 24px;">
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(139, 92, 246, 0.14); color: #8b5cf6; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i data-lucide="briefcase" style="width: 22px; height: 22px;"></i>
           </div>
-
-          <div class="d-flex align-items-center gap-2 text-secondary">
-            <i data-lucide="layers" style="width:18px;height:18px;color:var(--text-tertiary);"></i>
-            <span>{{ offre.domaine|default:'Technologies & Informatique' }}</span>
-          </div>
-
-          <div class="d-flex align-items-center gap-2 text-secondary">
-            <i data-lucide="banknote" style="width:18px;height:18px;color:var(--stat-teal);"></i>
-            <span class="fw-bold text-success">{{ offre.salaire|default:'Selon profil' }} {% if offre.salaire %}€ / an{% endif %}</span>
-          </div>
-
-          <div class="d-flex align-items-center gap-2 text-secondary">
-            <i data-lucide="clock" style="width:18px;height:18px;color:var(--text-tertiary);"></i>
-            <span>Date limite : {{ offre.date_expir|date:"d/m/Y"|default:'Non précisée' }}</span>
+          <div>
+            <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.7px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">POSTE VISÉ</div>
+            <div class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 1.05rem; line-height: 1.3;">{{ offre.titre }}</div>
           </div>
         </div>
 
-        <hr class="my-4 border-color">
-
-        <h4 class="text-xs fw-bold text-uppercase text-secondary mb-2">Compétences attendues</h4>
-        <div class="d-flex flex-wrap gap-1 mb-4">
-          {% for comp in offre.competences_requises.split %}
-            <span class="badge badge-primary">{{ comp|cut:"," }}</span>
-          {% empty %}
-            <span class="badge badge-primary">Polyvalence</span>
-            <span class="badge badge-primary">Esprit d'équipe</span>
-          {% endfor %}
+        <div class="d-flex flex-column gap-3 mb-3" style="font-size: 0.9rem;">
+          <div class="d-flex align-items-center gap-3" style="color: var(--text-secondary, #64748b);">
+            <i data-lucide="map-pin" style="width: 17px; height: 17px; color: var(--text-tertiary, #94a3b8); flex-shrink: 0;"></i>
+            <span>{{ offre.lieu|default:'Tunis' }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-3" style="color: var(--text-secondary, #64748b);">
+            <i data-lucide="clock" style="width: 17px; height: 17px; color: var(--text-tertiary, #94a3b8); flex-shrink: 0;"></i>
+            <span>{{ offre.type_poste|default:'Sur site' }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-3" style="color: var(--text-secondary, #64748b);">
+            <i data-lucide="layers" style="width: 17px; height: 17px; color: var(--text-tertiary, #94a3b8); flex-shrink: 0;"></i>
+            <span>{{ offre.domaine|default:'Général' }}</span>
+          </div>
         </div>
 
-        <a href="{% url 'jobs:offre_detail' offre.pk %}" class="btn btn-secondary w-100 btn-sm">
-          <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
-          <span>Voir le détail de l'offre</span>
+        <hr style="border-color: var(--border-color-light, #e2e8f0); margin: 1.25rem 0;">
+
+        <a href="{% url 'jobs:offre_detail' offre.pk %}" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold" style="color: var(--accent-primary, #8b5cf6); font-size: 0.88rem;">
+          <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+          <span>Retour à la description de l'offre</span>
         </a>
       </div>
     </aside>

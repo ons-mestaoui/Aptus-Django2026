@@ -4,7 +4,7 @@
 {% block title %}Suivi de mes candidatures &mdash; Aptus{% endblock %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 1100px;">
+<div class="container py-4">
   <!-- Header with Counter Pill -->
   <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-5">
     <div>
@@ -36,11 +36,17 @@
           <h3 class="h5 fw-bold mb-1" style="color: var(--text-primary);">
             <a href="{% url 'jobs:offre_detail' c.offre.pk %}" style="color: inherit; text-decoration: none;">{{ c.offre.titre }}</a>
           </h3>
-          <p class="text-secondary small mb-0 d-flex align-items-center gap-2">
+          <p class="text-secondary small mb-0 d-flex align-items-center gap-2 flex-wrap">
             <span>{{ c.offre.entreprise.raison_sociale|default:'Aptus Partenaire' }}</span>
             <span>&bull;</span>
             <i data-lucide="calendar" style="width: 13px; height: 13px;"></i>
             <span>{{ c.offre.domaine|default:'Emploi IA' }}</span>
+            {% if c.date_entretien %}
+              <span>&bull;</span>
+              <span class="fw-semibold" style="color: #10b981;">
+                Entretien présentiel le {{ c.date_entretien|date:"d/m/Y à H:i" }}
+              </span>
+            {% endif %}
           </p>
         </div>
 

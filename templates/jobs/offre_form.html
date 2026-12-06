@@ -3,187 +3,471 @@
 
 {% block title %}{{ title }} — Aptus{% endblock %}
 
-{% block content %}
-<div class="{% if is_entreprise %}container py-4{% endif %}">
-<div class="mb-3" style="max-width: 1100px; margin: 0 auto 1rem auto; width: 100%;">
-  <a href="{% url return_url|default:'backoffice_offres' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none;">
-    <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
-    <span>{{ return_label|default:"Retour aux offres d'emploi" }}</span>
-  </a>
-</div>
-
-<div class="card" style="max-width: 1100px; margin: 0 auto; width: 100%; background: var(--bg-card); border-radius: 24px; border: 1px solid var(--border-color); box-shadow: 0 10px 40px rgba(0,0,0,0.06); padding: 2.5rem;">
-  <!-- Header with title & close button -->
-  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem;">
-    <div>
-      <h2 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.75rem;">
-        <i data-lucide="briefcase" style="width:30px;height:30px;color:var(--accent-primary);"></i>
-        <span>{{ title }}</span>
-      </h2>
-      <p style="color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 0;">Remplissez les informations ci-dessous pour publier ou mettre à jour votre offre d'emploi.</p>
-    </div>
-    <a href="{% url return_url|default:'backoffice_offres' %}" style="width: 44px; height: 44px; border-radius: 12px; background: var(--bg-secondary); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); transition: all 0.2s; text-decoration:none;" title="Fermer">
-      <i data-lucide="x" style="width: 22px; height: 22px;"></i>
-    </a>
-  </div>
-
-  {% if form.errors %}
-  <div style="background: var(--accent-tertiary-light); border: 1px solid var(--accent-tertiary); color: var(--accent-tertiary); padding: 1.25rem; border-radius: 16px; margin-bottom: 2rem; display: flex; align-items: flex-start; gap: 1rem;">
-    <i data-lucide="alert-circle" style="width: 24px; height: 24px; flex-shrink: 0; margin-top: 2px;"></i>
-    <div>
-      <strong style="display: block; margin-bottom: 0.25rem; font-size: 1rem;">Attention</strong>
-      <p style="font-size: 0.9rem; line-height: 1.5; margin: 0;">Veuillez corriger les erreurs signalées dans le formulaire ci-dessous pour pouvoir valider l'offre.</p>
-    </div>
-  </div>
-  {% endif %}
-
-  <form method="POST">
-    {% csrf_token %}
-    
-    <div class="form-grid-2cols" style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; width: 100%;">
-      <!-- ═══ COLONNE GAUCHE ═══ -->
-      <div style="display: flex; flex-direction: column; gap: 2rem;">
-        <!-- Section 1: Informations Générales -->
-        <section>
-          <h3 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-primary); font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-            <i data-lucide="info" style="width: 16px; height: 16px;"></i> Informations Générales
-          </h3>
-          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-            {% if not is_entreprise %}
-            <div class="form-group">
-              <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.entreprise.id_for_label }}">
-                Entreprise Partenaire <span style="color: var(--accent-tertiary);">*</span>
-              </label>
-              {{ form.entreprise }}
-              {% if form.entreprise.errors %}<div class="text-danger small mt-1">{{ form.entreprise.errors }}</div>{% endif %}
-            </div>
-            {% else %}
-              <div style="display:none;">{{ form.entreprise }}</div>
-            {% endif %}
-
-            <div class="form-group">
-              <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.titre.id_for_label }}">
-                Intitulé du Poste <span style="color: var(--accent-tertiary);">*</span>
-              </label>
-              {{ form.titre }}
-              {% if form.titre.errors %}<div class="text-danger small mt-1">{{ form.titre.errors }}</div>{% endif %}
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.domaine.id_for_label }}">
-                Domaine d'Activité <span style="color: var(--accent-tertiary);">*</span>
-              </label>
-              {{ form.domaine }}
-              {% if form.domaine.errors %}<div class="text-danger small mt-1">{{ form.domaine.errors }}</div>{% endif %}
-            </div>
-          </div>
-        </section>
-
-        <!-- Section 2: Détails du Poste -->
-        <section>
-          <h3 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-primary); font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-            <i data-lucide="file-text" style="width: 16px; height: 16px;"></i> Rémunération &amp; Description
-          </h3>
-          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="form-group">
-                <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.salaire.id_for_label }}">
-                  Salaire Proposé (€/an)
-                </label>
-                {{ form.salaire }}
-                {% if form.salaire.errors %}<div class="text-danger small mt-1">{{ form.salaire.errors }}</div>{% endif %}
-              </div>
-              <div class="form-group">
-                <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.experience_requise.id_for_label }}">
-                  Expérience Requise
-                </label>
-                {{ form.experience_requise }}
-                {% if form.experience_requise.errors %}<div class="text-danger small mt-1">{{ form.experience_requise.errors }}</div>{% endif %}
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.description.id_for_label }}">
-                Description Complète du Poste <span style="color: var(--accent-tertiary);">*</span>
-              </label>
-              {{ form.description }}
-              {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors }}</div>{% endif %}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- ═══ COLONNE DROITE ═══ -->
-      <div style="display: flex; flex-direction: column; gap: 2rem;">
-        <!-- Section 3: Profil Recherché -->
-        <section>
-          <h3 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-primary); font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-            <i data-lucide="user-check" style="width: 16px; height: 16px;"></i> Profil &amp; Compétences
-          </h3>
-          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-            <div class="form-group">
-              <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.competences_requises.id_for_label }}">
-                Compétences Clés Requises
-              </label>
-              {{ form.competences_requises }}
-              <small class="text-secondary small mt-1 d-block">Séparez les technologies ou compétences par des virgules (ex: Python, Django, React, SQL).</small>
-              {% if form.competences_requises.errors %}<div class="text-danger small mt-1">{{ form.competences_requises.errors }}</div>{% endif %}
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.question.id_for_label }}">
-                Question de Filtrage Personnalisée
-              </label>
-              {{ form.question }}
-              <small class="text-secondary small mt-1 d-block">Cette question sera posée au candidat lors du dépôt de sa candidature.</small>
-              {% if form.question.errors %}<div class="text-danger small mt-1">{{ form.question.errors }}</div>{% endif %}
-            </div>
-          </div>
-        </section>
-
-        <!-- Section 4: Calendrier -->
-        <section>
-          <h3 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-primary); font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-            <i data-lucide="calendar" style="width: 16px; height: 16px;"></i> Échéance &amp; Validité
-          </h3>
-          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-            <div class="form-group">
-              <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.date_expir.id_for_label }}">
-                Date d'Expiration de l'Offre
-              </label>
-              {{ form.date_expir }}
-              {% if form.date_expir.errors %}<div class="text-danger small mt-1">{{ form.date_expir.errors }}</div>{% endif %}
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
-
-    <!-- Form Footer Actions -->
-    <div style="margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 1.25rem; align-items: center;">
-      <a href="{% url return_url|default:'backoffice_offres' %}" class="btn btn-secondary" style="padding: 0.75rem 2rem; border-radius: 12px; font-weight: 600;">Annuler</a>
-      <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2.5rem; border-radius: 12px; font-weight: 700;">
-        <i data-lucide="check" style="width: 18px; height: 18px;"></i>
-        <span>Enregistrer l'offre</span>
-      </button>
-    </div>
-  </form>
-</div>
-</div>
-{% endblock %}
-
-{% block extra_js %}
+{% block extra_css %}
 <style>
+  .offre-form-card {
+    max-width: 1050px;
+    margin: 0 auto;
+    width: 100%;
+    background: var(--bg-card, #ffffff);
+    border-radius: 24px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+    padding: 2.5rem 2.75rem;
+  }
+  .offre-form-icon-top {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    box-shadow: 0 8px 20px rgba(56, 189, 248, 0.25);
+  }
+  .offre-section-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6d28d9;
+    font-weight: 700;
+    margin-bottom: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .offre-form-card .form-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary, #0f172a);
+    margin-bottom: 0.4rem;
+  }
+  .offre-form-card .form-control,
+  .offre-form-card .form-select {
+    background: var(--bg-secondary, #f1f5f9) !important;
+    border: 1px solid var(--border-color, #cbd5e1) !important;
+    border-radius: 12px !important;
+    padding: 0.7rem 1rem !important;
+    font-size: 0.9rem !important;
+    color: var(--text-primary, #0f172a) !important;
+    box-shadow: none !important;
+  }
+  .offre-form-card .form-control::placeholder {
+    color: var(--text-tertiary, #94a3b8) !important;
+    opacity: 1 !important;
+  }
+  .offre-form-card .form-control:focus,
+  .offre-form-card .form-select:focus {
+    border-color: #8b5cf6 !important;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12) !important;
+  }
+  .skills-tags-box {
+    background: var(--bg-secondary, #f1f5f9);
+    border: 1px solid var(--border-color-light, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.55rem 0.9rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 46px;
+    cursor: text;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .skills-tags-box:focus-within {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
+  }
+  .skill-topic-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background-color: #ddf4ff;
+    color: #0969da;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    line-height: 1.4;
+    user-select: none;
+  }
+  .skill-topic-badge button {
+    background: none;
+    border: none;
+    color: #0969da;
+    padding: 0;
+    margin-left: 2px;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.7;
+    display: inline-flex;
+    align-items: center;
+  }
+  .skill-topic-badge button:hover {
+    opacity: 1;
+  }
+  .skills-tag-input-field {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary, #0f172a);
+    font-size: 0.9rem;
+    flex: 1 1 140px;
+    min-width: 120px;
+    padding: 0.15rem 0;
+  }
+  .btn-submit-gradient {
+    background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 12px;
+    padding: 0.85rem 2rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28);
+    transition: all 0.2s ease;
+    flex: 2;
+  }
+  .btn-submit-gradient:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
+    color: #ffffff !important;
+  }
+  .btn-cancel-soft {
+    background: var(--bg-secondary, #f1f5f9);
+    color: var(--text-primary, #0f172a) !important;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.85rem 2rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    transition: all 0.2s ease;
+  }
+  .btn-cancel-soft:hover {
+    background: var(--border-color-light, #e2e8f0);
+  }
+  .offre-form-card .errorlist {
+    list-style: none;
+    padding-left: 0;
+    margin: 0.35rem 0 0 0;
+    color: #dc2626;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  .offre-form-card .errorlist li::before {
+    content: "• ";
+    font-weight: 700;
+  }
   @media (max-width: 900px) {
     .form-grid-2cols {
       grid-template-columns: 1fr !important;
       gap: 1.5rem !important;
     }
+    .offre-form-card {
+      padding: 1.5rem;
+    }
   }
 </style>
+{% endblock %}
+
+{% block content %}
+<div class="{% if is_entreprise %}container py-3{% endif %}">
+  <div class="offre-form-card">
+
+    <!-- Centered Header -->
+    <div class="text-center mb-5">
+      <div class="offre-form-icon-top">
+        <i data-lucide="plus" style="width: 26px; height: 26px;"></i>
+      </div>
+      <h2 class="fw-bold mb-1" style="font-size: 1.65rem; color: var(--text-primary); letter-spacing: -0.4px;">
+        {% if form.instance.pk %}{{ title }}{% else %}Publier une nouvelle offre{% endif %}
+      </h2>
+      <p class="text-secondary small mb-0" style="font-size: 0.9rem;">
+        Remplissez les détails ci-dessous pour attirer les meilleurs candidats.
+      </p>
+    </div>
+
+    {% if form.errors %}
+    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 0.9rem 1.25rem; border-radius: 14px; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem;">
+      <i data-lucide="alert-circle" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+      <span style="font-size: 0.9rem; font-weight: 600;">Certains champs nécessitent votre attention.</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+
+      <div class="form-grid-2cols" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; width: 100%;">
+        
+        <!-- ═══ COLONNE GAUCHE ═══ -->
+        <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+          
+          <!-- INFORMATIONS GÉNÉRALES -->
+          <section>
+            <div class="offre-section-title">
+              <i data-lucide="info" style="width: 15px; height: 15px;"></i>
+              <span>Informations Générales</span>
+            </div>
+            <div class="d-flex flex-column gap-3">
+              {% if not is_entreprise %}
+              <div>
+                <label class="form-label" for="{{ form.entreprise.id_for_label }}">Entreprise Partenaire *</label>
+                {{ form.entreprise }}
+                {% if form.entreprise.errors %}<div class="text-danger small mt-1">{{ form.entreprise.errors }}</div>{% endif %}
+              </div>
+              {% else %}
+                <div style="display: none;">{{ form.entreprise }}</div>
+              {% endif %}
+
+              <div>
+                <label class="form-label" for="{{ form.titre.id_for_label }}">Titre de l'offre</label>
+                {{ form.titre }}
+                {% if form.titre.errors %}<div class="text-danger small mt-1">{{ form.titre.errors }}</div>{% endif %}
+              </div>
+
+              <div>
+                <label class="form-label" for="{{ form.image.id_for_label }}">Image de couverture</label>
+                {{ form.image }}
+                {% if form.instance.image %}
+                <div class="mt-2 d-flex align-items-center gap-2">
+                  <img id="image-preview" src="{{ form.instance.image.url }}" alt="Aperçu" style="height: 44px; width: 70px; object-fit: cover; border-radius: 8px;">
+                  <span class="small text-secondary">Image actuelle enregistrée</span>
+                </div>
+                {% else %}
+                <img id="image-preview" src="" alt="Aperçu" style="display: none; height: 44px; width: 70px; object-fit: cover; border-radius: 8px; margin-top: 8px;">
+                {% endif %}
+                {% if form.image.errors %}<div class="text-danger small mt-1">{{ form.image.errors }}</div>{% endif %}
+              </div>
+            </div>
+          </section>
+
+          <!-- DÉTAILS DU POSTE -->
+          <section>
+            <div class="offre-section-title">
+              <i data-lucide="briefcase" style="width: 15px; height: 15px;"></i>
+              <span>Détails du Poste</span>
+            </div>
+            <div class="d-flex flex-column gap-3">
+              <div>
+                <label class="form-label" for="{{ form.description.id_for_label }}">Description du poste</label>
+                {{ form.description }}
+                {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors }}</div>{% endif %}
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div>
+                  <label class="form-label" for="{{ form.domaine.id_for_label }}">Domaine</label>
+                  {{ form.domaine }}
+                  {% if form.domaine.errors %}<div class="text-danger small mt-1">{{ form.domaine.errors }}</div>{% endif %}
+                </div>
+                <div>
+                  <label class="form-label" for="{{ form.salaire.id_for_label }}">Salaire (TND)</label>
+                  {{ form.salaire }}
+                  {% if form.salaire.errors %}<div class="text-danger small mt-1">{{ form.salaire.errors }}</div>{% endif %}
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div>
+                  <label class="form-label" for="{{ form.type_poste.id_for_label }}">Type de poste</label>
+                  {{ form.type_poste }}
+                  {% if form.type_poste.errors %}<div class="text-danger small mt-1">{{ form.type_poste.errors }}</div>{% endif %}
+                </div>
+                <div>
+                  <label class="form-label" for="{{ form.adresse.id_for_label }}">Lieu / Ville</label>
+                  {{ form.adresse }}
+                  {% if form.adresse.errors %}<div class="text-danger small mt-1">{{ form.adresse.errors }}</div>{% endif %}
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ═══ COLONNE DROITE ═══ -->
+        <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+          
+          <!-- PROFIL RECHERCHÉ -->
+          <section>
+            <div class="offre-section-title">
+              <i data-lucide="target" style="width: 15px; height: 15px;"></i>
+              <span>Profil Recherché</span>
+            </div>
+            <div class="d-flex flex-column gap-3">
+              <div>
+                <label class="form-label" for="skills-tag-input">Compétences (Entrée)</label>
+                <div style="display: none;">{{ form.competences_requises }}</div>
+                <div id="skills-tags-container" class="skills-tags-box">
+                  <div id="skills-badges-list" class="d-flex flex-wrap gap-2"></div>
+                  <input type="text" id="skills-tag-input" class="skills-tag-input-field" placeholder="Ajouter...">
+                </div>
+                {% if form.competences_requises.errors %}<div class="text-danger small mt-1">{{ form.competences_requises.errors }}</div>{% endif %}
+              </div>
+
+              <div>
+                <label class="form-label" for="{{ form.experience_requise.id_for_label }}">Expérience</label>
+                {{ form.experience_requise }}
+                {% if form.experience_requise.errors %}<div class="text-danger small mt-1">{{ form.experience_requise.errors }}</div>{% endif %}
+              </div>
+
+              <div>
+                <label class="form-label" for="{{ form.question.id_for_label }}">Question candidat</label>
+                {{ form.question }}
+                {% if form.question.errors %}<div class="text-danger small mt-1">{{ form.question.errors }}</div>{% endif %}
+              </div>
+            </div>
+          </section>
+
+          <!-- CALENDRIER -->
+          <section>
+            <div class="offre-section-title">
+              <i data-lucide="calendar" style="width: 15px; height: 15px;"></i>
+              <span>Calendrier</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div>
+                <label class="form-label">Publication</label>
+                <input type="text" class="form-control" value="{% if form.instance.date_publication %}{{ form.instance.date_publication|date:'d/m/Y' }}{% else %}{% now 'd/m/Y' %}{% endif %}" readonly>
+              </div>
+              <div>
+                <label class="form-label" for="{{ form.date_expir.id_for_label }}">Expiration</label>
+                {{ form.date_expir }}
+                {% if form.date_expir.errors %}<div class="text-danger small mt-1">{{ form.date_expir.errors }}</div>{% endif %}
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="d-flex flex-column flex-sm-row gap-3 mt-5 pt-2">
+        <button type="submit" class="btn-submit-gradient">
+          <i data-lucide="send" style="width: 17px; height: 17px;"></i>
+          <span>{% if form.instance.pk %}Enregistrer les modifications{% else %}Publier l'offre maintenant{% endif %}</span>
+        </button>
+        <a href="{% url return_url|default:'backoffice_offres' %}" class="btn-cancel-soft">
+          Annuler
+        </a>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
   if (window.lucide) {
     lucide.createIcons();
   }
+
+  // Live image preview
+  const imgInput = document.getElementById('{{ form.image.id_for_label }}');
+  const imgPreview = document.getElementById('image-preview');
+  if (imgInput && imgPreview) {
+    imgInput.addEventListener('change', function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          imgPreview.src = evt.target.result;
+          imgPreview.style.display = 'inline-block';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  // Skills Badges Input
+  (function() {
+    const hiddenField = document.getElementById('{{ form.competences_requises.id_for_label }}');
+    const container = document.getElementById('skills-tags-container');
+    const badgesList = document.getElementById('skills-badges-list');
+    const tagInput = document.getElementById('skills-tag-input');
+    if (!hiddenField || !container || !badgesList || !tagInput) return;
+
+    let tags = [];
+
+    function syncHidden() {
+      hiddenField.value = tags.join(', ');
+    }
+
+    function renderBadges() {
+      badgesList.innerHTML = '';
+      tags.forEach((tag, idx) => {
+        const span = document.createElement('span');
+        span.className = 'skill-topic-badge';
+        span.textContent = tag;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Supprimer ' + tag);
+        btn.innerHTML = '&times;';
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          tags.splice(idx, 1);
+          syncHidden();
+          renderBadges();
+        });
+
+        span.appendChild(btn);
+        badgesList.appendChild(span);
+      });
+    }
+
+    function addTag(raw) {
+      const val = raw.trim().replace(/,+$/, '').trim();
+      if (val && !tags.some(t => t.toLowerCase() === val.toLowerCase())) {
+        tags.push(val);
+        syncHidden();
+        renderBadges();
+      }
+    }
+
+    if (hiddenField.value) {
+      hiddenField.value.split(',').forEach(part => {
+        const trimmed = part.trim();
+        if (trimmed && !tags.some(t => t.toLowerCase() === trimmed.toLowerCase())) {
+          tags.push(trimmed);
+        }
+      });
+      renderBadges();
+    }
+
+    container.addEventListener('click', () => tagInput.focus());
+
+    tagInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        addTag(tagInput.value);
+        tagInput.value = '';
+      } else if (e.key === 'Backspace' && tagInput.value === '' && tags.length > 0) {
+        tags.pop();
+        syncHidden();
+        renderBadges();
+      }
+    });
+
+    tagInput.addEventListener('blur', function() {
+      if (tagInput.value.trim()) {
+        addTag(tagInput.value);
+        tagInput.value = '';
+      }
+    });
+  })();
 </script>
 {% endblock %}

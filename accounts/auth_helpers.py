@@ -105,6 +105,15 @@ def auth_context(request):
             user_obj = Utilisateur.objects.get(id_utilisateur=user_id)
         except Utilisateur.DoesNotExist:
             pass
+    user_notifications = []
+    unread_notifications_count = 0
+    if user_obj:
+        try:
+            from jobs.models import Notification
+            user_notifications = list(Notification.objects.filter(utilisateur=user_obj).order_by('-date_creation')[:15])
+            unread_notifications_count = Notification.objects.filter(utilisateur=user_obj, lu=False).count()
+        except Exception:
+            pass
     return {
         'current_user_id': user_id,
         'current_user_name': user_name,
@@ -116,4 +125,6 @@ def auth_context(request):
         'is_candidat': role == 'Candidat',
         'is_entreprise': role == 'Entreprise',
         'is_tuteur': role == 'Tuteur',
+        'user_notifications': user_notifications,
+        'unread_notifications_count': unread_notifications_count,
     }

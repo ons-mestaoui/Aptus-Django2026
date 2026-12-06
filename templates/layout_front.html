@@ -161,6 +161,96 @@
       transform: translateY(0) !important;
       pointer-events: auto !important;
     }
+    .aptus-swal-popup {
+      background: var(--bg-card, #ffffff) !important;
+      color: var(--text-primary, #1e293b) !important;
+      border: 1px solid var(--border-color, #e2e8f0) !important;
+      border-radius: 18px !important;
+      box-shadow: var(--shadow-lg, 0 20px 25px -5px rgba(0, 0, 0, 0.25)) !important;
+    }
+    .aptus-swal-popup .swal2-title {
+      color: var(--text-primary, #1e293b) !important;
+    }
+    .aptus-swal-popup .swal2-html-container {
+      color: var(--text-secondary, #64748b) !important;
+    }
+    .notif-dropdown-menu {
+      width: 390px;
+      max-width: 92vw;
+      padding: 0 !important;
+      border-radius: 18px !important;
+      overflow: hidden;
+      border: 1px solid var(--border-color, #e2e8f0) !important;
+      background: var(--bg-card, #ffffff) !important;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22) !important;
+    }
+    .notif-header-bar {
+      background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 55%, #a21caf 100%);
+      padding: 0.85rem 1.1rem;
+      color: #ffffff;
+    }
+    .notif-header-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .notif-header-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .notif-list-scroll {
+      max-height: 380px;
+      overflow-y: auto;
+    }
+    .notif-item-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      padding: 0.95rem 1.05rem;
+      border-left: 3px solid #10b981;
+      border-bottom: 1px solid var(--border-color-light, #e2e8f0);
+      background: var(--bg-card, #ffffff);
+      text-decoration: none;
+      transition: background 0.15s ease;
+      position: relative;
+    }
+    .notif-item-card.unread {
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .notif-item-card:hover {
+      background: rgba(16, 185, 129, 0.13);
+    }
+    .notif-item-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #10b981;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .notif-item-card.notif-refuse {
+      border-left-color: #ef4444;
+    }
+    .notif-item-card.notif-refuse.unread {
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .notif-item-card.notif-refuse:hover {
+      background: rgba(239, 68, 68, 0.13);
+    }
+    .notif-item-card.notif-refuse .notif-item-icon {
+      background: #ef4444;
+    }
   </style>
   {% block extra_css %}{% endblock %}
 </head>
@@ -287,9 +377,75 @@
 
       {% if is_authenticated %}
       <!-- Notification Bell (Authentic Frontoffice Nav) -->
-      <button class="nav-icon-btn" aria-label="Notifications" title="Notifications" style="background:transparent; border:none; color:var(--text-secondary); cursor:pointer; padding:0.4rem; display:flex; align-items:center; justify-content:center; border-radius:10px; transition:all 0.2s;">
-        <i data-lucide="bell" style="width:20px;height:20px;"></i>
-      </button>
+      <div class="dropdown">
+        <button class="nav-icon-btn position-relative" id="notifBellBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications" title="Notifications" style="background:transparent; border:none; color:var(--text-secondary); cursor:pointer; padding:0.4rem; display:flex; align-items:center; justify-content:center; border-radius:10px; transition:all 0.2s;">
+          <i data-lucide="bell" style="width:20px;height:20px;"></i>
+          {% if unread_notifications_count > 0 %}
+            <span id="notif-bell-badge" style="position:absolute; top:-2px; right:-3px; min-width:18px; height:18px; border-radius:999px; background:#ef4444; color:#fff; font-size:0.68rem; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 4px; box-shadow:0 2px 6px rgba(239,68,68,0.4);">
+              {{ unread_notifications_count }}
+            </span>
+          {% endif %}
+        </button>
+
+        <div class="dropdown-menu dropdown-menu-end notif-dropdown-menu" aria-labelledby="notifBellBtn">
+          <div class="notif-header-bar d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+              <i data-lucide="bell" style="width:17px;height:17px;"></i>
+              <span class="fw-bold" style="font-size:0.95rem;">Notifications</span>
+              <span id="notif-header-count" style="background:rgba(255,255,255,0.22); color:#fff; border-radius:999px; padding:0.1rem 0.55rem; font-size:0.75rem; font-weight:700;">
+                {{ unread_notifications_count }}
+              </span>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" class="notif-header-btn" onclick="markAllNotifsRead()" title="Tout marquer comme lu">
+                <i data-lucide="check-check" style="width:15px;height:15px;"></i>
+              </button>
+              <button type="button" class="notif-header-btn" title="Notifications">
+                <i data-lucide="bell" style="width:14px;height:14px;"></i>
+              </button>
+              <button type="button" class="notif-header-btn" onclick="clearAllNotifs()" title="Supprimer toutes les notifications">
+                <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="notif-list-container" class="notif-list-scroll">
+            {% for n in user_notifications %}
+              <a href="{{ n.lien|default:'#' }}" class="notif-item-card {% if not n.lu %}unread{% endif %} {% if 'NON RETENUE' in n.titre or 'REFUS' in n.titre %}notif-refuse{% endif %}">
+                <div class="notif-item-icon">
+                  {% if 'NON RETENUE' in n.titre or 'REFUS' in n.titre %}
+                    <i data-lucide="x-circle" style="width:20px;height:20px;"></i>
+                  {% else %}
+                    <i data-lucide="check-circle" style="width:20px;height:20px;"></i>
+                  {% endif %}
+                </div>
+                <div class="flex-grow-1 overflow-hidden">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                    <div style="color:{% if 'NON RETENUE' in n.titre or 'REFUS' in n.titre %}#dc2626{% else %}#059669{% endif %}; font-size:0.74rem; font-weight:800; letter-spacing:0.3px;">
+                      {{ n.titre }}
+                    </div>
+                    {% if not n.lu %}
+                      <span class="notif-unread-dot" style="width:7px;height:7px;border-radius:50%;background:#6366f1;flex-shrink:0;"></span>
+                    {% endif %}
+                  </div>
+                  <div style="color:var(--text-primary, #1e293b); font-size:0.83rem; line-height:1.45; margin-bottom:0.35rem;">
+                    {{ n.message }}
+                  </div>
+                  <div class="d-flex align-items-center gap-1" style="color:var(--text-tertiary, #94a3b8); font-size:0.72rem;">
+                    <i data-lucide="clock" style="width:12px;height:12px;"></i>
+                    <span>il y a {{ n.date_creation|timesince }}</span>
+                  </div>
+                </div>
+              </a>
+            {% empty %}
+              <div class="p-4 text-center" style="color:var(--text-tertiary, #94a3b8); font-size:0.85rem;">
+                <i data-lucide="bell-off" style="width:28px;height:28px;margin-bottom:6px;opacity:0.6;"></i>
+                <div>Aucune notification pour le moment</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
       {% endif %}
 
       <!-- SWITCH TO BACKOFFICE (ONLY FOR ADMIN IN FRONTOFFICE) -->
@@ -510,6 +666,41 @@
           document.body.appendChild(form);
           form.submit();
         }
+      });
+    };
+
+    function getCookie(name) {
+      const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return m ? m.pop() : '';
+    }
+
+    window.markAllNotifsRead = function() {
+      fetch("{% url 'jobs:notifications_mark_read' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+      }).then(() => {
+        document.querySelectorAll('.notif-item-card.unread').forEach(el => el.classList.remove('unread'));
+        document.querySelectorAll('.notif-unread-dot').forEach(el => el.remove());
+        const badge = document.getElementById('notif-bell-badge');
+        if (badge) badge.remove();
+        const headerCount = document.getElementById('notif-header-count');
+        if (headerCount) headerCount.textContent = '0';
+      });
+    };
+
+    window.clearAllNotifs = function() {
+      fetch("{% url 'jobs:notifications_clear' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+      }).then(() => {
+        const container = document.getElementById('notif-list-container');
+        if (container) {
+          container.innerHTML = '<div class="p-4 text-center" style="color:var(--text-tertiary, #94a3b8); font-size:0.85rem;">Aucune notification pour le moment</div>';
+        }
+        const badge = document.getElementById('notif-bell-badge');
+        if (badge) badge.remove();
+        const headerCount = document.getElementById('notif-header-count');
+        if (headerCount) headerCount.textContent = '0';
       });
     };
 
