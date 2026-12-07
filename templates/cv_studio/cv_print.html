@@ -7,6 +7,7 @@
   <title>Impression CV — {{ cv.nom_document }} ({{ cv.nom_complet }})</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="{% static 'js/cv_recolor.js' %}"></script>
   <style>
     :root {
       --cv-accent: {{ cv.couleur_theme|default:'#6b34a3' }};
@@ -149,6 +150,9 @@
       line-height: 1.65;
     }
 
+    .pdf-export #cv-preview-content { box-shadow: none !important; }
+    .pdf-export .print-page-stage { padding: 0 !important; }
+
     @media print {
       body { background: #ffffff !important; }
       .no-print-bar { display: none !important; }
@@ -168,9 +172,13 @@
       <span style="font-weight:600; color:var(--text);">{{ cv.nom_document }}</span>
     </div>
     <div style="display:flex; gap:0.75rem;">
-      <button type="button" onclick="window.print()" class="btn btn-primary">
+      <button type="button" id="btn-download-pdf" onclick="downloadCvPdf()" class="btn btn-primary">
+        <i data-lucide="download" style="width:16px;height:16px;"></i>
+        <span>Télécharger en PDF</span>
+      </button>
+      <button type="button" onclick="window.print()" class="btn btn-secondary">
         <i data-lucide="printer" style="width:16px;height:16px;"></i>
-        <span>Imprimer / Télécharger en PDF</span>
+        <span>Imprimer</span>
       </button>
     </div>
   </div>
@@ -251,6 +259,7 @@
       if (!root) return;
       root.style.setProperty('--cv-accent', d.couleurTheme || '#6b34a3');
       root.style.setProperty('--primary', d.couleurTheme || '#6b34a3');
+      if (window.aptusRecolor) window.aptusRecolor(root, d.couleurTheme);
 
       const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
       const linesToHtml = (s) => esc(s).replace(/\n/g, '<br>');
@@ -259,24 +268,19 @@
         root.querySelectorAll(sel).forEach(el => { el.innerText = val; });
       };
       const setHtml = (sel, val) => {
-        if (!val) return;
-        root.querySelectorAll(sel).forEach(el => { el.innerHTML = val; });
+        root.querySelectorAll(sel).forEach(el => { el.innerHTML = val || ''; });
       };
 
       setText('#preview-nomComplet, [data-cv-zone="nomComplet"], .cv-name, .preview-nom, .header-info h1, .cv-header h1', d.nomComplet);
       setText('#preview-titrePoste, [data-cv-zone="titrePoste"], .cv-title, .preview-titre, .cv-role, .header-info h2, .cv-header h2', d.titrePoste);
       setHtml('#preview-resume, [data-cv-zone="resume"], .summary-text, .cv-summary, .summary', linesToHtml(d.resume));
-      if (d.experience) {
-        setHtml('#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list', linesToHtml(d.experience));
-      }
-      if (d.formation) {
-        setHtml('#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list', linesToHtml(d.formation));
-      }
-      if (d.competencesList && d.competencesList.length) {
-        const pills = d.competencesList.map(s => '<span class="skill-pill">' + esc(s) + '</span>').join('');
+      setHtml('#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list', linesToHtml(d.experience));
+      setHtml('#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list', linesToHtml(d.formation));
+      {
+        const pills = (d.competencesList || []).map(s => '<span class="skill-pill">' + esc(s) + '</span>').join('');
         setHtml('#preview-competences, [data-cv-zone="competences"], .cv-competences, .cv-skills, .skills-list, .skills-grid', pills);
       }
-      if (d.langues) {
+      {
         const rows = d.langues.split('\n').filter(x => x.trim()).map(line => {
           const parts = line.split(/[—–-]/);
           const l = esc((parts[0] || '').trim());
@@ -285,8 +289,8 @@
         }).join('');
         setHtml('#preview-langues, [data-cv-zone="langues"], .cv-langues, .cv-languages, .languages-list', rows || linesToHtml(d.langues));
       }
-      if (d.infoContact) {
-        const clean = d.infoContact.split('|').map(x => esc(x.trim())).filter(Boolean).join('<br>');
+      {
+        const clean = (d.infoContact || '').split('|').map(x => esc(x.trim())).filter(Boolean).join('<br>');
         setHtml('#preview-infoContact, [data-cv-zone="contact"], .contact-info, .cv-contact, .contact-details', clean);
       }
       if (d.urlPhoto) {
@@ -313,8 +317,40 @@
     });
   </script>
   {% endif %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     if (window.lucide) lucide.createIcons();
+
+    // Génère un vrai fichier PDF A4 (sans passer par la boîte de dialogue d'impression).
+    function downloadCvPdf() {
+      const btn = document.getElementById('btn-download-pdf');
+      const target = document.getElementById('cv-preview-content');
+      if (!window.html2pdf || !target) {
+        window.print();   // bibliothèque indisponible (hors-ligne) : repli sur l'impression / « Enregistrer au format PDF »
+        return;
+      }
+      const label = btn ? btn.querySelector('span') : null;
+      const original = label ? label.textContent : '';
+      if (btn) btn.disabled = true;
+      if (label) label.textContent = 'Génération du PDF…';
+      document.body.classList.add('pdf-export');
+      const filename = '{{ cv.nom_document|default:"CV"|escapejs }}';
+      window.html2pdf().set({
+        margin: 0,
+        filename: filename + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      }).from(target).save().catch(function() { window.print(); }).finally(function() {
+        document.body.classList.remove('pdf-export');
+        if (btn) btn.disabled = false;
+        if (label) label.textContent = original;
+      });
+    }
+    if (new URLSearchParams(location.search).get('pdf') === '1') {
+      window.addEventListener('load', function() { setTimeout(downloadCvPdf, 600); });
+    }
   </script>
 </body>
 </html>

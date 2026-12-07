@@ -1733,3 +1733,109 @@ input:checked + .slider:before {
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
+
+/* ── Étape 4 : Qualités humaines (Soft Skills) ── */
+.soft-skills-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+}
+.soft-skill-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 1.3rem 0.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s ease;
+}
+.soft-skill-card i,
+.soft-skill-card svg { width: 24px; height: 24px; }
+.soft-skill-card span {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.soft-skill-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+    border-color: #10b981;
+}
+.soft-skill-card.active {
+    border: 2px solid #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+.skill-suggestions-box {
+    background: var(--bg-secondary, #eef0f6);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 1rem 1.1rem 1.1rem;
+    margin-bottom: 0.5rem;
+}
+.skill-suggestions-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-tertiary);
+    margin: 0 0 0.7rem;
+    text-transform: uppercase;
+}
+.chip-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.skill-chip {
+    padding: 0.4rem 0.9rem;
+    background: var(--bg-card, #fff);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+.skill-chip:hover { border-color: #10b981; color: #047857; }
+.skill-chip.selected {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: #10b981;
+    color: #047857;
+    font-weight: 700;
+}
+@media (max-width: 760px) {
+    .soft-skills-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Couleur du thème ── */
+.color-swatch-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.color-swatch-original { background: #fff; color: var(--text-secondary); }
+.color-custom {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--bg-card);
+}
+.color-custom__title {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.8rem; font-weight: 700; color: var(--text-primary); margin-bottom: 12px;
+}
+.color-custom__row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.color-custom__row input[type="color"] {
+    width: 46px; height: 46px; padding: 0; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--border-color); border-radius: 50%; cursor: pointer; background: none;
+}
+.color-custom__hex { width: 150px; }
+.color-custom__hue { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; }
+.color-custom__hue span { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); min-width: 66px; }
+.color-custom__hue input[type="range"] { flex: 1; accent-color: var(--accent-primary); }
+#color-hue { background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); border-radius: 999px; height: 8px; appearance: none; -webkit-appearance: none; }
+#color-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--accent-primary); cursor: pointer; }

@@ -4,7 +4,7 @@
 {% block title %}{{ title }} — CV Studio Aptus{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/cv_premium.css' %}">
+<link rel="stylesheet" href="{% static 'css/cv_premium.css' %}?v=20261207b">
 <style>
   .studio-shell {
     max-width: 1520px;
@@ -324,31 +324,9 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-            <div class="form-group">
-              <label for="id_template">Modèle Graphique</label>
-              <div class="input-icon-group">
-                <i data-lucide="layout-template"></i>
-                <select name="template" id="id_template" class="form-control">
-                  <option value="">Standard Aptus</option>
-                  {% for tpl in templates %}
-                    <option value="{{ tpl.id_template }}" {% if form.template.value|stringformat:"s" == tpl.id_template|stringformat:"s" or not form.template.value and selected_template and selected_template.id_template == tpl.id_template %}selected{% endif %}>
-                      {{ tpl.nom }}{% if tpl.est_premium %} ⭐{% endif %}
-                    </option>
-                  {% endfor %}
-                </select>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="input-doc-name">Nom du Document</label>
-              <div class="input-icon-group">
-                <i data-lucide="file-text"></i>
-                {{ form.nom_document }}
-              </div>
-              <small style="color:var(--text-tertiary);font-size:0.75rem;">Auto-généré (« CV Nom ») si laissé vide.</small>
-            </div>
-          </div>
+          {# Modèle : choisi via « Changer de modèle » ; nom du document : auto-généré (« CV Nom ») côté serveur si vide #}
+          <input type="hidden" name="template" id="id_template" value="{% if form.template.value %}{{ form.template.value }}{% elif selected_template %}{{ selected_template.id_template }}{% endif %}">
+          <input type="hidden" name="nom_document" id="input-doc-name" value="{% if is_edit %}{{ form.nom_document.value|default:'' }}{% endif %}">
 
           <div class="form-group">
             <label for="input-name">Nom Complet *</label>
@@ -480,7 +458,7 @@
         <div class="step-content" id="step-4">
           <div class="step-header">
             <h2 id="label-step-4">Vos Compétences</h2>
-            <p class="help-text">Combinez vos savoir-faire techniques et vos qualités humaines.</p>
+            <p class="help-text">Distinguez vos savoir-faire techniques de vos qualités humaines.</p>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 24px;">
@@ -501,14 +479,11 @@
               <h3 style="font-size:1rem; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
                 <i data-lucide="heart" style="color:#10b981; width:18px;"></i> Qualités Humaines (Soft Skills)
               </h3>
-              <p style="font-size:0.82rem; color:var(--text-tertiary); margin-bottom:12px;">Sélectionnez une catégorie ou saisissez une qualité :</p>
+              <p style="font-size:0.82rem; color:var(--text-tertiary); margin-bottom:12px;">Sélectionnez une catégorie ou tapez votre propre qualité :</p>
 
-              <div class="skill-add-row" style="margin-bottom: 12px;">
-                <div class="input-icon-group" style="flex:1; position:relative;">
-                  <i data-lucide="sparkles" style="color:#10b981;"></i>
-                  <input type="text" id="input-soft-skill-search" class="form-control" placeholder="ex: Leadership, Esprit d'équipe..." autocomplete="off" onkeydown="if(event.key==='Enter'){ event.preventDefault(); addSkillFromInput(null, 'soft'); }">
-                </div>
-                <button type="button" class="skill-add-btn" style="background:#10b981;" onclick="addSkillFromInput(null, 'soft')">Ajouter</button>
+              <div class="input-icon-group soft-manual-input" style="position:relative; margin-bottom: 14px;">
+                <i data-lucide="sparkles" style="color:#10b981;"></i>
+                <input type="text" id="input-soft-skill-search" class="form-control" placeholder="Ajouter manuellement (ex: Diplomatie, Empathie...)" autocomplete="off" onkeydown="if(event.key==='Enter'){ event.preventDefault(); addSkillFromInput(null, 'soft'); }">
               </div>
 
               <div class="soft-skills-grid">
@@ -530,14 +505,14 @@
                 </div>
               </div>
 
-              <div id="soft-skill-suggestions" class="skill-suggestions-box">
-                <p style="font-size:0.75rem; font-weight:700; color:var(--text-tertiary); margin-bottom:10px; text-transform:uppercase;">Suggestions pour <span id="cluster-name-display">---</span> :</p>
+              <div id="soft-skill-suggestions" class="skill-suggestions-box" style="display:none;">
+                <p class="skill-suggestions-title">Suggestions pour <span id="cluster-name-display">---</span> :</p>
                 <div id="chips-container" class="chip-container"></div>
               </div>
             </div>
           </div>
 
-          <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border-color);">
+          <div id="skills-added-block" style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border-color); display:none;">
             <label style="font-size:0.82rem; font-weight:700; color:var(--text-secondary); margin-bottom:8px; display:block;">Compétences ajoutées :</label>
             <div id="skills-tags-container" class="tags-container" style="min-height:46px;"></div>
           </div>
@@ -580,18 +555,46 @@
             <i data-lucide="plus-circle" style="width:16px;height:16px;"></i> Ajouter une langue
           </button>
 
-          <div class="form-group" style="margin-top:26px; border-top:1px solid var(--border-color); padding-top:20px;">
-            <label for="color-picker">Couleur du thème</label>
-            <div style="display:flex; align-items:center; gap:1rem; margin-top:10px; flex-wrap:wrap;">
-              {{ form.couleur_theme }}
-              <div class="color-swatches" id="color-swatches">
-                <button type="button" class="color-swatch-btn" data-color="#6b34a3" style="background:#6b34a3;" title="Violet Aptus"></button>
-                <button type="button" class="color-swatch-btn" data-color="#2563eb" style="background:#2563eb;" title="Bleu Exécutif"></button>
-                <button type="button" class="color-swatch-btn" data-color="#059669" style="background:#059669;" title="Émeraude"></button>
-                <button type="button" class="color-swatch-btn" data-color="#0f172a" style="background:#0f172a;" title="Anthracite"></button>
-                <button type="button" class="color-swatch-btn" data-color="#dc2626" style="background:#dc2626;" title="Rubis"></button>
-                <button type="button" class="color-swatch-btn" data-color="#d97706" style="background:#d97706;" title="Ambre"></button>
+          <div class="form-group color-panel" style="margin-top:26px; border-top:1px solid var(--border-color); padding-top:20px;">
+            <label>Couleur du thème <small style="font-weight:500;color:var(--text-tertiary);">— appliquée en direct sur l'aperçu</small></label>
+
+            <div class="color-swatches" id="color-swatches" style="margin-top:12px;">
+              <button type="button" class="color-swatch-btn color-swatch-original" data-color="#6b34a3" title="Couleur d'origine du modèle"><i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i></button>
+              <button type="button" class="color-swatch-btn" data-color="#1e3a8a" style="background:#1e3a8a;" title="Marine"></button>
+              <button type="button" class="color-swatch-btn" data-color="#2563eb" style="background:#2563eb;" title="Bleu"></button>
+              <button type="button" class="color-swatch-btn" data-color="#0891b2" style="background:#0891b2;" title="Turquoise"></button>
+              <button type="button" class="color-swatch-btn" data-color="#059669" style="background:#059669;" title="Émeraude"></button>
+              <button type="button" class="color-swatch-btn" data-color="#d97706" style="background:#d97706;" title="Ambre"></button>
+              <button type="button" class="color-swatch-btn" data-color="#dc2626" style="background:#dc2626;" title="Rubis"></button>
+              <button type="button" class="color-swatch-btn" data-color="#db2777" style="background:#db2777;" title="Rose"></button>
+              <button type="button" class="color-swatch-btn" data-color="#7c3aed" style="background:#7c3aed;" title="Violet"></button>
+              <button type="button" class="color-swatch-btn" data-color="#0f172a" style="background:#0f172a;" title="Anthracite"></button>
+            </div>
+
+            <div class="color-custom">
+              <div class="color-custom__title"><i data-lucide="palette" style="width:15px;height:15px;"></i> Personnaliser</div>
+              <div class="color-custom__row">
+                {{ form.couleur_theme }}
+                <div class="input-icon-group color-custom__hex">
+                  <i data-lucide="hash"></i>
+                  <input type="text" id="color-hex" class="form-control" maxlength="7" placeholder="#2563EB" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="color-custom__hue">
+                  <span>Teinte</span>
+                  <input type="range" id="color-hue" min="0" max="359" value="220">
+                </div>
               </div>
+              <div class="color-custom__row">
+                <div class="color-custom__hue">
+                  <span>Intensité</span>
+                  <input type="range" id="color-sat" min="20" max="100" value="70">
+                </div>
+                <div class="color-custom__hue">
+                  <span>Luminosité</span>
+                  <input type="range" id="color-lum" min="12" max="60" value="38">
+                </div>
+              </div>
+              <small id="color-custom-label" style="color:var(--text-tertiary);font-size:0.78rem;">Couleur d'origine du modèle</small>
             </div>
           </div>
 
@@ -610,6 +613,7 @@
             <span style="font-size:0.8rem; font-weight:700; color:var(--text-primary);">Aperçu A4 • <span id="active-tpl-badge">{{ selected_template.nom|default:'Standard Aptus' }}</span></span>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
+            <span id="smart-fit-status" style="font-size:0.7rem; font-weight:600; color:var(--text-tertiary);"></span>
             <span style="font-size:0.75rem; font-weight:600; color:var(--text-secondary);">Smart-Fit</span>
             <label class="aptus-switch">
               <input type="checkbox" id="toggle-smart-fit" onchange="toggleSmartFit(this.checked)">
@@ -654,10 +658,10 @@ const SKILL_DB = [
   'Gestion de projet', 'Agile', 'Scrum', 'SEO', 'CRM', 'Excel', 'Power BI', 'Machine Learning'
 ];
 const softSkillClusters = {
-  communication: ["Écoute active", "Négociation", "Prise de parole", "Esprit de synthèse", "Diplomatie", "Rédaction professionnelle"],
-  leadership: ["Prise de décision", "Gestion d'équipe", "Délégation", "Pensée stratégique", "Mentoring", "Gestion de projet"],
-  organisation: ["Gestion du temps", "Rigueur", "Planification", "Priorisation", "Polyvalence", "Sens du détail"],
-  adaptabilite: ["Flexibilité", "Résilience", "Gestion du stress", "Apprentissage rapide", "Créativité", "Curiosité"]
+  communication: ["Écoute active", "Négociation", "Prise de parole", "Communication non-verbale", "Esprit de synthèse", "Diplomatie", "Storytelling", "Rédaction professionnelle"],
+  leadership: ["Prise de décision", "Gestion d'équipe", "Délégation", "Pensée stratégique", "Mentoring", "Vision d'ensemble", "Motivation d'équipe", "Gestion de conflits"],
+  organisation: ["Gestion du temps", "Rigueur", "Planification", "Priorisation", "Polyvalence", "Sens du détail", "Autonomie", "Esprit critique"],
+  adaptabilite: ["Flexibilité", "Résilience", "Gestion du stress", "Apprentissage rapide", "Créativité", "Curiosité", "Esprit d'initiative", "Ouverture au changement"]
 };
 const SOFT_SKILLS_DB = Object.values(softSkillClusters).flat();
 
@@ -670,9 +674,14 @@ let currentPersona = 'expert';
 let currentGender = 'm';
 let smartFitEnabled = false;
 let isBionicEnabled = false;
+let isDyslexiaEnabled = false;
+
+const RECOLOR_SRC = "{% static 'js/cv_recolor.js' %}";
+const ORIGINAL_COLOR = '#6b34a3';   // sentinelle : « couleur d'origine du modèle »
 
 const RECEIVER_INJECT_HTML = `
-<style>
+<script src="${RECOLOR_SRC}" data-aptus-skip><\/script>
+<style data-aptus-skip>
   .highlight-active {
     outline: 3px solid var(--cv-accent, #6B34A3) !important;
     outline-offset: 4px;
@@ -696,13 +705,68 @@ const RECEIVER_INJECT_HTML = `
   function escHtml(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
-  function bionifyText(str) {
-    return escHtml(str).split(/(\\s+)/).map(w => {
-      if (w.trim().length <= 1) return w;
-      const mid = Math.ceil(w.length * 0.45);
-      return '<b>' + w.slice(0, mid) + '</b>' + w.slice(mid);
-    }).join('');
+  /* ── Mode Bionique : met en gras le début de chaque mot du texte de l'aperçu ── */
+  const BIONIC_SKIP = 'script,style,noscript,h1,h2,h3,h4,.cv-name,.cv-title,.cv-section-title,.item-title,b.bionic';
+  function bionicSplit(word) {
+    const len = word.length;
+    if (len <= 1) return null;
+    const cut = len <= 3 ? 1 : Math.ceil(len * 0.5);
+    return [word.slice(0, cut), word.slice(cut)];
   }
+  function removeBionic() {
+    document.querySelectorAll('b.bionic').forEach(b => {
+      b.replaceWith(document.createTextNode(b.textContent));
+    });
+    document.body.normalize();
+  }
+  function applyBionic() {
+    removeBionic();
+    if (!isBionic) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = n.parentElement;
+        if (!p || p.closest(BIONIC_SKIP)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const wordRe = /[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*/gu;
+    nodes.forEach(node => {
+      const text = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      let last = 0, m, changed = false;
+      wordRe.lastIndex = 0;
+      while ((m = wordRe.exec(text)) !== null) {
+        const parts = bionicSplit(m[0]);
+        if (!parts) continue;
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const b = document.createElement('b');
+        b.className = 'bionic';
+        b.style.fontWeight = '800';
+        b.textContent = parts[0];
+        frag.appendChild(b);
+        frag.appendChild(document.createTextNode(parts[1]));
+        last = m.index + m[0].length;
+        changed = true;
+      }
+      if (!changed) return;
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+  /* ── Un modèle fraîchement choisi doit être vide : on retire son texte d'exemple ── */
+  const SAMPLE_ZONES = '#preview-resume, [data-cv-zone="resume"], .summary-text, .cv-summary, .summary,'
+    + '#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list,'
+    + '#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list,'
+    + '#preview-competences, [data-cv-zone="competences"], .cv-competences, .cv-skills, .skills-list, .skills-grid,'
+    + '#preview-langues, [data-cv-zone="langues"], .cv-langues, .cv-languages, .languages-list,'
+    + '#preview-infoContact, [data-cv-zone="contact"], .contact-info, .cv-contact, .contact-details';
+  function clearSamples() {
+    document.querySelectorAll(SAMPLE_ZONES).forEach(el => { el.innerHTML = ''; });
+  }
+  clearSamples();
   window.addEventListener('message', function(e) {
     const kMap = {
       2: ['résumé', 'summary', 'propos', 'profil', 'about'],
@@ -727,52 +791,48 @@ const RECEIVER_INJECT_HTML = `
       } else if (d.field === 'infoContact') {
         const clean = (d.value || '').split('|').map(x => escHtml(x.trim())).filter(Boolean).join(' • ');
         setEls('#preview-infoContact, [data-cv-zone="contact"], .contact-info, .cv-contact, .contact-details', el => {
-          if (clean) el.innerHTML = clean;
+          el.innerHTML = clean;
         });
       } else if (d.field === 'resume') {
         setEls('#preview-resume, [data-cv-zone="resume"], .summary-text, .cv-summary, .summary', el => {
-          const val = d.value || '';
-          if (!val) return;
-          el.innerHTML = isBionic ? bionifyText(val).replace(/\\n/g, '<br>') : escHtml(val).replace(/\\n/g, '<br>');
+          el.innerHTML = escHtml(d.value || '').replace(/\\n/g, '<br>');
         });
       } else if (d.field === 'experience') {
         setEls('#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list', el => {
-          if (Array.isArray(d.rawData) && d.rawData.length) {
-            const html = d.rawData.filter(r => r.role || r.company).map(r => {
+          {
+            const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(r => r.role || r.company).map(r => {
               const lis = (r.achievements || []).filter(a => a.text && a.text.trim()).map(a =>
-                '<li>' + (isBionic ? bionifyText(a.text) : escHtml(a.text)) + '</li>'
+                '<li>' + escHtml(a.text) + '</li>'
               ).join('');
               return '<div class="item"><div class="item-header"><span class="item-title">' + escHtml(r.role) + '</span><span class="item-date">' + escHtml(r.dates) + '</span></div>'
                 + (r.company ? '<p class="item-company">' + escHtml(r.company) + '</p>' : '')
                 + (lis ? '<ul class="item-desc">' + lis + '</ul>' : '') + '</div>';
             }).join('');
-            if (html) el.innerHTML = html;
+            el.innerHTML = html;
           }
         });
       } else if (d.field === 'competences') {
         setEls('#preview-competences, [data-cv-zone="competences"], .cv-competences, .cv-skills, .skills-list, .skills-grid', el => {
           const skills = Array.isArray(d.rawData) ? d.rawData : [];
-          if (skills.length) {
-            el.innerHTML = skills.map(s => '<span class="skill-pill">' + escHtml(s) + '</span>').join('');
-          }
+          el.innerHTML = skills.map(s => '<span class="skill-pill">' + escHtml(s) + '</span>').join('');
         });
       } else if (d.field === 'formation') {
         setEls('#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list', el => {
-          if (Array.isArray(d.rawData) && d.rawData.length) {
-            const html = d.rawData.filter(f => f.degree || f.school).map(f =>
+          {
+            const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(f => f.degree || f.school).map(f =>
               '<div class="item"><div class="item-header"><span class="item-title">' + escHtml(f.degree) + (f.honors ? ' ★' : '') + '</span><span class="item-date">' + escHtml(f.dates) + '</span></div>'
               + (f.school ? '<p class="item-company">' + escHtml(f.school) + '</p>' : '') + '</div>'
             ).join('');
-            if (html) el.innerHTML = html;
+            el.innerHTML = html;
           }
         });
       } else if (d.field === 'langues') {
         setEls('#preview-langues, [data-cv-zone="langues"], .cv-langues, .cv-languages, .languages-list', el => {
-          if (Array.isArray(d.rawData) && d.rawData.length) {
-            const html = d.rawData.filter(l => l.lang && l.lang.trim()).map(l =>
+          {
+            const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(l => l.lang && l.lang.trim()).map(l =>
               '<div class="lang-row"><strong>' + escHtml(l.lang) + '</strong><span class="lang-level">' + escHtml(l.level) + '</span></div>'
             ).join('');
-            if (html) el.innerHTML = html;
+            el.innerHTML = html;
           }
         });
       } else if (d.field === 'photo') {
@@ -801,9 +861,14 @@ const RECEIVER_INJECT_HTML = `
           hp.innerHTML = d.value ? '<img src="' + d.value + '" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">' : '';
         }
       }
+      if (isBionic) applyBionic();
+    } else if (d.type === 'set-accent') {
+      document.documentElement.style.setProperty('--cv-accent', d.color);
+      document.documentElement.style.setProperty('--primary', d.color);
+      if (window.aptusRecolor) window.aptusRecolor(document.documentElement, d.color);
     } else if (d.type === 'toggle-bionic') {
       isBionic = !!d.enabled;
-      window.parent.postMessage({ type: 'request-full-sync' }, '*');
+      applyBionic();
     } else if (d.type === 'toggle-dyslexia') {
       const existing = document.getElementById('dyslexia-style-iframe');
       if (d.enabled && !existing) {
@@ -842,7 +907,7 @@ function buildTemplateDocument(rawHtml, accent) {
   if (!/<html/i.test(html)) {
     html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"></head><body style="margin:0;padding:0;background:#fff;">' + html + '</body></html>';
   }
-  const headInject = `<style>html,body{overflow-x:hidden!important;background:#fff!important;margin:0!important;} :root{--cv-accent:${accent};--primary:${accent};} .cv-container,.cv-page,.ats-cv{width:100%!important;box-shadow:none!important;margin:0!important;} img[src=""],img:not([src]){display:none!important;}</style>`;
+  const headInject = `<style data-aptus-skip>html,body{overflow-x:hidden!important;background:#fff!important;margin:0!important;} body{padding:0!important;} :root{--cv-accent:${accent};--primary:${accent};} .cv-container,.cv-page,.ats-cv{width:100%!important;box-shadow:none!important;margin:0!important;} img[src=""],img:not([src]){display:none!important;}</style>`;
   if (/<\/head>/i.test(html)) {
     html = html.replace(/<\/head>/i, headInject + '</head>');
   } else {
@@ -868,7 +933,7 @@ function loadPreviewIframe() {
   const tpl = getSelectedTemplateObj();
   const badge = document.getElementById('active-tpl-badge');
   if (badge) badge.textContent = tpl.nom;
-  const color = (document.getElementById('color-picker')?.value || '#6b34a3').trim();
+  const color = (document.getElementById('color-picker')?.value || ORIGINAL_COLOR).trim();
   iframe.onload = () => {
     syncAllData();
     scaleIframe();
@@ -897,6 +962,7 @@ function postToPreview(payload) {
   if (ifrm && ifrm.contentWindow) {
     ifrm.contentWindow.postMessage(payload, '*');
   }
+  if (payload && payload.type === 'cv-update') scheduleSmartFit();
 }
 
 function syncContactToHiddenAndPreview() {
@@ -922,18 +988,23 @@ function syncAllData() {
   const photo = document.getElementById('photo-b64')?.value || '';
   postToPreview({ type: 'cv-update', field: 'photo', value: photo });
   applyAccentColor(document.getElementById('color-picker')?.value || '#6b34a3');
-  if (smartFitEnabled) setTimeout(runSmartFit, 250);
+  if (isBionicEnabled) postToPreview({ type: 'toggle-bionic', enabled: true });
+  if (isDyslexiaEnabled) postToPreview({ type: 'toggle-dyslexia', enabled: true });
+  scheduleSmartFit();
 }
 
 function applyAccentColor(color) {
-  const ifrm = document.getElementById('template-preview-frame');
-  if (ifrm && ifrm.contentDocument) {
-    ifrm.contentDocument.documentElement.style.setProperty('--cv-accent', color);
-    ifrm.contentDocument.documentElement.style.setProperty('--primary', color);
-  }
+  color = (color || ORIGINAL_COLOR).toLowerCase();
+  postToPreview({ type: 'set-accent', color });
+  const picker = document.getElementById('color-picker');
+  if (picker && picker.value.toLowerCase() !== color) picker.value = color;
+  const hex = document.getElementById('color-hex');
+  if (hex && document.activeElement !== hex) hex.value = color === ORIGINAL_COLOR ? '' : color.toUpperCase();
   document.querySelectorAll('.color-swatch-btn').forEach(btn => {
-    btn.classList.toggle('active', (btn.dataset.color || '').toLowerCase() === (color || '').toLowerCase());
+    btn.classList.toggle('active', (btn.dataset.color || '').toLowerCase() === color);
   });
+  const custom = document.getElementById('color-custom-label');
+  if (custom) custom.textContent = color === ORIGINAL_COLOR ? "Couleur d'origine du modèle" : color.toUpperCase();
 }
 
 /* ── Step Navigation & Progress ── */
@@ -1063,14 +1134,14 @@ const personaTemplates = {
     const skills = formatSkillsList(s) || 'mon expertise';
     const focus = currentGender === 'm' ? 'focalisé' : 'focalisée';
     const yrs = (y && y !== '0') ? `doté${currentGender === 'f' ? 'e' : ''} de ${y} ans d'expérience` : `en quête d'excellence technique`;
-    return `${title} ${yrs}, je suis ${focus} sur ${skills} pour garantir des résultats fiables et mesurables.`;
+    return `En tant que ${title} ${yrs}, je suis ${focus} sur ${skills} pour garantir des résultats fiables et mesurables.`;
   },
   leader: (t, y, s) => {
-    const title = t || 'Profil';
-    const skills = formatSkillsList(s) || 'mes compétences';
+    const title = t || 'Responsable';
+    const skills = formatSkillsList(s);
     const fort = currentGender === 'm' ? 'fort' : 'forte';
     const yrs = (y && y !== '0') ? `${fort} de ${y} ans d'impact` : `orienté${currentGender === 'f' ? 'e' : ''} résultats`;
-    return `Leader stratégique et ${title} ${yrs}, je mobilise mon énergie et ${skills} pour mener des projets ambitieux vers la réussite.`;
+    return `En tant que ${title} ${yrs} et leader stratégique, je mobilise mon énergie et mon expertise${skills ? ' en ' + skills : ''} pour mener des projets ambitieux vers la réussite.`;
   }
 };
 function selectPersona(type, el) {
@@ -1080,10 +1151,11 @@ function selectPersona(type, el) {
   updateSummaryFromMadLibs();
 }
 function updateSummaryFromMadLibs() {
-  const t = (document.getElementById('ml-title')?.value || '').trim();
+  // Remplit toujours le résumé : champs de l'assistant, sinon titre du poste (étape 1) et compétences techniques déjà ajoutées.
+  const t = (document.getElementById('ml-title')?.value || '').trim() || (document.getElementById('input-title')?.value || '').trim();
   const y = (document.getElementById('ml-years')?.value || '').trim();
-  const s = (document.getElementById('ml-skill')?.value || '').trim();
-  if (!t && !y && !s) return;
+  const s = (document.getElementById('ml-skill')?.value || '').trim()
+    || currentSkills.filter(k => k.type !== 'soft').slice(0, 4).map(k => k.name).join(', ');
   const sumEl = document.getElementById('input-summary');
   if (sumEl && personaTemplates[currentPersona]) {
     sumEl.value = personaTemplates[currentPersona](t, y, s).slice(0, 1000);
@@ -1302,6 +1374,8 @@ function renderTags(updateProg = true) {
     t.appendChild(btn);
     c.appendChild(t);
   });
+  const addedBlock = document.getElementById('skills-added-block');
+  if (addedBlock) addedBlock.style.display = currentSkills.length ? 'block' : 'none';
   const arr = currentSkills.map(s => s.name);
   const hidden = document.getElementById('input-skills');
   if (hidden) hidden.value = arr.join(', ');
@@ -1514,6 +1588,7 @@ function setupSmartAutocomplete(inp, db, isSkill = false) {
 
 /* ── Accessibility & Smart-Fit ── */
 function toggleDyslexiaMode(enabled) {
+  isDyslexiaEnabled = enabled;
   const styleId = 'dyslexia-style-parent';
   const existing = document.getElementById(styleId);
   if (enabled) {
@@ -1536,26 +1611,79 @@ function toggleBionicMode(enabled) {
 }
 function toggleSmartFit(enabled) {
   smartFitEnabled = enabled;
-  if (enabled) runSmartFit();
-  else loadPreviewIframe();
+  runSmartFit();
+}
+/* Smart-Fit : si le contenu dépasse la page A4, on resserre progressivement
+   l'interligne puis les espaces entre blocs, et en dernier recours la taille du texte. */
+const A4_HEIGHT_PX = 1123;
+function smartFitCss(t, lockScroll = true) {
+  // t : 0 (aucun resserrement) → 1 (resserrement maximal)
+  const lh = (1.55 - 0.45 * t).toFixed(3);
+  const gap = Math.round(18 * (1 - 0.75 * t));
+  const small = Math.max(0, Math.round(8 * (1 - 0.85 * t)));
+  // La barre de défilement réduit la largeur utile et fausse la mesure : on la masque pendant l'ajustement.
+  return `
+    ${lockScroll ? 'html { overflow: hidden !important; }' : ''}
+    body, body * { line-height: ${lh} !important; }
+    .cv-section, .section, section { margin-bottom: ${gap}px !important; margin-top: 0 !important; }
+    .cv-section-title, .section-title, h2, h3 { margin-top: 0 !important; margin-bottom: ${small}px !important; padding-bottom: ${Math.min(small, 6)}px !important; }
+    .item { margin-bottom: ${small}px !important; }
+    p, ul, ol, li { margin-top: 0 !important; margin-bottom: ${Math.round(small / 2)}px !important; }
+    .cv-content, .cv-text { margin-bottom: 0 !important; }`;
 }
 function runSmartFit() {
-  if (!smartFitEnabled) return;
   const ifrm = document.getElementById('template-preview-frame');
-  if (!ifrm || !ifrm.contentDocument) return;
-  const body = ifrm.contentDocument.body;
-  const ind = document.getElementById('smart-fit-indicator');
-  if (body.scrollHeight > 1120) {
-    if (ind) ind.style.display = 'block';
-    let scale = 1.0;
-    let attempts = 0;
-    while (body.scrollHeight > 1120 && attempts < 10) {
-      scale -= 0.04;
-      body.style.fontSize = Math.round(scale * 100) + '%';
-      attempts++;
-    }
-    setTimeout(() => { if (ind) ind.style.display = 'none'; }, 600);
+  const doc = ifrm && ifrm.contentDocument;
+  if (!doc || !doc.body || !doc.head) return;
+  let st = doc.getElementById('smartfit-style');
+  const status = document.getElementById('smart-fit-status');
+  const setStatus = (txt, color) => { if (status) { status.textContent = txt; status.style.color = color || 'var(--text-tertiary)'; } };
+  if (!smartFitEnabled) {
+    if (st) st.remove();
+    doc.body.style.zoom = '';
+    setStatus('');
+    return;
   }
+  if (!st) {
+    st = doc.createElement('style');
+    st.id = 'smartfit-style';
+    doc.head.appendChild(st);
+  }
+  const height = () => Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+  doc.body.style.zoom = '';
+  st.textContent = '';
+  if (height() <= A4_HEIGHT_PX) { setStatus('✓ Tient sur 1 page', '#059669'); return; }   // tient déjà
+  const ind = document.getElementById('smart-fit-indicator');
+  if (ind) ind.style.display = 'block';
+  // 1) recherche dichotomique du resserrement minimal des interlignes / espaces
+  let lo = 0, hi = 1;
+  st.textContent = smartFitCss(1);
+  if (height() <= A4_HEIGHT_PX) {
+    for (let i = 0; i < 8; i++) {
+      const mid = (lo + hi) / 2;
+      st.textContent = smartFitCss(mid);
+      if (height() <= A4_HEIGHT_PX) hi = mid; else lo = mid;
+    }
+    st.textContent = smartFitCss(hi);
+    setStatus('✓ Ajusté sur 1 page', '#059669');
+  } else {
+    // 2) même au maximum : on réduit en plus la taille globale (jusqu'à -22 %)
+    let zoom = 1;
+    while (height() > A4_HEIGHT_PX && zoom > 0.78) {
+      zoom -= 0.02;
+      doc.body.style.zoom = zoom.toFixed(2);
+    }
+    // Toujours trop long : on rend la barre de défilement pour que le reste reste lisible.
+    if (height() > A4_HEIGHT_PX) { st.textContent = smartFitCss(1, false); setStatus('Contenu trop long : limite atteinte', '#d97706'); }
+    else setStatus('✓ Ajusté sur 1 page (texte réduit)', '#059669');
+  }
+  setTimeout(() => { if (ind) ind.style.display = 'none'; }, 700);
+}
+let smartFitTimer = null;
+function scheduleSmartFit() {
+  if (!smartFitEnabled) return;
+  clearTimeout(smartFitTimer);
+  smartFitTimer = setTimeout(runSmartFit, 180);
 }
 
 /* ── Initialization ── */
@@ -1617,16 +1745,56 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const colorPicker = document.getElementById('color-picker');
+  const hexInput = document.getElementById('color-hex');
+  const hueIn = document.getElementById('color-hue');
+  const satIn = document.getElementById('color-sat');
+  const lumIn = document.getElementById('color-lum');
+  function hslHex(h, sat, lum) {
+    sat /= 100; lum /= 100;
+    const k = n => (n + h / 30) % 12, a = sat * Math.min(lum, 1 - lum);
+    const f = n => lum - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+  }
+  function syncSliders(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex) || hex.toLowerCase() === ORIGINAL_COLOR) return;
+    const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    let h = 0, s = 0;
+    if (d) {
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    if (hueIn) hueIn.value = Math.round(h);
+    if (satIn) satIn.value = Math.max(20, Math.round(s * 100));
+    if (lumIn) lumIn.value = Math.min(60, Math.max(12, Math.round(l * 100)));
+  }
+  function setColor(c, fromSliders) {
+    if (colorPicker) colorPicker.value = c;
+    if (!fromSliders) syncSliders(c);
+    applyAccentColor(c);
+  }
   if (colorPicker) {
-    applyAccentColor(colorPicker.value || '#6b34a3');
-    colorPicker.addEventListener('input', e => applyAccentColor(e.target.value));
+    syncSliders(colorPicker.value);
+    applyAccentColor(colorPicker.value || ORIGINAL_COLOR);
+    colorPicker.addEventListener('input', e => setColor(e.target.value));
+  }
+  [hueIn, satIn, lumIn].forEach(el => el && el.addEventListener('input', () => {
+    setColor(hslHex(+hueIn.value, +satIn.value, +lumIn.value), true);
+  }));
+  if (hexInput) {
+    hexInput.addEventListener('input', () => {
+      let v = hexInput.value.trim();
+      if (v && v[0] !== '#') v = '#' + v;
+      if (/^#[0-9a-f]{6}$/i.test(v)) setColor(v.toLowerCase());
+    });
+    hexInput.addEventListener('blur', () => {
+      const cur = (colorPicker?.value || ORIGINAL_COLOR).toLowerCase();
+      hexInput.value = cur === ORIGINAL_COLOR ? '' : cur.toUpperCase();
+    });
   }
   document.querySelectorAll('.color-swatch-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const c = btn.dataset.color;
-      if (colorPicker) colorPicker.value = c;
-      applyAccentColor(c);
-    });
+    btn.addEventListener('click', () => setColor(btn.dataset.color.toLowerCase()));
   });
 
   // Photo Upload -> base64
