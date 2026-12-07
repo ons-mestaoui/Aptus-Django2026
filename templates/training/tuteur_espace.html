@@ -1,0 +1,182 @@
+{% extends 'layout_front.html' %}
+{% load static training_extras %}
+
+{% block title %}Espace Formateur &mdash; Aptus{% endblock %}
+
+{% block extra_css %}
+<style>
+  .te-hero {
+    position: relative; overflow: hidden; border-radius: 24px; padding: 2.25rem 2.5rem; color: #fff;
+    background: linear-gradient(135deg, #00A3DA 0%, #6B34A3 55%, #8D2587 100%);
+    box-shadow: 0 14px 36px rgba(107, 52, 163, 0.22);
+  }
+  .te-hero::after { content: ""; position: absolute; right: -60px; top: -70px; width: 260px; height: 260px; border-radius: 50%; background: rgba(255,255,255,.10); pointer-events: none; }
+  .te-hero h1 { color: #fff; letter-spacing: -.5px; }
+  .te-hero p { color: rgba(255,255,255,.88); margin: 0; max-width: 640px; }
+  .te-hero__badge { display: inline-flex; padding: .3rem .85rem; margin-bottom: .9rem; border-radius: 999px; background: rgba(255,255,255,.18); font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+  .te-card { background: var(--bg-card, #fff); border: 1px solid var(--border-color-light, #edf2f7); border-radius: 20px; padding: 1.5rem 1.65rem; box-shadow: 0 4px 16px rgba(0,0,0,.03); }
+  .te-title { font-size: .78rem; font-weight: 700; color: #94a3b8; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+
+  .te-course { display: flex; align-items: center; gap: 1rem; padding: .95rem 1rem; border-radius: 14px; background: var(--bg-secondary, #f8fafc); border: 1px solid var(--border-color-light, #edf2f7); margin-bottom: .75rem; }
+  .te-course__icon { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(124,58,237,.12); color: #7c3aed; }
+  .te-course__body { flex: 1; min-width: 0; }
+  .te-course__name { font-weight: 700; color: var(--text-primary, #0f172a); line-height: 1.3; }
+  .te-course__meta { font-size: .78rem; color: var(--text-secondary, #64748b); }
+  .te-btn { background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff !important; border: 0; border-radius: 10px; padding: .5rem 1rem; font-size: .82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; box-shadow: 0 3px 10px rgba(14,165,233,.25); }
+  .te-btn:hover { transform: translateY(-1px); }
+
+  /* Calendrier */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
+  .cal-head h3 { margin: 0; font-size: 1.05rem; font-weight: 800; text-transform: capitalize; color: var(--text-primary, #0f172a); }
+  .cal-nav { display: flex; gap: .35rem; }
+  .cal-nav button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--bg-card, #fff); color: var(--text-secondary, #475569); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .cal-nav button:hover { color: #7c3aed; border-color: #c4b5fd; }
+  .cal-nav .cal-today { width: auto; padding: 0 .75rem; font-size: .78rem; font-weight: 700; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow { text-align: center; font-size: .68rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; padding: .25rem 0; }
+  .cal-day { position: relative; min-height: 52px; border-radius: 10px; padding: .3rem .4rem; font-size: .8rem; font-weight: 600; color: var(--text-primary, #0f172a); background: var(--bg-secondary, #f8fafc); border: 1px solid transparent; cursor: default; text-align: left; }
+  .cal-day.other { opacity: .35; }
+  .cal-day.today { border-color: #7c3aed; }
+  .cal-day.has { cursor: pointer; background: rgba(124,58,237,.08); }
+  .cal-day.has:hover, .cal-day.selected { background: rgba(124,58,237,.18); border-color: #a78bfa; }
+  .cal-dots { position: absolute; left: .4rem; right: .4rem; bottom: .3rem; display: flex; gap: 3px; flex-wrap: wrap; }
+  .cal-dot { width: 7px; height: 7px; border-radius: 50%; background: #0ea5e9; }
+  .cal-dot.online { background: #10b981; }
+  .cal-dot.off { background: #94a3b8; }
+  .cal-legend { display: flex; gap: 1rem; font-size: .74rem; color: var(--text-secondary, #64748b); margin-top: .75rem; }
+  .cal-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; }
+
+  .te-session { padding: .8rem 1rem; border-radius: 12px; background: var(--bg-secondary, #f8fafc); border: 1px solid var(--border-color-light, #edf2f7); margin-bottom: .6rem; }
+  .te-session__name { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0f172a); }
+  .te-session__meta { font-size: .76rem; color: var(--text-secondary, #64748b); }
+  .te-link { font-size: .78rem; font-weight: 700; color: #7c3aed; text-decoration: none; }
+  [data-theme="dark"] .te-card { background: var(--bg-card, #1e293b); border-color: var(--border-color, #334155); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="te-hero mb-4">
+    <span class="te-hero__badge">Espace Formateur</span>
+    <h1 class="h2 fw-bold mb-2">Bonjour {{ current_user_name }}</h1>
+    <p>Déposez le contenu de vos cours et suivez le calendrier de vos formations.</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- Dépôt des cours -->
+    <div class="col-lg-6">
+      <div class="te-card">
+        <div class="te-title"><i data-lucide="upload-cloud" style="width:16px;height:16px;"></i> Déposer un cours</div>
+        {% for f in formations_tuteur %}
+        <div class="te-course">
+          <div class="te-course__icon"><i data-lucide="graduation-cap" style="width:20px;height:20px;"></i></div>
+          <div class="te-course__body">
+            <div class="te-course__name text-truncate" title="{{ f.titre }}">{{ f.titre }}</div>
+            <div class="te-course__meta">{{ f.domaine.nom|default:'Général' }} &bull; {{ f.niveau }} &bull; {{ f.nb_chapitres }} chapitre{{ f.nb_chapitres|pluralize }}{% if f.is_cancelled %} &bull; <span class="text-danger fw-semibold">Annulée</span>{% endif %}</div>
+          </div>
+          <a href="{% url 'training:formation_gerer' f.pk %}" class="te-btn"><i data-lucide="upload" style="width:14px;height:14px;"></i> Déposer le cours</a>
+        </div>
+        {% empty %}
+        <div class="text-center text-secondary py-5">
+          <i data-lucide="book-x" style="width:40px;height:40px;opacity:.5;"></i>
+          <p class="mt-2 mb-0">Aucune formation ne vous est encore attribuée par l'administration.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Calendrier -->
+    <div class="col-lg-6">
+      <div class="te-card">
+        <div class="te-title"><i data-lucide="calendar-days" style="width:16px;height:16px;"></i> Calendrier de mes formations</div>
+        <div class="cal-head">
+          <h3 id="cal-label"></h3>
+          <div class="cal-nav">
+            <button type="button" id="cal-prev" title="Mois précédent"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></button>
+            <button type="button" class="cal-today" id="cal-today">Aujourd'hui</button>
+            <button type="button" id="cal-next" title="Mois suivant"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></button>
+          </div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend">
+          <span><i style="background:#10b981;"></i>En ligne</span>
+          <span><i style="background:#0ea5e9;"></i>Présentiel</span>
+          <span><i style="background:#94a3b8;"></i>Annulée</span>
+        </div>
+        <hr style="border-color:var(--border-color-light);">
+        <div class="te-title mb-2" id="cal-list-title">Sessions</div>
+        <div id="cal-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ events|json_script:"tuteur-events" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var events = JSON.parse(document.getElementById('tuteur-events').textContent || '[]');
+    var MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+    var DOW = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+    var today = new Date(); today.setHours(0,0,0,0);
+    var view = new Date(today.getFullYear(), today.getMonth(), 1);
+    var selected = null;
+
+    function dayStart(iso) { var d = new Date(iso); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    events.forEach(function (e) { e._s = dayStart(e.start); e._e = dayStart(e.end); if (e._e < e._s) e._e = e._s; });
+    function eventsOn(day) { return events.filter(function (e) { return day >= e._s && day <= e._e; }); }
+    function fmt(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+    function esc(t) { var x = document.createElement('div'); x.textContent = t; return x.innerHTML; }
+
+    function renderList(title, list) {
+      document.getElementById('cal-list-title').textContent = title;
+      var box = document.getElementById('cal-list');
+      if (!list.length) { box.innerHTML = '<p class="text-secondary small fst-italic mb-0">Aucune session.</p>'; return; }
+      box.innerHTML = list.map(function (e) {
+        var range = e._s.getTime() === e._e.getTime() ? fmt(e._s) + ' à ' + e.heure : 'Du ' + fmt(e._s) + ' au ' + fmt(e._e);
+        var visio = e.visio && !e.annulee ? ' &nbsp;&bull;&nbsp; <a class="te-link" href="' + esc(e.visio) + '" target="_blank" rel="noopener">Rejoindre la visio</a>' : '';
+        return '<div class="te-session"><div class="te-session__name">' + esc(e.titre) + (e.annulee ? ' <span class="text-danger small">(annulée)</span>' : '') + '</div>' +
+               '<div class="te-session__meta">' + range + ' &bull; ' + (e.online ? 'En ligne' : 'Présentiel') + visio +
+               ' &nbsp;&bull;&nbsp; <a class="te-link" href="' + esc(e.gerer) + '">Déposer le cours</a></div></div>';
+      }).join('');
+    }
+
+    function render() {
+      document.getElementById('cal-label').textContent = MONTHS[view.getMonth()] + ' ' + view.getFullYear();
+      var grid = document.getElementById('cal-grid');
+      var html = DOW.map(function (d) { return '<div class="cal-dow">' + d + '</div>'; }).join('');
+      var first = new Date(view.getFullYear(), view.getMonth(), 1);
+      var offset = (first.getDay() + 6) % 7;
+      var start = new Date(first); start.setDate(1 - offset);
+      for (var i = 0; i < 42; i++) {
+        var d = new Date(start); d.setDate(start.getDate() + i);
+        var evs = eventsOn(d);
+        var cls = 'cal-day' + (d.getMonth() !== view.getMonth() ? ' other' : '') + (d.getTime() === today.getTime() ? ' today' : '') +
+                  (evs.length ? ' has' : '') + (selected && d.getTime() === selected.getTime() ? ' selected' : '');
+        var dots = evs.slice(0, 4).map(function (e) { return '<span class="cal-dot ' + (e.annulee ? 'off' : (e.online ? 'online' : '')) + '"></span>'; }).join('');
+        html += '<button type="button" class="' + cls + '" data-t="' + d.getTime() + '">' + d.getDate() + '<span class="cal-dots">' + dots + '</span></button>';
+      }
+      grid.innerHTML = html;
+      grid.querySelectorAll('.cal-day.has').forEach(function (b) {
+        b.addEventListener('click', function () {
+          selected = new Date(parseInt(b.dataset.t, 10));
+          renderList('Sessions du ' + fmt(selected), eventsOn(selected));
+          render();
+        });
+      });
+      if (!selected) {
+        var upcoming = events.filter(function (e) { return e._e >= today && !e.annulee; }).sort(function (a, b) { return a._s - b._s; });
+        renderList('Prochaines sessions', upcoming.slice(0, 5));
+      }
+    }
+
+    document.getElementById('cal-prev').addEventListener('click', function () { view.setMonth(view.getMonth() - 1); selected = null; render(); });
+    document.getElementById('cal-next').addEventListener('click', function () { view.setMonth(view.getMonth() + 1); selected = null; render(); });
+    document.getElementById('cal-today').addEventListener('click', function () { view = new Date(today.getFullYear(), today.getMonth(), 1); selected = null; render(); });
+    render();
+    if (window.lucide) lucide.createIcons();
+  })();
+</script>
+{% endblock %}

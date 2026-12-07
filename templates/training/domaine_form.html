@@ -1,0 +1,36 @@
+{% extends 'layout_back.html' %}
+{% load static %}
+
+{% block title %}Modifier le domaine — Aptus Backoffice{% endblock %}
+
+{% block content %}
+<div class="mb-3" style="max-width: 640px; margin: 0 auto 1rem auto;">
+  <a href="{% url 'training:domaine_list' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none;">
+    <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> <span>Retour à la liste des domaines</span>
+  </a>
+</div>
+<div class="card-flat p-4" style="max-width: 640px; margin: 0 auto; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+  <h1 class="h4 fw-bold mb-3">Modifier « {{ domaine.nom }} »</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="{{ form.nom.id_for_label }}">{{ form.nom.label }}</label>
+      {{ form.nom }}
+      {% for e in form.nom.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="{{ form.alias.id_for_label }}">{{ form.alias.label }}</label>
+      {{ form.alias }}
+      {% for e in form.alias.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="d-flex justify-content-end gap-2">
+      <a href="{% url 'training:domaine_list' %}" class="btn btn-secondary">Annuler</a>
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>if (window.lucide) lucide.createIcons();</script>
+{% endblock %}

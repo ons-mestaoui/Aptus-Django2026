@@ -48,6 +48,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'accounts.auth_helpers.auth_context',
+                'training.context_processors.formation_notifications',
             ],
         },
     },

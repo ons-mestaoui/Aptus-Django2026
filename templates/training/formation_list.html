@@ -1,94 +1,218 @@
 {% extends 'layout_front.html' %}
-{% load static %}
+{% load static training_extras %}
 
 {% block title %}Catalogue des Formations &mdash; Aptus Learning{% endblock %}
 
+{% block extra_css %}
+<style>
+  .fl-hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #00A3DA 0%, #6B34A3 55%, #8D2587 100%);
+    border-radius: 24px;
+    padding: 2.5rem 2.75rem;
+    color: #fff;
+    box-shadow: 0 14px 36px rgba(107, 52, 163, 0.22);
+  }
+  .fl-hero::after {
+    content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px;
+    border-radius: 50%; background: rgba(255, 255, 255, 0.10); pointer-events: none;
+  }
+  .fl-hero h1 { color: #fff; letter-spacing: -0.5px; }
+  .fl-hero p { color: rgba(255, 255, 255, 0.88); max-width: 640px; }
+  .fl-hero__badge {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .85rem; margin-bottom: 1rem;
+    border-radius: 999px; background: rgba(255, 255, 255, 0.18); color: #fff;
+    font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .fl-hero .btn-light-solid {
+    background: #fff; color: #6B34A3; border: 0; border-radius: 14px; padding: .8rem 1.5rem;
+    font-weight: 700; display: inline-flex; align-items: center; gap: .5rem; text-decoration: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  }
+  .fl-hero .btn-ghost-light {
+    background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 14px; padding: .7rem 1.4rem; font-weight: 600; display: inline-flex; align-items: center;
+    gap: .5rem; text-decoration: none;
+  }
+  .fl-hero .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.24); color: #fff; }
+
+  .filter-panel-card {
+    background: var(--bg-card, #fff); border: 1px solid var(--border-color-light, #edf2f7); border-radius: 20px;
+    padding: 1.5rem 1.65rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.025); margin-bottom: 1.5rem;
+  }
+  .filter-panel-title {
+    font-size: .78rem; font-weight: 700; color: #94a3b8; letter-spacing: .8px; text-transform: uppercase;
+    margin-bottom: 1.1rem; display: flex; align-items: center; gap: .4rem;
+  }
+  .filter-item-link {
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: .45rem .65rem; border-radius: 10px; color: #475569; font-size: .95rem; font-weight: 600;
+    text-decoration: none; transition: all .15s ease; margin-bottom: .35rem;
+  }
+  .filter-item-link:hover { color: var(--accent-primary, #7c3aed); background: var(--bg-secondary, #f8fafc); }
+  .filter-item-link.active { color: var(--accent-primary, #7c3aed); font-weight: 700; background: rgba(124, 58, 237, 0.12); }
+  .filter-item-link .nb { font-size: .74rem; font-weight: 700; color: #94a3b8; }
+  .filter-item-link.active .nb { color: var(--accent-primary, #7c3aed); }
+  [data-theme="dark"] .filter-item-link { color: var(--text-secondary, #cbd5e1); }
+
+  .count-pill-box {
+    background: var(--bg-card, #fff); border: 1px solid #e2e8f0; border-radius: 14px; padding: .65rem 1.25rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02); white-space: nowrap; display: flex; align-items: center; height: 48px;
+  }
+  .search-pill-box {
+    background: var(--bg-card, #fff); border: 1px solid #e2e8f0; border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02); height: 48px; overflow: hidden;
+  }
+  .search-pill-box .form-control { color: var(--text-primary, #0f172a) !important; }
+  .search-pill-box .form-control::placeholder { color: var(--text-tertiary, #94a3b8) !important; opacity: 1 !important; }
+  [data-theme="dark"] .filter-panel-card, [data-theme="dark"] .count-pill-box, [data-theme="dark"] .search-pill-box {
+    background: var(--bg-card, #1e293b); border-color: var(--border-color, #334155) !important;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-  <!-- Hero Banner -->
-  <div class="card-flat p-4 p-md-5 mb-5 text-center text-md-start" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden;">
-    <div style="position: absolute; right: -30px; bottom: -30px; width: 200px; height: 200px; background: var(--accent-secondary-light); border-radius: 50%; filter: blur(50px); pointer-events: none;"></div>
-    
-    <div class="row align-items-center">
+  <!-- Bandeau -->
+  <div class="fl-hero mb-4">
+    <div class="row align-items-center g-4">
       <div class="col-lg-8">
-        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: var(--accent-secondary-light); color: var(--accent-secondary); font-size: 0.8rem; font-weight: 700;">
-          <i data-lucide="award" style="width: 14px; height: 14px;"></i>
-          <span>APTUS ACADEMY &bull; MONTEZ EN COMPÉTENCES</span>
-        </div>
-        <h1 class="h2 fw-bold mb-2" style="color: var(--text-primary); letter-spacing: -0.5px;">Accélérez votre carrière avec nos formations</h1>
-        <p class="text-secondary mb-4" style="max-width: 600px;">Des parcours certifiants animés par des tuteurs experts en Intelligence Artificielle, Cloud, Cybersécurité et Data.</p>
-        
-        <!-- Search & Filter form -->
-        <form method="GET" class="d-flex flex-column flex-sm-row gap-2">
-          <div class="input-group flex-grow-1" style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden;">
-            <span class="input-group-text bg-transparent border-0 text-secondary">
-              <i data-lucide="search" style="width: 18px; height: 18px;"></i>
-            </span>
-            <input type="text" name="q" value="{{ query|default:'' }}" class="form-control border-0 bg-transparent" placeholder="Rechercher une compétence, un titre..." style="font-size: 0.95rem; box-shadow: none;">
-          </div>
-          <button type="submit" class="btn btn-secondary" style="border-radius: 12px; padding: 0.7rem 1.8rem;">Filtrer</button>
-        </form>
+        <span class="fl-hero__badge"><i data-lucide="award" style="width: 14px; height: 14px;"></i> Aptus Academy &bull; Montez en compétences</span>
+        <h1 class="h2 fw-bold mb-2">Accélérez votre carrière avec nos formations</h1>
+        <p class="mb-0">Des parcours certifiants animés par des tuteurs experts. Suivez votre progression, débloquez des formations et obtenez vos certificats.</p>
       </div>
-
-      <div class="col-lg-4 text-center text-lg-end mt-4 mt-lg-0">
-        <a href="{% url 'training:formation_my' %}" class="btn btn-primary" style="border-radius: 14px; padding: 0.85rem 1.6rem; font-weight: 600;">
+      <div class="col-lg-4 d-flex flex-column gap-2 align-items-lg-end">
+        <a href="{% url 'training:formation_my' %}" class="btn-light-solid">
           <i data-lucide="book-open" style="width: 18px; height: 18px;"></i>
           <span>Mon Espace Apprentissage</span>
+        </a>
+        <a href="{% url 'training:skill_tree' %}" class="btn-ghost-light">
+          <i data-lucide="git-branch" style="width: 18px; height: 18px;"></i>
+          <span>Parcours d'apprentissage</span>
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Messages Alert -->
+  {% include 'training/_notifications_panel.html' %}
 
+  <div class="row g-4">
+    <!-- Filtres (même structure que le module Offres) -->
+    <div class="col-lg-4 col-xl-3">
+      <div class="filter-panel-card">
+        <div class="filter-panel-title">Domaine</div>
+        <div class="d-flex flex-column">
+          <a href="{% qs_with 'domaine' '' %}" class="filter-item-link {% if not selected_domaine %}active{% endif %}">Tous les domaines</a>
+          {% for d in domaines %}
+            <a href="{% qs_with 'domaine' d.pk %}" class="filter-item-link {% if selected_domaine == d.pk|stringformat:'s' %}active{% endif %}"><span>{{ d.nom }}</span><span class="nb">{{ d.nb }}</span></a>
+          {% endfor %}
+        </div>
+      </div>
 
-  <!-- Domaine Filter Tabs -->
-  <div class="d-flex flex-wrap gap-2 mb-4 pb-2 border-bottom" style="border-color: var(--border-color-light) !important;">
-    <a href="{% url 'training:formation_list' %}" class="btn btn-sm {% if not selected_domaine %}btn-primary{% else %}btn-ghost text-secondary{% endif %}" style="border-radius: 20px; font-weight: 600;">
-      Tous les domaines
-    </a>
-    {% for dom in domaines %}
-      <a href="?domaine={{ dom }}" class="btn btn-sm {% if selected_domaine == dom %}btn-primary{% else %}btn-ghost text-secondary{% endif %}" style="border-radius: 20px; font-weight: 600;">
-        {{ dom }}
-      </a>
-    {% endfor %}
-  </div>
+      <div class="filter-panel-card">
+        <div class="filter-panel-title">Niveau</div>
+        <div class="d-flex flex-column">
+          <a href="{% qs_with 'niveau' '' %}" class="filter-item-link {% if not selected_niveau %}active{% endif %}">Tous les niveaux</a>
+          {% for n in niveaux %}
+            <a href="{% qs_with 'niveau' n %}" class="filter-item-link {% if selected_niveau == n %}active{% endif %}">{{ n }}</a>
+          {% endfor %}
+        </div>
+      </div>
 
-  <!-- Formations Grid -->
+      <div class="filter-panel-card">
+        <div class="filter-panel-title">Format</div>
+        <div class="d-flex flex-column">
+          <a href="{% qs_with 'format' '' %}" class="filter-item-link {% if not selected_format %}active{% endif %}">Tous</a>
+          <a href="{% qs_with 'format' 'online' %}" class="filter-item-link {% if selected_format == 'online' %}active{% endif %}">En ligne</a>
+          <a href="{% qs_with 'format' 'presentiel' %}" class="filter-item-link {% if selected_format == 'presentiel' %}active{% endif %}">Présentiel</a>
+        </div>
+      </div>
+
+      <div class="filter-panel-card">
+        <div class="filter-panel-title">Trier par</div>
+        <div class="d-flex flex-column">
+          <a href="{% qs_with 'sort' '' %}" class="filter-item-link {% if selected_sort == 'date_asc' %}active{% endif %}">Prochaines sessions</a>
+          <a href="{% qs_with 'sort' 'date_desc' %}" class="filter-item-link {% if selected_sort == 'date_desc' %}active{% endif %}">Sessions les plus lointaines</a>
+          <a href="{% qs_with 'sort' 'recent' %}" class="filter-item-link {% if selected_sort == 'recent' %}active{% endif %}">Ajoutées récemment</a>
+          <a href="{% qs_with 'sort' 'titre_asc' %}" class="filter-item-link {% if selected_sort == 'titre_asc' %}active{% endif %}">Titre (A → Z)</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Résultats -->
+    <div class="col-lg-8 col-xl-9">
+      <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-3 mb-4">
+        <div class="count-pill-box">
+          <span class="fw-bold me-1" style="color: #0284c7; font-size: 0.95rem;">{{ total_count }}</span>
+          <span class="text-secondary small fw-medium">formation{{ total_count|pluralize }} trouvée{{ total_count|pluralize }}</span>
+        </div>
+        <form method="GET" class="flex-grow-1 m-0" id="catalog-filters">
+          {% if selected_domaine %}<input type="hidden" name="domaine" value="{{ selected_domaine }}">{% endif %}
+          {% if selected_niveau %}<input type="hidden" name="niveau" value="{{ selected_niveau }}">{% endif %}
+          {% if selected_format %}<input type="hidden" name="format" value="{{ selected_format }}">{% endif %}
+          {% if selected_sort != 'date_asc' %}<input type="hidden" name="sort" value="{{ selected_sort }}">{% endif %}
+          <div class="input-group search-pill-box">
+            <span class="input-group-text bg-transparent border-0 text-secondary ps-3">
+              <i data-lucide="search" style="width: 17px; height: 17px; color: #94a3b8;"></i>
+            </span>
+            <input type="text" name="q" value="{{ query|default:'' }}" class="form-control border-0 bg-transparent" placeholder="Rechercher une compétence, un titre..." style="font-size: 0.92rem; box-shadow: none;">
+            {% if query %}
+            <a href="{% qs_with 'q' '' %}" class="input-group-text bg-transparent border-0 text-muted pe-3 text-decoration-none" title="Effacer la recherche">
+              <i data-lucide="x" style="width: 15px; height: 15px;"></i>
+            </a>
+            {% endif %}
+          </div>
+        </form>
+        {% if query or selected_domaine or selected_niveau or selected_format %}
+          <a href="{% url 'training:formation_list' %}" class="btn btn-sm btn-ghost text-secondary text-nowrap">Réinitialiser</a>
+        {% endif %}
+      </div>
+
   <div class="row g-4">
     {% for f in formations %}
-    <div class="col-md-6 col-lg-4">
+    <div class="col-md-6 col-xl-4">
       <div class="card-flat h-100 d-flex flex-column" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.2s ease;">
-        <!-- Banner or Base64 Image -->
         <div style="height: 140px; background: var(--gradient-primary); position: relative; display: flex; align-items: center; justify-content: center; color: #fff;">
-          {% if f.image_base64 %}
-            <img src="{{ f.image_base64 }}" alt="{{ f.titre }}" style="width: 100%; height: 100%; object-fit: cover;">
+          {% if f.get_image_url %}
+            <img src="{{ f.get_image_url }}" alt="{{ f.titre }}" style="width: 100%; height: 100%; object-fit: cover;">
           {% else %}
             <i data-lucide="graduation-cap" style="width: 48px; height: 48px; opacity: 0.85;"></i>
           {% endif %}
           <div style="position: absolute; top: 12px; left: 12px;">
             <span class="badge" style="background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); color: #fff; font-size: 0.72rem;">
-              {{ f.domaine|default:'Général' }}
+              {{ f.domaine.nom|default:'Général' }}
             </span>
           </div>
           <div style="position: absolute; top: 12px; right: 12px;">
             <span class="badge badge-success" style="font-size: 0.72rem;">{{ f.niveau }}</span>
           </div>
+          {% with t=f.temporal_label %}
+          <div style="position: absolute; bottom: 12px; left: 12px;">
+            <span class="badge" style="font-size: 0.72rem; {% if t.1 == 'urgent' %}background:#ef4444;color:#fff;{% elif t.1 == 'upcoming' %}background:rgba(255,255,255,.92);color:#4f46e5;{% else %}background:rgba(0,0,0,.45);color:#fff;{% endif %}">{{ t.0 }}</span>
+          </div>
+          {% endwith %}
         </div>
 
         <div class="p-4 d-flex flex-column flex-grow-1">
           <h3 class="h5 fw-bold mb-2" style="color: var(--text-primary); line-height: 1.35;">
             <a href="{% url 'training:formation_detail' f.pk %}" style="color: inherit; text-decoration: none;">{{ f.titre }}</a>
           </h3>
-          <p class="text-secondary small flex-grow-1 mb-3" style="line-height: 1.6;">
-            {{ f.description|truncatewords:16|default:'Aucune description renseignée pour cette formation.' }}
+          <p class="text-secondary small flex-grow-1 mb-2" style="line-height: 1.6;">
+            {{ f.description|striptags|truncatewords:16|default:'Aucune description renseignée pour cette formation.' }}
           </p>
+          {% if f.prerequis %}
+            <div class="small mb-2" style="color: var(--accent-warning, #d97706);">
+              <i data-lucide="lock" style="width:13px;height:13px;"></i> Prérequis : {{ f.prerequis.titre|truncatechars:34 }}
+            </div>
+          {% endif %}
 
-          <!-- Tuteur & Online indicator -->
-          <div class="d-flex align-items-center justify-content-between pt-3 border-top mb-3" style="border-color: var(--border-color-light) !important; font-size: 0.82rem;">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-3 border-top mb-3" style="border-color: var(--border-color-light) !important; font-size: 0.82rem;">
             <div class="text-secondary d-flex align-items-center gap-1">
               <i data-lucide="user" style="width: 14px; height: 14px;"></i>
               <span>{{ f.tuteur.prenom|default:'Formateur Aptus' }}</span>
+              <span>&bull;</span>
+              <span>{{ f.duree|default:'—' }}</span>
             </div>
             {% if f.is_online %}
               <span class="text-success d-flex align-items-center gap-1 fw-semibold">
@@ -99,7 +223,6 @@
             {% endif %}
           </div>
 
-          <!-- Buttons: S'inscrire & Consulter -->
           <div class="d-flex gap-2">
             <a href="{% url 'training:formation_detail' f.pk %}" class="btn btn-secondary btn-sm flex-grow-1" style="border-radius: 10px;">
               <span>Détails</span>
@@ -110,10 +233,13 @@
                 <span>Accéder au cours</span>
               </a>
             {% else %}
-              <a href="{% url 'training:formation_sinscrire' f.pk %}" class="btn btn-primary btn-sm flex-grow-1" style="border-radius: 10px;">
-                <i data-lucide="graduation-cap" style="width: 14px; height: 14px;"></i>
-                <span>S'inscrire</span>
-              </a>
+              <form method="post" action="{% url 'training:formation_sinscrire' f.pk %}" class="flex-grow-1 d-flex">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm w-100" style="border-radius: 10px;">
+                  <i data-lucide="graduation-cap" style="width: 14px; height: 14px;"></i>
+                  <span>S'inscrire</span>
+                </button>
+              </form>
             {% endif %}
           </div>
         </div>
@@ -126,6 +252,23 @@
       <p class="text-tertiary small">Veuillez ajuster vos critères de recherche.</p>
     </div>
     {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="d-flex justify-content-center align-items-center gap-2 mt-5" aria-label="Pagination du catalogue">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-sm btn-secondary" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">&larr; Précédent</a>
+    {% endif %}
+    {% for n in page_obj.paginator.page_range %}
+      <a class="btn btn-sm {% if n == page_obj.number %}btn-primary{% else %}btn-ghost text-secondary{% endif %}" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ n }}">{{ n }}</a>
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <a class="btn btn-sm btn-secondary" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Suivant &rarr;</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+    </div>
   </div>
 </div>
 {% endblock %}

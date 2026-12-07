@@ -1,0 +1,147 @@
+{% extends 'layout_front.html' %}
+{% load static training_extras %}
+
+{% block title %}Gérer — {{ formation.titre }} — Aptus{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'training:formation_my' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> <span>{% if is_tuteur %}Retour à mon espace{% else %}Retour à mes formations{% endif %}</span>
+    </a>
+  </div>
+
+  <div class="card-flat p-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <span class="badge badge-primary mb-2">{% if is_tuteur %}Déposer le cours{% else %}Espace tuteur{% endif %}</span>
+        <h1 class="h3 fw-bold mb-1" style="color:var(--text-primary);">{{ formation.titre }}</h1>
+        <div class="text-secondary small">{{ formation.domaine.nom|default:'Général' }} &bull; {{ formation.niveau }} &bull; {{ formation.duree|default:'—' }}
+          {% if formation.is_cancelled %}<span class="badge bg-danger ms-2">Annulée</span>{% endif %}</div>
+      </div>
+      {% if not is_tuteur %}
+      <div class="d-flex gap-2 flex-wrap">
+        {% if formation.lien_api_room %}
+          <a href="{{ formation.lien_api_room }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="border-radius:10px;"><i data-lucide="video" style="width:14px;height:14px;"></i> Lancer la visio</a>
+        {% endif %}
+        <a href="{% url 'training:formation_viewer' formation.pk %}" class="btn btn-sm btn-secondary" style="border-radius:10px;">Aperçu du cours</a>
+        <a href="{% url 'training:formation_detail' formation.pk %}" class="btn btn-sm btn-secondary" style="border-radius:10px;">Fiche publique</a>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if not is_tuteur %}
+    <div class="row g-3 mt-2">
+      <div class="col-6 col-md-3"><div class="p-3 rounded-3 text-center" style="background:var(--bg-secondary);"><div class="h4 fw-bold mb-0" style="color:var(--accent-primary);">{{ stats.inscrits }}</div><div class="small text-secondary">Inscrits</div></div></div>
+      <div class="col-6 col-md-3"><div class="p-3 rounded-3 text-center" style="background:var(--bg-secondary);"><div class="h4 fw-bold mb-0" style="color:#10B981;">{{ stats.terminees }}</div><div class="small text-secondary">Terminées</div></div></div>
+      <div class="col-6 col-md-3"><div class="p-3 rounded-3 text-center" style="background:var(--bg-secondary);"><div class="h4 fw-bold mb-0" style="color:#0ea5e9;">{{ stats.taux }}%</div><div class="small text-secondary">Taux de réussite</div></div></div>
+      <div class="col-6 col-md-3"><div class="p-3 rounded-3 text-center" style="background:var(--bg-secondary);"><div class="h4 fw-bold mb-0" style="color:#8b5cf6;">{{ stats.chapitres }}</div><div class="small text-secondary">Chapitres</div></div></div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+    <!-- Chapitres -->
+    <div class="{% if is_tuteur %}col-lg-8 mx-auto{% else %}col-lg-7{% endif %}">
+      <div class="card-flat p-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px;">
+        <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2"><i data-lucide="layers" style="width:18px;height:18px;color:var(--accent-primary);"></i> Chapitres du cours</h2>
+        <p class="small text-secondary">{% if is_tuteur %}Ajoutez vos chapitres (texte, vidéo, lien ou PDF) dans l'ordre où ils seront suivis.{% else %}La progression des apprenants est calculée à partir des chapitres qu'ils valident. Sans chapitre, la progression reste à 0 %.{% endif %}</p>
+
+        {% for c in chapitres %}
+        <div class="d-flex align-items-center gap-3 p-3 mb-2 rounded-3" style="background:var(--bg-secondary);border:1px solid var(--border-color-light);">
+          <div class="fw-bold" style="width:30px;height:30px;border-radius:50%;background:var(--accent-primary-light);color:var(--accent-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;">{{ forloop.counter }}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="fw-semibold" style="color:var(--text-primary);">{{ c.titre }}</div>
+            <div class="small text-secondary">{{ c.get_type_display }}{% if c.url %} &bull; <a href="{{ c.url }}" target="_blank" rel="noopener" style="color:inherit;">lien</a>{% endif %}{% if c.fichier %} &bull; <a href="{{ c.fichier.url }}" target="_blank" style="color:inherit;">PDF</a>{% endif %}</div>
+          </div>
+          <div class="d-flex gap-1">
+            <form method="post" action="{% url 'training:chapitre_deplacer' formation.pk c.pk %}">{% csrf_token %}<input type="hidden" name="sens" value="haut"><button class="btn btn-sm btn-ghost" title="Monter" {% if forloop.first %}disabled{% endif %}><i data-lucide="arrow-up" style="width:14px;height:14px;"></i></button></form>
+            <form method="post" action="{% url 'training:chapitre_deplacer' formation.pk c.pk %}">{% csrf_token %}<input type="hidden" name="sens" value="bas"><button class="btn btn-sm btn-ghost" title="Descendre" {% if forloop.last %}disabled{% endif %}><i data-lucide="arrow-down" style="width:14px;height:14px;"></i></button></form>
+            <a href="?edit={{ c.pk }}#chapitre-form" class="btn btn-sm btn-ghost text-warning" title="Modifier"><i data-lucide="pencil" style="width:14px;height:14px;"></i></a>
+            <form method="post" action="{% url 'training:chapitre_supprimer' formation.pk c.pk %}" onsubmit="return confirm('Supprimer ce chapitre ? La progression des apprenants sera recalculée.');">{% csrf_token %}<button class="btn btn-sm btn-ghost text-danger" title="Supprimer"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button></form>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-secondary py-4"><i data-lucide="file-plus" style="width:36px;height:36px;"></i><p class="small mt-2 mb-0">Aucun chapitre pour l'instant — ajoutez le premier ci-dessous.</p></div>
+        {% endfor %}
+      </div>
+
+      <div class="card-flat p-4" id="chapitre-form" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px;">
+        <h2 class="h5 fw-bold mb-3">{% if edit_instance %}Modifier le chapitre « {{ edit_instance.titre }} »{% else %}Ajouter un chapitre{% endif %}</h2>
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% if edit_instance %}<input type="hidden" name="chapitre_id" value="{{ edit_instance.pk }}">{% endif %}
+          {% if form.non_field_errors %}<div class="text-danger small mb-2">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold" for="{{ form.titre.id_for_label }}">Titre <span class="text-danger">*</span></label>
+              {{ form.titre }}
+              {% for e in form.titre.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.type.id_for_label }}">Type</label>
+              {{ form.type }}
+            </div>
+            <div class="col-12" data-show-for="video,lien,pdf">
+              <label class="form-label fw-semibold" for="{{ form.url.id_for_label }}">Lien (YouTube, Vimeo, MP4, ressource…)</label>
+              {{ form.url }}
+              {% for e in form.url.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-12" data-show-for="pdf">
+              <label class="form-label fw-semibold" for="{{ form.fichier.id_for_label }}">Fichier PDF (10 Mo max)</label>
+              {{ form.fichier }}
+              {% for e in form.fichier.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-12" data-show-for="texte,video,lien,pdf">
+              <label class="form-label fw-semibold" for="{{ form.contenu.id_for_label }}">Contenu / consignes</label>
+              {{ form.contenu }}
+              {% for e in form.contenu.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            {% if edit_instance %}<a href="{% url 'training:formation_gerer' formation.pk %}" class="btn btn-secondary">Annuler</a>{% endif %}
+            <button type="submit" class="btn btn-primary"><i data-lucide="save" style="width:16px;height:16px;"></i> <span>{% if edit_instance %}Mettre à jour{% else %}Ajouter le chapitre{% endif %}</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Apprenants -->
+    {% if not is_tuteur %}
+    <div class="col-lg-5">
+      <div class="card-flat p-4" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px;">
+        <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2"><i data-lucide="users" style="width:18px;height:18px;color:var(--accent-primary);"></i> Apprenants ({{ inscriptions|length }})</h2>
+        {% for insc in inscriptions %}
+        <div class="p-3 mb-2 rounded-3" style="background:var(--bg-secondary);border:1px solid var(--border-color-light);">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <div class="fw-semibold small" style="color:var(--text-primary);">{{ insc.candidat.utilisateur.prenom }} {{ insc.candidat.utilisateur.nom }}</div>
+            <span class="badge" style="{% if insc.is_cancelled %}background:rgba(239,68,68,.12);color:#ef4444;{% elif insc.progression >= 100 %}background:rgba(16,185,129,.12);color:#10B981;{% else %}background:rgba(14,165,233,.12);color:#0ea5e9;{% endif %}">{% if insc.is_cancelled %}Annulée{% else %}{{ insc.progression }}%{% endif %}</span>
+          </div>
+          <div class="progress" style="height:6px;border-radius:999px;background:var(--bg-tertiary);"><div class="progress-bar" style="width:{{ insc.progression }}%;background:var(--gradient-primary);"></div></div>
+          <div class="text-secondary" style="font-size:11px;margin-top:.3rem;">{{ insc.candidat.utilisateur.email }} &bull; inscrit le {{ insc.date_inscription|date:"d/m/Y" }} &bull; {{ insc.statut }}</div>
+        </div>
+        {% empty %}
+        <p class="text-secondary small fst-italic mb-0">Aucun apprenant inscrit pour le moment.</p>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.lucide) lucide.createIcons();
+    const typeSel = document.getElementById('{{ form.type.id_for_label }}');
+    function refresh() {
+      const t = typeSel.value;
+      document.querySelectorAll('[data-show-for]').forEach(function (el) {
+        el.style.display = el.dataset.showFor.split(',').includes(t) ? '' : 'none';
+      });
+    }
+    if (typeSel) { typeSel.addEventListener('change', refresh); refresh(); }
+  });
+</script>
+{% endblock %}

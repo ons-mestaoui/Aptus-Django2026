@@ -1,46 +1,11 @@
 {% extends 'layout_front.html' %}
-{% load static %}
+{% load static training_extras %}
 
 {% block title %}Visionneuse de Cours — {{ formation.titre }} — Aptus AI{% endblock %}
 
 {% block extra_css %}
+{% include 'training/_course_styles.html' %}
 <style>
-  .viewer-container {
-    max-width: 1320px;
-    margin: 0 auto;
-    padding: 2rem 1rem 4rem;
-  }
-  .progress-card {
-    background: var(--bg-card);
-    border-radius: var(--radius-lg);
-    padding: 1.25rem 1.75rem;
-    margin-bottom: 2rem;
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    box-shadow: var(--shadow-card);
-  }
-  .formation-hero-banner {
-    position: relative;
-    height: 280px;
-    border-radius: 24px;
-    overflow: hidden;
-    margin-bottom: 2rem;
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
-    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-  }
-  .formation-hero-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.4) 100%);
-    display: flex;
-    align-items: center;
-    padding: 0 3rem;
-    justify-content: space-between;
-    gap: 2rem;
-  }
   .chapter-row {
     background: var(--bg-surface, var(--bg-card));
     padding: 1.25rem 1.5rem;
@@ -84,16 +49,25 @@
 {% endblock %}
 
 {% block content %}
-<div class="viewer-container">
+<div class="course-container">
+  {% if formation.is_cancelled %}
+  <div class="p-3 mb-3 rounded-3 d-flex align-items-center gap-2" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#ef4444;">
+    <i data-lucide="x-circle" style="width:20px;height:20px;"></i> <strong>Formation annulée</strong> — le contenu est en lecture seule.
+  </div>
+  {% endif %}
+  {% if locked %}
+  <div class="p-3 mb-3 rounded-3 d-flex align-items-center gap-2" style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);color:#b45309;">
+    <i data-lucide="clock" style="width:20px;height:20px;"></i>
+    <span>La formation commence le <strong>{{ formation.date_formation|date:"d/m/Y à H:i" }}</strong> : vous pourrez valider les chapitres à partir de cette date.</span>
+  </div>
+  {% endif %}
+
   <!-- Progress Header Bar -->
   <div class="progress-card">
     <div style="flex-shrink:0;">
-      <div style="font-size:0.75rem;font-weight:800;color:var(--accent-primary);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.25rem;display:flex;align-items:center;gap:0.4rem;">
-        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent-primary);"></span>
-        Progression du parcours
-      </div>
+      <div class="progress-card__label"><i></i> Progression du parcours</div>
       <div class="small text-secondary">
-        Statut : <strong style="color:var(--text-primary);">{{ inscription.statut|default:'En cours' }}</strong>
+        {% if inscription %}Statut : <strong style="color:var(--text-primary);">{{ inscription.statut }}</strong> &bull; {% endif %}{{ viewed_count }}/{{ total_chapters }} chapitre{{ total_chapters|pluralize }} validé{{ viewed_count|pluralize }}
       </div>
     </div>
 
@@ -108,26 +82,24 @@
     </div>
 
     {% if is_completed %}
-    <div class="badge" style="background:rgba(16,185,129,0.15);color:#10B981;border:1px solid #10B981;padding:0.4rem 0.8rem;border-radius:20px;font-weight:700;display:inline-flex;align-items:center;gap:0.3rem;">
-      <i data-lucide="check-circle-2" style="width:14px;height:14px;"></i>
-      <span>Programme Certifié &amp; Terminé</span>
-    </div>
+    <a href="{% url 'training:formation_certificat' formation.pk %}" class="badge" style="background:rgba(16,185,129,0.15);color:#10B981;border:1px solid #10B981;padding:0.4rem 0.8rem;border-radius:20px;font-weight:700;display:inline-flex;align-items:center;gap:0.3rem;text-decoration:none;">
+      <i data-lucide="award" style="width:14px;height:14px;"></i>
+      <span>Voir mon certificat</span>
+    </a>
     {% endif %}
   </div>
 
   <!-- Hero Banner -->
-  <div class="formation-hero-banner">
+  <div class="formation-hero-banner" {% if formation.get_image_url %}style="background:url('{{ formation.get_image_url }}') center/cover no-repeat;"{% endif %}>
     <div class="formation-hero-overlay">
       <div style="color:white; max-width:700px;">
-        <span style="background:linear-gradient(90deg, #0ea5e9, #8b5cf6); padding:5px 14px; border-radius:20px; font-size:0.75rem; font-weight:800; text-transform:uppercase; display:inline-block; margin-bottom:1rem; letter-spacing:0.05em;">
-          {{ formation.domaine|default:'E-Learning Aptus' }} &bull; {{ formation.niveau }}
-        </span>
-        <h1 style="font-size:2.2rem; font-weight:800; margin-bottom:0.5rem; line-height:1.2; color:#fff;">
-          {{ formation.titre }}
-        </h1>
-        <div class="d-flex align-items-center gap-2 small opacity-75">
+        <span class="formation-hero__tag">{{ formation.domaine.nom|default:'E-Learning Aptus' }} &bull; {{ formation.niveau }}</span>
+        <h1 class="formation-hero__title">{{ formation.titre }}</h1>
+        <div class="d-flex align-items-center gap-2 small opacity-75 flex-wrap">
           <i data-lucide="user-check" style="width:16px;height:16px;"></i>
           <span>Formateur : <strong>{{ formation.tuteur.prenom|default:'Expert' }} {{ formation.tuteur.nom|default:'Aptus' }}</strong></span>
+          <span>&bull;</span>
+          <span class="d-inline-flex align-items-center gap-1"><i data-lucide="calendar" style="width:14px;height:14px;"></i> Session : {{ formation.date_formation|date:"d/m/Y à H:i"|default:'À planifier' }}{% if formation.date_fin %} &rarr; {{ formation.date_fin|date:"d/m/Y" }}{% endif %}</span>
           {% if formation.is_online %}
             <span>&bull;</span>
             <span class="badge bg-success"><i data-lucide="video" style="width:12px;height:12px;"></i> Session en ligne</span>
@@ -135,14 +107,19 @@
         </div>
       </div>
 
-      <div class="d-flex flex-column gap-2">
-        {% if formation.lien_api_room %}
-        <a href="{{ formation.lien_api_room }}" target="_blank" class="btn btn-primary" style="border-radius:12px; font-weight:700; white-space:nowrap;">
+      <div class="formation-hero__actions">
+        {% if formation.lien_api_room and not formation.is_cancelled %}
+        <a href="{{ formation.lien_api_room }}" target="_blank" rel="noopener" class="btn btn-primary">
           <i data-lucide="video" style="width:16px;height:16px;"></i>
           <span>Rejoindre la visio live</span>
         </a>
         {% endif %}
-        <a href="{% url 'training:formation_my' %}" class="btn btn-secondary" style="border-radius:12px; font-weight:600; white-space:nowrap; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25); color:white;">
+        {% if can_manage %}
+        <a href="{% url 'training:formation_gerer' formation.pk %}" class="btn btn-secondary">
+          <i data-lucide="settings-2" style="width:14px;height:14px;"></i> <span>Gérer le contenu</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'training:formation_my' %}" class="btn btn-quit">
           <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
           <span>Quitter le cours</span>
         </a>
@@ -150,77 +127,95 @@
     </div>
   </div>
 
-  <!-- Course Content & Interactive Chapters -->
-  <div class="card p-4 p-md-5 mb-4" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px; box-shadow:var(--shadow-card);">
-    <h2 class="h4 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
-      <i data-lucide="book-open" style="width:22px;height:22px;color:var(--accent-primary);"></i>
-      <span>Programme Pédagogique du Cours</span>
-    </h2>
-    <div class="mb-4" style="color:var(--text-secondary); line-height:1.75; font-size:1rem; white-space:pre-line;">
-      {{ formation.description }}
-    </div>
-
-    <hr style="border-color:var(--border-color-light); margin: 2rem 0;">
-
-    <h3 class="h5 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
-      <i data-lucide="layers" style="width:20px;height:20px;color:var(--accent-primary);"></i>
-      <span>Modules &amp; Chapitres d'Apprentissage</span>
-    </h3>
-
-    <div class="d-flex flex-column">
-      {% for ch in chapters %}
-      <div class="chapter-row {% if ch.is_done %}completed{% endif %}">
-        <div class="chapter-idx {% if ch.is_done %}done{% else %}pending{% endif %}">
-          {% if ch.is_done %}
-            <i data-lucide="check" style="width:20px;height:20px;"></i>
-          {% else %}
-            {{ ch.num }}
-          {% endif %}
-        </div>
-
-        <div style="flex:1;">
-          <div class="text-secondary small fw-bold text-uppercase" style="font-size:11px; letter-spacing:0.05em; margin-bottom:2px;">
-            Chapitre {{ ch.num }} &bull; {{ ch.type }}
+  <div class="row g-4">
+    <!-- Sommaire des chapitres -->
+    <div class="col-lg-4">
+      <div class="course-card p-4">
+        <h3 class="h5 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+          <i data-lucide="layers" style="width:20px;height:20px;color:var(--accent-primary);"></i>
+          <span>Chapitres ({{ total_chapters }})</span>
+        </h3>
+        {% for ch in chapters %}
+        <a href="?chapitre={{ ch.obj.pk }}" class="chapter-row {% if ch.is_done %}completed{% endif %}" style="text-decoration:none;color:inherit;margin-bottom:.6rem;padding:.8rem 1rem; {% if ch.is_active %}border-color:var(--accent-primary);box-shadow:0 0 0 2px var(--accent-primary-light);{% endif %}">
+          <div class="chapter-idx {% if ch.is_done %}done{% else %}pending{% endif %}" style="width:34px;height:34px;font-size:.85rem;">
+            {% if ch.is_done %}<i data-lucide="check" style="width:16px;height:16px;"></i>{% else %}{{ ch.num }}{% endif %}
           </div>
-          <h4 class="h6 fw-bold mb-0" style="color:var(--text-primary);">
-            {{ ch.title }}
-          </h4>
+          <div style="flex:1;min-width:0;">
+            <div class="text-secondary fw-bold text-uppercase" style="font-size:10px; letter-spacing:0.05em;">{{ ch.obj.get_type_display }}</div>
+            <div class="fw-bold small" style="color:var(--text-primary);">{{ ch.obj.titre }}</div>
+          </div>
+        </a>
+        {% empty %}
+        <div class="text-center py-4 text-secondary">
+          <i data-lucide="file-question" style="width:36px;height:36px;margin-bottom:.5rem;"></i>
+          <p class="small mb-0">Le tuteur n'a pas encore publié de chapitres. La progression reste à 0 % tant qu'aucun contenu n'est disponible.</p>
         </div>
-
-        <div>
-          {% if ch.is_done %}
-            <span class="badge" style="background:rgba(16,185,129,0.15); color:#10B981; font-weight:700; padding:0.4rem 0.8rem; border-radius:10px;">
-              <i data-lucide="check-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Validé
-            </span>
-          {% else %}
-            <form method="POST" action="{% url 'training:formation_viewer' formation.pk %}">
-              {% csrf_token %}
-              <input type="hidden" name="action" value="complete_chapter">
-              <input type="hidden" name="chapter_num" value="{{ ch.num }}">
-              <button type="submit" class="btn btn-sm btn-primary" style="border-radius:10px; font-weight:600;">
-                <i data-lucide="check" style="width:14px;height:14px;"></i>
-                <span>Valider le chapitre</span>
-              </button>
-            </form>
-          {% endif %}
-        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
     </div>
 
-    <!-- Complete Course Action -->
-    {% if not is_completed %}
-    <div class="mt-4 pt-3 border-top text-end">
-      <form method="POST" action="{% url 'training:formation_viewer' formation.pk %}">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="finish_course">
-        <button type="submit" class="btn btn-success px-4 py-2" style="border-radius:12px; font-weight:700; background:#10B981; border:none;">
-          <i data-lucide="award" style="width:18px;height:18px;vertical-align:-3px;"></i>
-          <span>Terminer et valider l'ensemble du cours (100%)</span>
-        </button>
-      </form>
+    <!-- Contenu du chapitre actif -->
+    <div class="col-lg-8">
+      <div class="course-card p-4 p-md-5">
+        {% if chapitre_actif %}
+          <div class="text-secondary small fw-bold text-uppercase mb-1" style="letter-spacing:.05em;">{{ chapitre_actif.get_type_display }}</div>
+          <h2 class="h4 fw-bold mb-3" style="color:var(--text-primary);">{{ chapitre_actif.titre }}</h2>
+
+          {% if chapitre_actif.type == 'video' %}
+            {% if chapitre_actif.embed_url %}
+              <div class="ratio ratio-16x9 mb-3"><iframe src="{{ chapitre_actif.embed_url }}" title="{{ chapitre_actif.titre }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="border:0;border-radius:16px;"></iframe></div>
+            {% elif chapitre_actif.is_direct_video %}
+              <video controls class="w-100 mb-3" style="border-radius:16px;" src="{{ chapitre_actif.url }}"></video>
+            {% else %}
+              <a href="{{ chapitre_actif.url }}" target="_blank" rel="noopener" class="btn btn-secondary mb-3"><i data-lucide="external-link" style="width:16px;height:16px;"></i> Ouvrir la vidéo</a>
+            {% endif %}
+          {% elif chapitre_actif.type == 'pdf' %}
+            {% if chapitre_actif.fichier %}
+              <div class="ratio ratio-4x3 mb-3"><iframe src="{{ chapitre_actif.fichier.url }}" title="{{ chapitre_actif.titre }}" style="border:1px solid var(--border-color);border-radius:16px;"></iframe></div>
+              <a href="{{ chapitre_actif.fichier.url }}" target="_blank" download class="btn btn-secondary mb-3"><i data-lucide="download" style="width:16px;height:16px;"></i> Télécharger le PDF</a>
+            {% elif chapitre_actif.url %}
+              <a href="{{ chapitre_actif.url }}" target="_blank" rel="noopener" class="btn btn-secondary mb-3"><i data-lucide="file-text" style="width:16px;height:16px;"></i> Ouvrir le PDF</a>
+            {% endif %}
+          {% elif chapitre_actif.type == 'lien' %}
+            <a href="{{ chapitre_actif.url }}" target="_blank" rel="noopener" class="btn btn-secondary mb-3"><i data-lucide="external-link" style="width:16px;height:16px;"></i> Ouvrir la ressource</a>
+          {% endif %}
+
+          {% if chapitre_actif.contenu %}
+            <div style="color:var(--text-secondary); line-height:1.75; white-space:pre-line;">{{ chapitre_actif.contenu }}</div>
+          {% endif %}
+
+          {% if inscription and not read_only %}
+          <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+            {% if actif_is_done %}
+              <span class="badge" style="background:rgba(16,185,129,0.15); color:#10B981; font-weight:700; padding:0.5rem 0.9rem; border-radius:10px;">
+                <i data-lucide="check-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Chapitre validé
+              </span>
+            {% else %}
+              <form method="POST" action="{% url 'training:formation_viewer' formation.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="chapitre_id" value="{{ chapitre_actif.pk }}">
+                <button type="submit" class="btn btn-primary" style="border-radius:12px; font-weight:700;" {% if locked %}disabled title="La formation n'a pas encore commencé"{% endif %}>
+                  <i data-lucide="check" style="width:16px;height:16px;"></i>
+                  <span>Marquer ce chapitre comme terminé</span>
+                </button>
+              </form>
+            {% endif %}
+            <span class="small text-secondary">{{ viewed_count }}/{{ total_chapters }} validés</span>
+          </div>
+          {% endif %}
+        {% else %}
+          <h2 class="h4 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+            <i data-lucide="book-open" style="width:22px;height:22px;color:var(--accent-primary);"></i>
+            <span>Programme pédagogique</span>
+          {% comment %}Pas de chapitres : on affiche la description.{% endcomment %}
+          </h2>
+        {% endif %}
+
+        {% if chapitre_actif %}<hr style="border-color:var(--border-color-light); margin: 2rem 0;">{% endif %}
+        <h3 class="h6 fw-bold mb-2" style="color:var(--text-primary);">À propos de cette formation</h3>
+        <div style="color:var(--text-secondary); line-height:1.75; white-space:pre-line;">{{ formation.description|rich }}</div>
+      </div>
     </div>
-    {% endif %}
   </div>
 </div>
 {% endblock %}

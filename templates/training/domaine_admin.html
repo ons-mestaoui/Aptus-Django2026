@@ -1,0 +1,87 @@
+{% extends 'layout_back.html' %}
+{% load static %}
+
+{% block title %}Domaines de formation — Aptus Backoffice{% endblock %}
+
+{% block content %}
+<div class="back-page-header">
+  <div class="back-page-header__row">
+    <div>
+      <h1 class="h2 fw-bold mb-1 d-flex align-items-center gap-2">
+        <i data-lucide="tags" style="width: 28px; height: 28px; color: var(--accent-primary);"></i>
+        <span>Domaines de formation</span>
+      </h1>
+      <p class="text-secondary mb-0">Liste de référence unique : elle alimente le formulaire, le catalogue et les filtres. Plus de doublons « IA » / « AI » / « Intelligence artificielle ».</p>
+    </div>
+    <a href="{% url 'backoffice_formations' %}" class="btn btn-secondary">
+      <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i>
+      <span>Retour aux formations</span>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-flat p-4" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+      <h2 class="h5 fw-bold mb-3">Ajouter un domaine</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="{{ form.nom.id_for_label }}">{{ form.nom.label }} <span class="text-danger">*</span></label>
+          {{ form.nom }}
+          {% for e in form.nom.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="{{ form.alias.id_for_label }}">{{ form.alias.label }}</label>
+          {{ form.alias }}
+          <small class="text-secondary d-block mt-1">Séparés par des virgules. Un alias déjà utilisé par un autre domaine est refusé.</small>
+          {% for e in form.alias.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary w-100">
+          <i data-lucide="plus" style="width: 16px; height: 16px;"></i> <span>Ajouter</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-flat" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden;">
+      <div class="table-responsive">
+        <table class="data-table mb-0">
+          <thead>
+            <tr><th>Domaine</th><th>Alias reconnus</th><th class="text-center">Formations</th><th class="text-end" style="width:120px;">Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for d in domaines %}
+            <tr>
+              <td><span class="badge badge-primary">{{ d.nom }}</span></td>
+              <td class="text-secondary small">{{ d.alias|default:"—" }}</td>
+              <td class="text-center">{{ d.nb_formations }}</td>
+              <td class="text-end">
+                <div class="d-flex justify-content-end gap-1">
+                  <a href="{% url 'training:domaine_update' d.pk %}" class="btn btn-sm btn-ghost text-warning" title="Modifier"><i data-lucide="pencil" style="width:16px;height:16px;"></i></a>
+                  {% if d.nb_formations %}
+                    <button type="button" class="btn btn-sm btn-ghost text-secondary" disabled title="Utilisé par {{ d.nb_formations }} formation(s)"><i data-lucide="lock" style="width:16px;height:16px;"></i></button>
+                  {% else %}
+                  <form method="post" action="{% url 'training:domaine_delete' d.pk %}" onsubmit="return confirm('Supprimer le domaine « {{ d.nom|escapejs }} » ?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-ghost text-danger" title="Supprimer"><i data-lucide="trash-2" style="width:16px;height:16px;"></i></button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-5 text-secondary">Aucun domaine pour le moment.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>if (window.lucide) lucide.createIcons();</script>
+{% endblock %}

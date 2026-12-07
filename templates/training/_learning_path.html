@@ -1,0 +1,32 @@
+{# Parcours linéaire : étapes racine -> formation cible. Contexte : parcours (services.learning_path) #}
+<style>
+  .lp-steps { display:flex; flex-wrap:wrap; align-items:stretch; gap:.5rem; }
+  .lp-step { flex:1 1 180px; min-width:170px; border:1px solid var(--border-color); border-radius:14px; padding:.8rem .9rem; background:var(--bg-secondary); position:relative; }
+  .lp-step.done { border-color:#10B981; background:rgba(16,185,129,.08); }
+  .lp-step.ongoing { border-color:#0ea5e9; background:rgba(14,165,233,.08); }
+  .lp-step.locked { opacity:.65; border-style:dashed; }
+  .lp-step.target { box-shadow:0 0 0 2px var(--accent-primary); }
+  .lp-arrow { align-self:center; color:var(--text-tertiary); }
+  .lp-state { font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; }
+</style>
+{% if parcours.tracked %}
+<div class="d-flex align-items-center gap-3 mb-3">
+  <div class="progress flex-grow-1" style="height:8px;border-radius:999px;background:var(--bg-secondary);">
+    <div class="progress-bar" style="width:{{ parcours.percent }}%;background:var(--gradient-primary);border-radius:999px;"></div>
+  </div>
+  <span class="small fw-bold" style="color:var(--accent-primary);">{{ parcours.done }}/{{ parcours.total }} étape{{ parcours.total|pluralize }} validée{{ parcours.done|pluralize }}</span>
+</div>
+{% endif %}
+<div class="lp-steps">
+  {% for s in parcours.steps %}
+    <a href="{% url 'training:formation_detail' s.formation.pk %}" class="lp-step {{ s.state }} {% if s.is_target %}target{% endif %}" style="text-decoration:none;color:inherit;">
+      <div class="lp-state" style="color:{% if s.state == 'done' %}#10B981{% elif s.state == 'ongoing' %}#0ea5e9{% elif s.state == 'locked' %}#9ca3af{% else %}var(--accent-primary){% endif %};">
+        Étape {{ forloop.counter }} &bull;
+        {% if s.state == 'done' %}Validée{% elif s.state == 'ongoing' %}En cours ({{ s.progression }}%){% elif s.state == 'locked' %}Verrouillée{% else %}Disponible{% endif %}
+      </div>
+      <div class="fw-bold" style="color:var(--text-primary);">{{ s.formation.titre }}</div>
+      <div class="small text-secondary">{{ s.formation.niveau }}{% if s.formation.domaine %} &bull; {{ s.formation.domaine.nom }}{% endif %}</div>
+    </a>
+    {% if not forloop.last %}<span class="lp-arrow">&rarr;</span>{% endif %}
+  {% endfor %}
+</div>

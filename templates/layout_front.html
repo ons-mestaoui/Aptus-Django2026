@@ -304,16 +304,6 @@
           <i data-lucide="book-open"></i>
           <span>Espace Formateur</span>
         </a>
-
-        <a href="{% url 'training:formation_list' %}" class="{% if 'formations' in request.path and not 'mes-formations' in request.path %}active{% endif %}">
-          <i data-lucide="graduation-cap"></i>
-          <span>Catalogue Formations</span>
-        </a>
-
-        <a href="{% url 'market:rapport_list' %}" class="{% if 'marche' in request.path %}active{% endif %}">
-          <i data-lucide="line-chart"></i>
-          <span>Veille Marché</span>
-        </a>
       {% elif is_candidat or current_role == 'Candidat' %}
         <a href="{% url 'jobs:offre_list' %}" class="{% if 'offres' in request.path and not 'candidatures' in request.path %}active{% endif %}">
           <i data-lucide="briefcase"></i>
@@ -560,10 +550,14 @@
       <div>
         <h4 class="front-footer__heading">Plateforme</h4>
         <div class="front-footer__links">
+          {% if is_tuteur or current_role == 'Tuteur' %}
+          <a href="{% url 'training:formation_my' %}">Espace Formateur</a>
+          {% else %}
           <a href="{% url 'jobs:offre_list' %}">Offres d'emploi</a>
           <a href="{% url 'training:formation_list' %}">Formations &amp; Cours</a>
           <a href="{% url 'cv_studio:template_list' %}">Générer un CV</a>
           <a href="{% url 'market:rapport_list' %}">Veille Marché IA</a>
+          {% endif %}
         </div>
       </div>
       <div>

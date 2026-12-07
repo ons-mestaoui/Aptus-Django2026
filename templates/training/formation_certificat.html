@@ -1,0 +1,48 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificat — {{ formation.titre }}</title>
+  <style>
+    :root { --brand:#4f46e5; --gold:#b8860b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: 'Georgia', 'Times New Roman', serif; background:#eef0f6; color:#1f2340; }
+    .toolbar { max-width: 1000px; margin: 1.2rem auto; display:flex; gap:.6rem; justify-content:space-between; font-family: system-ui, sans-serif; }
+    .toolbar a, .toolbar button { padding:.6rem 1.1rem; border-radius:10px; border:1px solid #cfd3ea; background:#fff; color:#1f2340; text-decoration:none; font-weight:600; cursor:pointer; font-size:.9rem; }
+    .toolbar button { background: var(--brand); color:#fff; border-color: var(--brand); }
+    .cert { position:relative; max-width:1000px; margin:0 auto 2rem; background:#fffdf7; border:14px double var(--gold); padding:3.2rem 4rem; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.15); }
+    .cert::before { content:''; position:absolute; inset:10px; border:1px solid rgba(184,134,11,.5); pointer-events:none; }
+    .brand { letter-spacing:.35em; text-transform:uppercase; color:var(--brand); font-weight:700; font-family: system-ui, sans-serif; font-size:.9rem; }
+    h1 { font-size:2.8rem; margin:.7rem 0 .2rem; color:var(--gold); letter-spacing:.08em; text-transform:uppercase; }
+    .sub { font-style:italic; color:#6b7090; margin-bottom:1.6rem; }
+    .name { font-size:2.4rem; margin:.4rem 0; border-bottom:2px solid var(--gold); display:inline-block; padding:0 2rem .2rem; }
+    .course { font-size:1.7rem; font-weight:700; color:var(--brand); margin:.6rem 0; }
+    .meta { color:#4b5073; margin:.2rem 0; }
+    .row { display:flex; justify-content:space-between; align-items:flex-end; margin-top:2.6rem; font-family: system-ui, sans-serif; font-size:.85rem; color:#4b5073; }
+    .sign { border-top:1px solid #4b5073; padding-top:.4rem; min-width:200px; }
+    .badge { display:inline-block; margin-top:1rem; padding:.45rem 1.1rem; border-radius:999px; font-family: system-ui, sans-serif; font-weight:700; font-size:.85rem; border:1px solid currentColor; }
+    @media print { body { background:#fff; } .toolbar { display:none; } .cert { box-shadow:none; margin:0; max-width:none; } @page { size: A4 landscape; margin: 10mm; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="{% url 'training:formation_my' %}">&larr; Mes formations</a>
+    <button type="button" onclick="window.print()">Imprimer / Enregistrer en PDF</button>
+  </div>
+  <div class="cert">
+    <div class="brand">Aptus Academy</div>
+    <h1>Certificat de réussite</h1>
+    <div class="sub">Décerné avec fierté à</div>
+    <div class="name">{{ apprenant.prenom }} {{ apprenant.nom }}</div>
+    <p class="meta">pour avoir validé à <strong>100&nbsp;%</strong> la formation</p>
+    <div class="course">{{ formation.titre }}</div>
+    <p class="meta">{% if formation.domaine %}Domaine : {{ formation.domaine.nom }} &bull; {% endif %}Niveau : {{ formation.niveau }}{% if formation.duree %} &bull; Durée : {{ formation.duree }}{% endif %}</p>
+    {% if badge %}<div class="badge" style="color:{{ badge.couleur }};">Badge {{ badge.nom }}</div>{% endif %}
+    <div class="row">
+      <div>Émis le {{ date_emission|date:"d/m/Y" }}<br>N° {{ numero }}</div>
+      <div class="sign">{{ formation.tuteur.prenom|default:'Aptus' }} {{ formation.tuteur.nom|default:'Academy' }}<br>Tuteur référent</div>
+    </div>
+  </div>
+</body>
+</html>

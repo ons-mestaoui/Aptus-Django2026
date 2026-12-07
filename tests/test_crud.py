@@ -3,7 +3,7 @@ from django.urls import reverse
 from accounts.models import Utilisateur, Candidat, Entreprise, Administrateur
 from jobs.models import OffreEmploi, Candidature
 from cv_studio.models import Template, CV, RapportIA
-from training.models import Formation, Inscription
+from training.models import Formation, Inscription, Domaine
 from market.models import RapportMarche, DonneeMarche
 
 class AptusCRUDTestCase(TestCase):
@@ -46,7 +46,7 @@ class AptusCRUDTestCase(TestCase):
         self.formation = Formation.objects.create(
             titre="Formation Django & Python Pro",
             description="Maîtriser le framework Django",
-            domaine="Informatique",
+            domaine=Domaine.objects.get_or_create(nom="Informatique")[0],
             niveau="Intermédiaire",
             is_online=True
         )
@@ -362,7 +362,7 @@ class AptusCRUDTestCase(TestCase):
 
         f_temp = Formation.objects.create(
             titre="Formation Temp Delete",
-            domaine="IT",
+            domaine=Domaine.objects.get_or_create(nom="IT")[0],
             description="Description",
             niveau="Débutant"
         )
