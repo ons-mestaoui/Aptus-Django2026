@@ -507,6 +507,44 @@
       </form>
     </div>
 
+    <!-- Double authentification (2FA) -->
+    <div class="settings-card" id="twofa" style="scroll-margin-top:90px;">
+      <div class="settings-card__title">
+        <i data-lucide="smartphone" style="width:20px;height:20px;color:var(--accent-primary);"></i>
+        <span>Double authentification (2FA)</span>
+        {% if user.two_factor_enabled %}<span class="badge" style="margin-left:auto;background:rgba(16,185,129,0.15);color:#10B981;font-weight:700;">Activée</span>{% endif %}
+      </div>
+      {% if user.two_factor_enabled %}
+        <div class="settings-card__desc">À chaque connexion, un code de votre application d'authentification vous est demandé. Pour désactiver la 2FA, saisissez un code actuel.</div>
+        <form method="POST" action="{% url 'account_settings' %}" class="d-flex gap-2 align-items-center flex-wrap">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="disable_2fa">
+          <input type="text" name="code" class="form-control rounded-3" style="max-width:180px;" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" required>
+          <button type="submit" class="btn btn-outline-danger" style="border-radius:12px;">Désactiver la 2FA</button>
+        </form>
+      {% else %}
+        <div class="settings-card__desc">Protégez votre compte : en plus du mot de passe, un code à 6 chiffres de Google Authenticator / Authy sera demandé à la connexion.</div>
+        <div class="d-flex gap-4 flex-wrap align-items-start">
+          <div id="twofa-qr" style="background:#fff;padding:8px;border-radius:12px;border:1px solid var(--border-color-light);"></div>
+          <div style="flex:1;min-width:240px;">
+            <p class="small mb-2" style="color:var(--text-secondary);">1. Scannez le QR code avec votre application (ou saisissez la clé&nbsp;: <code>{{ two_factor.secret }}</code>).</p>
+            <p class="small mb-3" style="color:var(--text-secondary);">2. Saisissez le code à 6 chiffres affiché pour confirmer.</p>
+            <form method="POST" action="{% url 'account_settings' %}" class="d-flex gap-2 align-items-center flex-wrap">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="enable_2fa">
+              <input type="text" name="code" class="form-control rounded-3" style="max-width:180px;" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" required>
+              <button type="submit" class="btn-save-settings">
+                <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+                <span>Activer la 2FA</span>
+              </button>
+            </form>
+          </div>
+        </div>
+        <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+        <script>new QRCode(document.getElementById('twofa-qr'), {text: "{{ two_factor.otpauth|escapejs }}", width: 160, height: 160});</script>
+      {% endif %}
+    </div>
+
     <!-- Active Sessions Info Card -->
     <div class="settings-card">
       <div class="settings-card__title">

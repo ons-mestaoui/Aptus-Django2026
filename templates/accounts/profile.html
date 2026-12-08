@@ -78,6 +78,37 @@
     <p class="text-secondary mb-0">Gérez vos informations personnelles et professionnelles</p>
   </div>
 
+  {% if show_onboarding %}
+  <div id="onboarding" style="background:var(--bg-card);border:1px solid rgba(107,52,163,.25);border-radius:16px;padding:20px 24px;margin-bottom:24px;box-shadow:0 4px 18px rgba(107,52,163,.08);">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+      <h2 class="h5 fw-bold mb-0" style="color:var(--text-primary);">Bienvenue sur Aptus — finalisez votre compte</h2>
+      <a href="?masquer_accueil=1" class="small text-secondary">Plus tard</a>
+    </div>
+    <div style="display:grid;gap:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <i data-lucide="check-circle-2" style="width:20px;height:20px;color:#10B981;"></i>
+        <span>Adresse email vérifiée</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <i data-lucide="{% if completion == 100 %}check-circle-2{% else %}circle{% endif %}" style="width:20px;height:20px;color:{% if completion == 100 %}#10B981{% else %}var(--accent-primary){% endif %};"></i>
+        <span>Profil complété à <b>{{ completion }} %</b>{% if completion < 100 %} — remplissez le formulaire ci-dessous{% endif %}</span>
+        <div style="flex:1;min-width:160px;height:8px;border-radius:8px;background:rgba(107,52,163,.12);overflow:hidden;">
+          <div style="width:{{ completion }}%;height:100%;background:var(--accent-primary,#6B34A3);"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <i data-lucide="{% if user_obj.two_factor_enabled %}check-circle-2{% else %}shield{% endif %}" style="width:20px;height:20px;color:{% if user_obj.two_factor_enabled %}#10B981{% else %}var(--accent-primary){% endif %};"></i>
+        {% if user_obj.two_factor_enabled %}
+          <span>Double authentification (2FA) activée</span>
+        {% else %}
+          <span>Sécurisez votre compte avec la double authentification (2FA)</span>
+          <a href="{% url 'account_settings' %}?tab=security#twofa" class="btn btn-primary btn-sm rounded-3" style="margin-left:auto;">Activer la 2FA</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   <form method="POST" action="{% url 'profile' %}">
     {% csrf_token %}
     <div class="profile-grid">

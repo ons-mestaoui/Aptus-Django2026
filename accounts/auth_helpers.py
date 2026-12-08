@@ -1,3 +1,4 @@
+import time
 import bcrypt
 from functools import wraps
 from django.shortcuts import redirect
@@ -15,8 +16,15 @@ def get_current_user(request):
             return None
     return None
 
-def login_user(request, user):
-    """Set standard user identity and role in the session."""
+def login_user(request, user, remember=None):
+    """Set standard user identity and role in the session.
+
+    remember=False -> session valable jusqu'à la fermeture du navigateur ; None/True -> durée par défaut.
+    """
+    request.session.cycle_key()  # nouvelle clé de session à la connexion (anti session-fixation)
+    if remember is False:
+        request.session.set_expiry(0)
+    request.session['last_activity'] = time.time()
     request.session['id_utilisateur'] = user.id_utilisateur
     request.session['user_id'] = user.id_utilisateur
     request.session['user_name'] = f"{user.prenom} {user.nom or ''}".strip()

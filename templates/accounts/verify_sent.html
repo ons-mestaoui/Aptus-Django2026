@@ -1,0 +1,19 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr" data-theme="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vérifiez votre boîte mail — Aptus</title>
+<link rel="stylesheet" href="{% static 'css/variables.css' %}"><link rel="stylesheet" href="{% static 'css/global.css' %}"><link rel="stylesheet" href="{% static 'css/auth.css' %}">
+</head><body><div class="auth-page"><div class="auth-card" style="max-width:460px;margin:60px auto;padding:36px;text-align:center;">
+<div style="width:64px;height:64px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(107,52,163,.12);">
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#6B34A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+</div>
+<h1 style="margin-bottom:8px;font-size:1.6rem;line-height:1.25;">Vérifiez votre boîte mail</h1>
+<p>Nous avons envoyé un lien de confirmation à <b>{{ email }}</b>.<br>
+Cliquez dessus pour activer votre compte : vous serez connecté directement sur votre profil pour le compléter.</p>
+<p class="text-xs text-secondary">Le lien est valable 48 heures. Pensez à vérifier vos courriers indésirables.</p>
+{% for message in messages %}<div class="alert auth-alert {% if 'error' in message.tags %}auth-alert--danger{% else %}auth-alert--info{% endif %}" style="text-align:left;">{{ message }}</div>{% endfor %}
+<form method="POST" action="{% url 'auth_resend_verification' %}" style="margin-top:16px;">{% csrf_token %}
+  <input type="hidden" name="email" value="{{ email }}">
+  <button type="submit" class="btn btn-secondary btn-lg w-full">Renvoyer le lien</button>
+</form>
+<p style="margin-top:16px;"><a href="{% url 'login' %}">Retour à la connexion</a></p>
+</div></div></body></html>

@@ -79,7 +79,18 @@ def login_view(request):
         password = (request.POST.get('password') or '').strip()
         user = authenticate_user(email, password)
         if user:
-            login_user(request, user)
+            from accounts.auth_views import login_code_error
+            from accounts.auth_advanced import link_pending_social
+            error = login_code_error(user, (request.POST.get('code') or '').strip())
+            if error:  # 2FA activée : code absent, faux ou trop d'essais -> pas de session
+                messages.error(request, error)
+                return render(request, 'login.html', {'need_2fa': True})
+            link_pending_social(request, user)  # Google/GitHub en attente de liaison (popup « compte existant »)
+        if user and not user.est_verifie and user.role != 'Admin':
+            messages.warning(request, "Votre compte n'est pas encore activé : cliquez sur le lien reçu par email.")
+            return render(request, 'login.html', {'unverified_email': user.email})
+        if user:
+            login_user(request, user, remember=bool(request.POST.get('remember')))
             messages.success(request, f"Connexion réussie ! Bienvenue, {user.prenom}.")
             
             # Redirection stricte selon les droits d'accès et rôle
@@ -93,7 +104,8 @@ def login_view(request):
                 return redirect('jobs:offre_list')
         else:
             messages.error(request, "Adresse email ou mot de passe incorrect.")
-    return render(request, 'login.html')
+    from accounts.auth_advanced import pop_email_exists
+    return render(request, 'login.html', {'email_exists': pop_email_exists(request)})
 
 def logout_view(request):
     logout_user(request)

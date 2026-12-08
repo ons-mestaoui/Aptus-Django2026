@@ -1,3 +1,5 @@
+import time
+
 from django.test import TestCase, Client
 from django.urls import reverse
 from accounts.models import Utilisateur, Candidat, Entreprise, Profil
@@ -7,6 +9,12 @@ from accounts.auth_helpers import check_user_password
 class SignupUITestCase(TestCase):
     def setUp(self):
         self.client = Client()
+
+    def verify_email(self, email):
+        """L'email est d'abord validé par le code à 6 chiffres (testé dans accounts/tests.py)."""
+        s = self.client.session
+        s['signup_verified'] = {'email': email, 'ts': time.time()}
+        s.save()
 
     def test_get_signup_candidat_standalone_no_front_navbar(self):
         """GET /inscription/ returns HTTP 200 directly for Candidat without frontoffice navbar."""
@@ -32,6 +40,7 @@ class SignupUITestCase(TestCase):
 
     def test_post_signup_candidat_creates_user_candidat_profil_and_logs_in(self):
         """POST /inscription/ creates Utilisateur + Candidat + Profil and logs user into session."""
+        self.verify_email('yasmine.trabelsi@aptus.tn')
         res = self.client.post(reverse('signup_candidat'), {
             'nom': 'Trabelsi',
             'prenom': 'Yasmine',
@@ -49,7 +58,7 @@ class SignupUITestCase(TestCase):
             'competences': 'Python, Django, React',
         })
         self.assertEqual(res.status_code, 302)
-        self.assertEqual(res.url, reverse('jobs:offre_list'))
+        self.assertEqual(res.url, reverse('profile'))
 
         user = Utilisateur.objects.get(email='yasmine.trabelsi@aptus.tn')
         self.assertEqual(user.role, 'Candidat')
@@ -74,6 +83,7 @@ class SignupUITestCase(TestCase):
 
     def test_post_signup_candidat_validation_errors_preserve_form_data(self):
         """Mismatched passwords or duplicate email re-renders form with error and preserves inputs."""
+        self.verify_email('karim@aptus.tn')
         res = self.client.post(reverse('signup_candidat'), {
             'nom': 'Ben Ali',
             'prenom': 'Karim',
@@ -85,11 +95,12 @@ class SignupUITestCase(TestCase):
         self.assertEqual(res.status_code, 200)
         html = res.content.decode('utf-8')
         self.assertIn('Les mots de passe ne correspondent pas.', html)
-        self.assertIn('Sfax', html)
+        self.assertIn('Ben Ali', html)
         self.assertFalse(Utilisateur.objects.filter(email='karim@aptus.tn').exists())
 
     def test_post_signup_entreprise_creates_records_and_logs_in(self):
         """POST /inscription/entreprise/ creates Utilisateur + Entreprise + Profil and logs in."""
+        self.verify_email('rh@carthagetech.tn')
         res = self.client.post(reverse('signup_entreprise'), {
             'raison_sociale': 'Carthage Tech',
             'siret': '12345678901234',
@@ -105,7 +116,7 @@ class SignupUITestCase(TestCase):
             'description': 'Startup IA tunisienne.',
         })
         self.assertEqual(res.status_code, 302)
-        self.assertEqual(res.url, reverse('entreprise_posts'))
+        self.assertEqual(res.url, reverse('profile'))
 
         user = Utilisateur.objects.get(email='rh@carthagetech.tn')
         self.assertEqual(user.role, 'Entreprise')
@@ -118,6 +129,7 @@ class SignupUITestCase(TestCase):
 
     def test_post_signup_tuteur_creates_records_and_logs_in(self):
         """POST /inscription/tuteur/ creates Utilisateur(Tuteur) + Profil and logs in."""
+        self.verify_email('amira.tuteur@aptus.tn')
         res = self.client.post(reverse('signup_tuteur'), {
             'nom': 'Mansouri',
             'prenom': 'Amira',
@@ -131,7 +143,7 @@ class SignupUITestCase(TestCase):
             'ville': 'Sousse',
         })
         self.assertEqual(res.status_code, 302)
-        self.assertEqual(res.url, reverse('training:formation_my'))
+        self.assertEqual(res.url, reverse('profile'))
 
         user = Utilisateur.objects.get(email='amira.tuteur@aptus.tn')
         self.assertEqual(user.role, 'Tuteur')

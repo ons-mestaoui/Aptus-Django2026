@@ -103,6 +103,7 @@
         <p>Sélectionnez votre profil pour commencer l'aventure</p>
       </div>
 
+      {% if social %}{% include 'accounts/_social_auth.html' %}{% endif %}
       <!-- Roles Selection -->
       <div class="role-grid">
         <a href="{% url 'signup_candidat' %}" class="role-card">

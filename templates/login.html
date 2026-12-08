@@ -20,6 +20,7 @@
   <script src="{% static 'js/theme-toggle.js' %}"></script>
 </head>
 <body>
+  {% include 'accounts/_email_exists_modal.html' with on_login=True %}
 
   <div class="auth-page auth-page--split">
     <div class="auth-container" id="auth-container">
@@ -101,14 +102,16 @@
             </div>
           {% endif %}
 
-          <div id="forgot-password-notice" class="auth-alert auth-alert--info w-full hidden" role="status">
-            Le service de réinitialisation par email sera disponible prochainement.
-          </div>
+          {% if unverified_email %}
+            <div class="auth-alert auth-alert--warning w-full" role="status">
+              <button type="submit" formaction="{% url 'auth_resend_verification' %}" name="email" value="{{ unverified_email }}" class="btn btn-secondary btn-sm" formnovalidate>Renvoyer l'email de confirmation</button>
+            </div>
+          {% endif %}
 
           <div class="form-group w-full">
             <div class="input-icon-wrapper">
               <i data-lucide="mail" style="width:18px;height:18px;"></i>
-              <input type="email" class="input" id="login-email" name="email" placeholder="Email" required autocomplete="email">
+              <input type="email" class="input" id="login-email" name="email" value="{% firstof request.POST.email request.GET.email email_exists.email %}" placeholder="Email" required autocomplete="email">
             </div>
             <div class="form-error"></div>
           </div>
@@ -121,9 +124,24 @@
             <div class="form-error"></div>
           </div>
 
-          <a href="#forgot-password" id="forgot-password-link" class="text-xs text-secondary" style="margin: 2px 0;">Mot de passe oublié ?</a>
+          <div class="form-group w-full">
+            <div class="input-icon-wrapper">
+              <i data-lucide="shield-check" style="width:18px;height:18px;"></i>
+              {# facultatif : demandé seulement si la 2FA est activée sur le compte #}
+              <input type="text" class="input" id="login-code" name="code" placeholder="Code 2FA (si activée)" inputmode="numeric" maxlength="6" autocomplete="one-time-code" {% if need_2fa %}autofocus{% endif %}>
+            </div>
+            <div class="form-error"></div>
+          </div>
+
+          <label class="text-xs text-secondary" style="display:flex;gap:6px;align-items:center;align-self:flex-start;">
+            <input type="checkbox" name="remember" value="1"> Se souvenir de moi
+          </label>
+          <a href="{% url 'auth_forgot_password' %}" class="text-xs text-secondary" style="margin: 2px 0;">Mot de passe oublié ?</a>
 
           <button type="submit" class="btn btn-primary btn-lg w-full">Se connecter</button>
+
+          <div class="demo-divider"><span>ou</span></div>
+          {% include 'accounts/_social_auth.html' %}
 
           <!-- Clean Quick Demo Shortcuts -->
           <div class="demo-divider"><span>Accès démo rapide</span></div>
