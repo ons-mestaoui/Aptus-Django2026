@@ -58,7 +58,7 @@
       <ul class="mb-0 mt-1 small">
         {% for field, errors in form.errors.items %}
           {% for error in errors %}
-            <li><strong>{{ field }}</strong>: {{ error }}</li>
+            <li>{% if field == '__all__' %}{{ error }}{% else %}<strong>{{ field|capfirst }}</strong> : {{ error }}{% endif %}</li>
           {% endfor %}
         {% endfor %}
       </ul>
@@ -88,9 +88,10 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
               <div class="form-group">
                 <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.domaine.id_for_label }}">
-                  Domaine Technique <span style="color: var(--accent-tertiary);">*</span>
+                  Domaine <span style="color: var(--accent-tertiary);">*</span>
                 </label>
                 {{ form.domaine }}
+                <small class="text-secondary small mt-1 d-block">Liste unique gérée par l'admin. <a href="{% url 'training:domaine_list' %}" target="_blank" style="color: var(--accent-primary);">Gérer les domaines</a></small>
                 {% if form.domaine.errors %}<div class="text-danger small mt-1">{{ form.domaine.errors }}</div>{% endif %}
               </div>
               <div class="form-group">
@@ -107,8 +108,17 @@
                 <label class="form-label" style="font-weight: 600; margin-bottom: 0.4rem;" for="{{ form.duree.id_for_label }}">
                   Durée estimée <span style="color: var(--accent-tertiary);">*</span>
                 </label>
-                {{ form.duree }}
-                <small class="text-secondary small mt-1 d-block">Exemple: "10h", "3 jours", "25h"</small>
+                <div class="d-flex gap-2">
+                  <input type="number" min="1" max="9999" id="duree-valeur" class="form-control" style="max-width:110px;" placeholder="10" aria-label="Valeur de la durée">
+                  <select id="duree-unite" class="form-select" aria-label="Unité de la durée">
+                    <option value="h">heures</option>
+                    <option value="jour">jours</option>
+                    <option value="semaine">semaines</option>
+                    <option value="mois">mois</option>
+                  </select>
+                </div>
+                <div style="display:none;">{{ form.duree }}</div>
+                <small class="text-secondary small mt-1 d-block">Format normalisé : « 10h », « 3 jours », « 2 semaines ».</small>
                 {% if form.duree.errors %}<div class="text-danger small mt-1">{{ form.duree.errors }}</div>{% endif %}
               </div>
               <div class="form-group">
@@ -116,6 +126,7 @@
                   Prérequis (Optionnel)
                 </label>
                 {{ form.prerequis }}
+                <small class="text-secondary small mt-1 d-block">Le candidat devra valider ce cours à 100 % avant de s'inscrire. Il alimente le <strong>Skill Tree</strong> et le parcours d'apprentissage.</small>
                 {% if form.prerequis.errors %}<div class="text-danger small mt-1">{{ form.prerequis.errors }}</div>{% endif %}
               </div>
             </div>
@@ -205,7 +216,7 @@
                 Lien de la Visioconférence (API Room / Live)
               </label>
               {{ form.lien_api_room }}
-              <small class="text-secondary small mt-1 d-block">Exemple: Google Meet, Zoom, Jitsi Meet ou Aptus Live Room.</small>
+              <small class="text-secondary small mt-1 d-block">Laissez vide pour une formation en ligne : un lien Jitsi Meet unique est généré automatiquement à l'enregistrement.</small>
               {% if form.lien_api_room.errors %}<div class="text-danger small mt-1">{{ form.lien_api_room.errors }}</div>{% endif %}
             </div>
           </div>
@@ -271,6 +282,29 @@
           hiddenDesc.value = html;
         }
       });
+    }
+
+    // Durée : nombre + unité -> champ `duree` normalisé (ex: 10h, 3 jours)
+    const dureeHidden = document.getElementById('id_duree');
+    const dureeValeur = document.getElementById('duree-valeur');
+    const dureeUnite = document.getElementById('duree-unite');
+    function composeDuree() {
+      if (!dureeHidden || !dureeValeur || !dureeUnite) return;
+      const n = parseInt(dureeValeur.value, 10);
+      if (!n || n < 1) { dureeHidden.value = ''; return; }
+      const u = dureeUnite.value;
+      dureeHidden.value = u === 'h' ? n + 'h' : (u === 'mois' ? n + ' mois' : n + ' ' + u + (n > 1 ? 's' : ''));
+    }
+    if (dureeHidden && dureeValeur && dureeUnite) {
+      const m = (dureeHidden.value || '').match(/^\s*(\d+)\s*(h|heures?|j|jours?|semaines?|mois)\s*$/i);
+      if (m) {
+        dureeValeur.value = m[1];
+        const unit = m[2].toLowerCase();
+        dureeUnite.value = unit.startsWith('h') ? 'h' : unit.startsWith('j') ? 'jour' : unit.startsWith('s') ? 'semaine' : 'mois';
+      }
+      dureeValeur.addEventListener('input', composeDuree);
+      dureeUnite.addEventListener('change', composeDuree);
+      if (mainForm) mainForm.addEventListener('submit', composeDuree);
     }
 
     // 2. Gestion de l'affichage conditionnel de l'URL Visioconférence

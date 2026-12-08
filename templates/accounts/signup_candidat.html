@@ -127,6 +127,7 @@
   </style>
 </head>
 <body>
+  {% include 'accounts/_email_exists_modal.html' %}
   <div class="auth-page">
     <div class="auth-card auth-card--wide">
       <!-- Theme toggle -->
@@ -157,14 +158,14 @@
 
       <!-- Progress Steps -->
       <div class="steps" id="signup-steps" aria-label="Progression de l'inscription">
-        <span class="step-dot active" data-step="1"></span>
-        <span class="step-dot" data-step="2"></span>
-        <span class="step-dot" data-step="3"></span>
+        <span class="step-dot {% if signup_step == 'email' %}active{% else %}completed{% endif %}" data-step="1"></span>
+        <span class="step-dot {% if signup_step == 'code' %}active{% elif signup_step == 'details' %}completed{% endif %}" data-step="2"></span>
+        <span class="step-dot {% if signup_step == 'details' %}active{% endif %}" data-step="3"></span>
       </div>
       <div class="auth-step-hint" id="signup-step-labels">
-        <span class="active" data-step="1">1. Identité &amp; Accès</span>
-        <span data-step="2">2. Coordonnées</span>
-        <span data-step="3">3. Profil &amp; Compétences</span>
+        <span class="{% if signup_step == 'email' %}active{% else %}completed{% endif %}" data-step="1">1. Email</span>
+        <span class="{% if signup_step == 'code' %}active{% elif signup_step == 'details' %}completed{% endif %}" data-step="2">2. Code reçu</span>
+        <span class="{% if signup_step == 'details' %}active{% endif %}" data-step="3">3. Compte</span>
       </div>
 
       <!-- Inline Server Messages -->
@@ -179,6 +180,9 @@
       <!-- Signup Form -->
       <form class="auth-form" id="signup-candidat-form" method="POST" action="{% url 'signup_candidat' %}" data-validate>
         {% csrf_token %}
+        {% include 'accounts/_email_code_step.html' with role='Candidat' %}
+
+        {% if signup_step == 'details' %}
 
         <!-- Step 1: Identité & Accès -->
         <div class="auth-form__row" data-step-section="1">
@@ -194,15 +198,7 @@
           </div>
         </div>
 
-        <div class="form-group" data-step-section="1">
-          <label class="form-label" for="candidat-email">Adresse Email <span class="required-star">*</span></label>
-          <div class="input-icon-wrapper">
-            <i data-lucide="mail" style="width:18px;height:18px;"></i>
-            <input type="email" class="input" id="candidat-email" name="email" value="{{ form_data.email|default:'' }}" placeholder="votre@email.com" required>
-          </div>
-          <span class="form-error"></span>
-        </div>
-
+        {% if not social %}
         <div class="auth-form__row" data-step-section="1">
           <div class="form-group">
             <label class="form-label" for="candidat-password">Mot de passe <span class="required-star">*</span></label>
@@ -221,135 +217,15 @@
             <span class="form-error"></span>
           </div>
         </div>
+        {% endif %}
 
-        <!-- Step 2: Coordonnées -->
-        <div class="auth-section-divider">Coordonnées</div>
-
-        <div class="auth-form__row" data-step-section="2">
-          <div class="form-group">
-            <label class="form-label" for="candidat-tel">Téléphone</label>
-            <div class="input-icon-wrapper">
-              <i data-lucide="phone" style="width:18px;height:18px;"></i>
-              <input type="text" class="input" id="candidat-tel" name="telephone" value="{{ form_data.telephone|default:'' }}" placeholder="+216 XX XXX XXX">
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="candidat-linkedin">LinkedIn</label>
-            <div class="input-icon-wrapper">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
-              <input type="url" class="input" id="candidat-linkedin" name="linkedin" value="{{ form_data.linkedin|default:'' }}" placeholder="https://linkedin.com/in/...">
-            </div>
-          </div>
-        </div>
-
-        <div class="auth-form__row" data-step-section="2">
-          <div class="form-group">
-            <label class="form-label" for="candidat-date">Date de naissance</label>
-            <div class="input-icon-wrapper">
-              <i data-lucide="calendar" style="width:18px;height:18px;"></i>
-              <input type="date" class="input" id="candidat-date" name="date_naissance" value="{{ form_data.date_naissance|default:'' }}">
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="candidat-pays">Pays</label>
-            <div class="input-icon-wrapper">
-              <i data-lucide="globe" style="width:18px;height:18px;"></i>
-              <input type="text" class="input" id="candidat-pays" name="pays" value="{{ form_data.pays|default:'' }}" placeholder="Ex: Tunisie">
-            </div>
-          </div>
-        </div>
-
-        <div class="auth-form__row" data-step-section="2">
-          <div class="form-group">
-            <label class="form-label" for="candidat-ville">Ville</label>
-            <div class="input-icon-wrapper">
-              <i data-lucide="map-pin" style="width:18px;height:18px;"></i>
-              <input type="text" class="input" id="candidat-ville" name="ville" value="{{ form_data.ville|default:'' }}" placeholder="Ex: Tunis">
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="candidat-adresse">Adresse Complète</label>
-            <input type="text" class="input" id="candidat-adresse" name="adresse" value="{{ form_data.adresse|default:'' }}" placeholder="Ex: 12 Rue des Oliviers">
-          </div>
-        </div>
-
-        <!-- Step 3: Profil & Compétences -->
-        <div class="auth-section-divider">Profil &amp; Compétences</div>
-
-        <div class="auth-form__row" data-step-section="3">
-          <div class="form-group">
-            <label class="form-label" for="candidat-etudes">Niveau d'études</label>
-            <select id="candidat-etudes" name="niveauEtudes" class="select">
-              <option value="" {% if not form_data.niveauEtudes %}selected{% endif %}>Non spécifié</option>
-              <option value="Bac" {% if form_data.niveauEtudes == 'Bac' %}selected{% endif %}>Bac</option>
-              <option value="Bac+2" {% if form_data.niveauEtudes == 'Bac+2' %}selected{% endif %}>Bac+2 (BTS, DUT)</option>
-              <option value="Bac+3" {% if form_data.niveauEtudes == 'Bac+3' %}selected{% endif %}>Bac+3 (Licence)</option>
-              <option value="Bac+5" {% if form_data.niveauEtudes == 'Bac+5' %}selected{% endif %}>Bac+5 (Master, Ingénieur)</option>
-              <option value="Doctorat" {% if form_data.niveauEtudes == 'Doctorat' %}selected{% endif %}>Doctorat / PhD</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="candidat-niveau">Années d'expérience</label>
-            <select id="candidat-niveau" name="niveau" class="select">
-              <option value="" {% if not form_data.niveau %}selected{% endif %}>Non spécifié</option>
-              <option value="Junior" {% if form_data.niveau == 'Junior' %}selected{% endif %}>Junior (0-2 ans)</option>
-              <option value="Confirmé" {% if form_data.niveau == 'Confirmé' %}selected{% endif %}>Confirmé (3-5 ans)</option>
-              <option value="Senior" {% if form_data.niveau == 'Senior' %}selected{% endif %}>Senior (5+ ans)</option>
-              <option value="Expert" {% if form_data.niveau == 'Expert' %}selected{% endif %}>Expert (10+ ans)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group" data-step-section="3">
-          <label class="form-label" for="skills-field">Compétences</label>
-          <div class="tag-input-box" id="skills-tag-input">
-            <div class="tag-input__tags" id="skills-tags"></div>
-            <input type="text" id="skills-field" class="tag-input__field" list="skills-list" placeholder="Ajoutez vos compétences...">
-            <input type="hidden" id="skills-hidden" name="competences" value="{{ form_data.competences|default:'' }}">
-          </div>
-          <datalist id="skills-list">
-            <option value="React">
-            <option value="Node.js">
-            <option value="PHP">
-            <option value="MySQL">
-            <option value="Python">
-            <option value="Django">
-            <option value="Java">
-            <option value="Design UX/UI">
-            <option value="Marketing SEO">
-            <option value="Gestion de Projet">
-          </datalist>
-          <span class="form-hint" style="display:block;margin-bottom:var(--space-2);">Appuyez sur Entrée ou virgule pour ajouter</span>
-
-          <div class="suggested-skills">
-            <div style="font-size:var(--fs-sm);font-weight:var(--fw-medium);margin-bottom:var(--space-2);color:var(--text-secondary);">Compétences suggérées</div>
-            <div class="suggested-skills-row">
-              <button type="button" class="btn btn-ghost btn-sm suggested-skill-btn" data-skill="React">
-                <i data-lucide="plus" style="width:14px;height:14px;"></i> React
-              </button>
-              <button type="button" class="btn btn-ghost btn-sm suggested-skill-btn" data-skill="Node.js">
-                <i data-lucide="plus" style="width:14px;height:14px;"></i> Node.js
-              </button>
-              <button type="button" class="btn btn-ghost btn-sm suggested-skill-btn" data-skill="MySQL">
-                <i data-lucide="plus" style="width:14px;height:14px;"></i> MySQL
-              </button>
-              <button type="button" class="btn btn-ghost btn-sm suggested-skill-btn" data-skill="PHP">
-                <i data-lucide="plus" style="width:14px;height:14px;"></i> PHP
-              </button>
-              <button type="button" class="btn btn-ghost btn-sm suggested-skill-btn" data-skill="Python">
-                <i data-lucide="plus" style="width:14px;height:14px;"></i> Python
-              </button>
-              <button type="button" class="btn btn-ghost btn-sm suggested-skill-btn" data-skill="Java">
-                <i data-lucide="plus" style="width:14px;height:14px;"></i> Java
-              </button>
-            </div>
-          </div>
-        </div>
+        <p class="form-hint" style="margin:0 0 var(--space-3);">Vous complèterez vos coordonnées et compétences sur votre profil.</p>
 
         <button type="submit" class="btn btn-primary btn-lg w-full" id="signup-candidat-submit">
           <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
           Créer mon compte
         </button>
+        {% endif %}
       </form>
 
       <div class="auth-footer">
@@ -374,148 +250,6 @@
     if (window.lucide) {
       lucide.createIcons();
     }
-
-    (function () {
-      // Tag input & suggested skill pills controller
-      var box = document.getElementById('skills-tag-input');
-      var field = document.getElementById('skills-field');
-      var tagsWrap = document.getElementById('skills-tags');
-      var hidden = document.getElementById('skills-hidden');
-      var form = document.getElementById('signup-candidat-form');
-      var suggestedBtns = document.querySelectorAll('.suggested-skill-btn');
-
-      var tags = [];
-      if (hidden && hidden.value.trim()) {
-        hidden.value.split(',').forEach(function (item) {
-          var clean = item.trim();
-          if (clean && tags.indexOf(clean) === -1) {
-            tags.push(clean);
-          }
-        });
-      }
-
-      function syncSuggestedButtons() {
-        suggestedBtns.forEach(function (btn) {
-          var skill = btn.getAttribute('data-skill');
-          var exists = tags.some(function (t) { return t.toLowerCase() === skill.toLowerCase(); });
-          btn.classList.toggle('active', exists);
-        });
-      }
-
-      function renderTags() {
-        if (!tagsWrap) return;
-        tagsWrap.innerHTML = '';
-        tags.forEach(function (tag, idx) {
-          var chip = document.createElement('span');
-          chip.className = 'tag-input__tag';
-          chip.appendChild(document.createTextNode(tag + ' '));
-
-          var removeBtn = document.createElement('button');
-          removeBtn.type = 'button';
-          removeBtn.className = 'tag-input__remove';
-          removeBtn.setAttribute('aria-label', 'Retirer ' + tag);
-          removeBtn.textContent = '×';
-          removeBtn.addEventListener('click', function () {
-            tags.splice(idx, 1);
-            renderTags();
-          });
-          chip.appendChild(removeBtn);
-          tagsWrap.appendChild(chip);
-        });
-        if (hidden) {
-          hidden.value = tags.join(', ');
-        }
-        syncSuggestedButtons();
-      }
-
-      function addSkillValue(raw) {
-        if (!raw) return;
-        raw.split(',').forEach(function (part) {
-          var val = part.trim();
-          if (val && !tags.some(function (t) { return t.toLowerCase() === val.toLowerCase(); })) {
-            tags.push(val);
-          }
-        });
-        renderTags();
-      }
-
-      if (box && field) {
-        box.addEventListener('click', function (e) {
-          if (e.target === box || e.target === tagsWrap) {
-            field.focus();
-          }
-        });
-
-        field.addEventListener('keydown', function (e) {
-          if ((e.key === 'Enter' || e.key === ',') && this.value.trim()) {
-            e.preventDefault();
-            addSkillValue(this.value);
-            this.value = '';
-          } else if (e.key === 'Backspace' && !this.value && tags.length) {
-            tags.pop();
-            renderTags();
-          }
-        });
-
-        field.addEventListener('change', function () {
-          if (this.value.trim()) {
-            addSkillValue(this.value);
-            this.value = '';
-          }
-        });
-      }
-
-      suggestedBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var skill = this.getAttribute('data-skill');
-          var idx = -1;
-          tags.forEach(function (t, i) {
-            if (t.toLowerCase() === skill.toLowerCase()) idx = i;
-          });
-          if (idx === -1) {
-            tags.push(skill);
-          } else {
-            tags.splice(idx, 1);
-          }
-          renderTags();
-        });
-      });
-
-      if (form) {
-        form.addEventListener('submit', function () {
-          if (field && field.value.trim()) {
-            addSkillValue(field.value);
-            field.value = '';
-          }
-        });
-      }
-
-      renderTags();
-
-      // Dynamic 3-step indicator progress based on focused/filled section
-      var dots = document.querySelectorAll('#signup-steps .step-dot');
-      var labels = document.querySelectorAll('#signup-step-labels span');
-
-      function setActiveStep(stepNum) {
-        dots.forEach(function (dot) {
-          var s = parseInt(dot.getAttribute('data-step'), 10);
-          dot.classList.toggle('active', s === stepNum);
-          dot.classList.toggle('completed', s < stepNum);
-        });
-        labels.forEach(function (lbl) {
-          var s = parseInt(lbl.getAttribute('data-step'), 10);
-          lbl.classList.toggle('active', s === stepNum);
-          lbl.classList.toggle('completed', s < stepNum);
-        });
-      }
-
-      document.querySelectorAll('[data-step-section]').forEach(function (section) {
-        var stepNum = parseInt(section.getAttribute('data-step-section'), 10);
-        section.addEventListener('focusin', function () {
-          setActiveStep(stepNum);
-        });
-      });
-    })();
 
     window.Toast = Swal.mixin({
       toast: true,

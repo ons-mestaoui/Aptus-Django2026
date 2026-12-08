@@ -1,5 +1,5 @@
 {% extends 'layout_front.html' %}
-{% load static %}
+{% load static training_extras %}
 
 {% block title %}{% if is_tuteur_view %}Espace Formateur — Aptus{% else %}Mon Parcours d'Apprentissage — Aptus{% endif %}{% endblock %}
 
@@ -241,7 +241,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 1200px;">
+<div class="container py-4">
   {% if is_tuteur_view %}
     <!-- ═══════════════════════════════════════════════════════
          VUE FORMATEUR / TUTEUR (Enseignement & Mentorat)
@@ -261,8 +261,14 @@
           <div class="mini-stat-card__value green">{{ total_students }}</div>
           <div class="mini-stat-card__label">Apprenants</div>
         </div>
+        <div class="mini-stat-card">
+          <div class="mini-stat-card__value cyan">{{ taux_completion }}%</div>
+          <div class="mini-stat-card__label">Réussite</div>
+        </div>
       </div>
     </div>
+
+    {% include 'training/_notifications_panel.html' %}
 
     <!-- Tuteur Formations List -->
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -286,9 +292,12 @@
               <div class="text-secondary small d-flex align-items-center gap-2 flex-wrap">
                 <span class="badge" style="background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-color-light);">{{ f.niveau }}</span>
                 <span>&bull;</span>
-                <span>{{ f.domaine|default:'Général' }}</span>
+                <span>{{ f.domaine.nom|default:'Général' }}</span>
                 <span>&bull;</span>
-                <span class="text-primary fw-semibold">{{ f.inscriptions.count }} apprenant(s) inscrit(s)</span>
+                <span class="text-primary fw-semibold">{{ f.nb_inscrits }} apprenant(s) inscrit(s)</span>
+                <span>&bull;</span>
+                <span>{{ f.nb_chapitres }} chapitre(s)</span>
+                {% if f.is_cancelled %}<span class="badge bg-danger">Annulée</span>{% endif %}
               </div>
             </div>
           </div>
@@ -299,6 +308,10 @@
                 <span>Rejoindre la Visio</span>
               </a>
             {% endif %}
+            <a href="{% url 'training:formation_gerer' f.pk %}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2" style="border-radius: 10px; font-weight:600;">
+              <i data-lucide="settings-2" style="width: 15px; height: 15px;"></i>
+              <span>Gérer le contenu</span>
+            </a>
             <a href="{% url 'training:formation_detail' f.pk %}" class="btn btn-sm btn-secondary" style="border-radius: 10px;">
               <span>Détails du module</span>
             </a>
@@ -388,8 +401,21 @@
       {% endif %}
     </div>
 
+    {% include 'training/_notifications_panel.html' %}
+
+    {% if badges %}
+    <div class="card-flat p-3 mb-4 d-flex align-items-center gap-3 flex-wrap" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px;">
+      <span class="small fw-bold text-secondary text-uppercase" style="letter-spacing:.5px;">Mes badges</span>
+      {% for b in badges %}
+        <a href="{% url 'training:formation_certificat' b.formation_id %}" class="badge d-inline-flex align-items-center gap-1" style="background:{{ b.couleur }}1f;color:{{ b.couleur }};border:1px solid {{ b.couleur }}55;padding:.45rem .8rem;border-radius:999px;font-size:.78rem;text-decoration:none;" title="{{ b.formation.titre }}">
+          <i data-lucide="award" style="width:14px;height:14px;"></i> {{ b.nom }} · {{ b.formation.titre|truncatechars:28 }}
+        </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <!-- Category Tabs -->
-    {% if total_cours > 0 %}
+    {% if inscriptions %}
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
         <div class="formations-tabs" id="formationsTabs">
           <button class="formations-tab active" data-filter="all">
@@ -401,19 +427,30 @@
           <button class="formations-tab" data-filter="terminee">
             <span>Terminées</span> <span class="formations-tab__count">{{ completed_cours }}</span>
           </button>
+          {% if annulees_cours %}
+          <button class="formations-tab" data-filter="annulee">
+            <span>Annulées</span> <span class="formations-tab__count">{{ annulees_cours }}</span>
+          </button>
+          {% endif %}
         </div>
 
-        <a href="{% url 'training:formation_list' %}" class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-2" style="border-radius: 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Explorer d'autres cours</span>
-        </a>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{% url 'training:skill_tree' %}" class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-2" style="border-radius: 10px;">
+            <i data-lucide="git-branch" style="width: 14px; height: 14px;"></i>
+            <span>Mon parcours (Skill Tree)</span>
+          </a>
+          <a href="{% url 'training:formation_list' %}" class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-2" style="border-radius: 10px;">
+            <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+            <span>Explorer d'autres cours</span>
+          </a>
+        </div>
       </div>
     {% endif %}
 
     <!-- Formations Card Grid -->
     <div id="formationsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">
       {% for i in inscriptions %}
-      <div class="formation-card" data-category="{% if i.progression == 100 or i.statut == 'Terminée' %}terminee{% elif i.progression > 0 %}en-cours{% else %}all{% endif %}">
+      <div class="formation-card" data-category="{% if i.statut == 'Annulée' %}annulee{% elif i.progression == 100 or i.statut == 'Terminée' %}terminee{% elif i.progression > 0 %}en-cours{% else %}all{% endif %}">
         <!-- Thumbnail -->
         <div class="formation-card__image">
           {% if i.formation.image_base64 %}
@@ -434,13 +471,13 @@
               <i data-lucide="map-pin" style="width:12px;height:12px;margin-right:3px;"></i> Présentiel
             {% endif %}
           </span>
-          <span class="badge" style="font-size:0.72rem; {% if i.progression == 100 or i.statut == 'Terminée' %}background:rgba(16,185,129,0.12);color:#10B981;border:1px solid rgba(16,185,129,0.25);{% elif i.progression > 0 %}background:rgba(14,165,233,0.12);color:#0EA5E9;border:1px solid rgba(14,165,233,0.25);{% else %}background:rgba(245,158,11,0.12);color:#F59E0B;border:1px solid rgba(245,158,11,0.25);{% endif %}">
-            {% if i.progression == 100 or i.statut == 'Terminée' %}Terminée{% elif i.progression > 0 %}En cours{% else %}En attente{% endif %}
+          <span class="badge" style="font-size:0.72rem; {% if i.statut == 'Annulée' %}background:rgba(239,68,68,0.12);color:#ef4444;border:1px solid rgba(239,68,68,0.25);{% elif i.progression == 100 or i.statut == 'Terminée' %}background:rgba(16,185,129,0.12);color:#10B981;border:1px solid rgba(16,185,129,0.25);{% elif i.progression > 0 %}background:rgba(14,165,233,0.12);color:#0EA5E9;border:1px solid rgba(14,165,233,0.25);{% else %}background:rgba(245,158,11,0.12);color:#F59E0B;border:1px solid rgba(245,158,11,0.25);{% endif %}">
+            {% if i.statut == 'Annulée' %}Annulée{% elif i.progression == 100 or i.statut == 'Terminée' %}Terminée{% elif i.progression > 0 %}En cours{% else %}En attente{% endif %}
           </span>
         </div>
 
         <!-- Title & Tutor -->
-        <h3 class="h5 fw-bold mb-1" style="color: var(--text-primary); min-height: 2.6rem;">{{ i.formation.titre }}</h3>
+        <h3 class="h5 fw-bold mb-1" style="color: var(--text-primary); min-height: 2.6rem;"><a href="{% url 'training:formation_detail' i.formation.pk %}" style="color:inherit;text-decoration:none;">{{ i.formation.titre }}</a></h3>
         <div class="text-secondary small mb-3">
           Tuteur : <strong class="text-primary">{{ i.formation.tuteur.prenom|default:'Formateur Référent' }} {{ i.formation.tuteur.nom|default:'' }}</strong>
         </div>
@@ -458,18 +495,25 @@
 
         <!-- Actions -->
         <div class="mt-auto d-flex flex-column gap-2">
-          {% if i.progression == 100 or i.statut == 'Terminée' %}
+          {% if i.statut == 'Annulée' %}
+            <div class="p-2 rounded-3 text-center small fw-semibold" style="background:rgba(239,68,68,0.08); color:#ef4444;">
+              Cette formation a été annulée par l'administration.
+            </div>
+          {% elif i.progression == 100 or i.statut == 'Terminée' %}
             <div class="p-2 rounded-3 text-center small fw-semibold" style="background:var(--accent-primary-light); color:var(--accent-primary);">
               🎓 Badge "{{ i.formation.niveau }}" validé
             </div>
-            <a href="{% url 'training:formation_viewer' i.formation.pk %}" class="btn btn-sm btn-primary w-100 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2" style="border-radius:10px;">
-              <i data-lucide="award" style="width: 15px; height: 15px;"></i>
-              <span>Revoir le Cours & Certificat</span>
-            </a>
+            <div class="d-flex gap-2">
+              <a href="{% url 'training:formation_certificat' i.formation.pk %}" class="btn btn-sm btn-primary flex-grow-1 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2" style="border-radius:10px;">
+                <i data-lucide="award" style="width: 15px; height: 15px;"></i>
+                <span>Certificat</span>
+              </a>
+              <a href="{% url 'training:formation_viewer' i.formation.pk %}" class="btn btn-sm btn-secondary flex-grow-1 py-2 fw-semibold" style="border-radius:10px;">Revoir le cours</a>
+            </div>
           {% else %}
             <a href="{% url 'training:formation_viewer' i.formation.pk %}" class="btn btn-sm btn-primary w-100 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2" style="border-radius:10px;">
               <i data-lucide="play-circle" style="width: 15px; height: 15px;"></i>
-              <span>{% if i.progression > 0 %}Continuer le cours{% else %}Démarrer le cours{% endif %}</span>
+              <span>{% if i.formation.date_formation and i.formation.date_formation > now %}Commence le {{ i.formation.date_formation|date:"d/m/Y" }}{% elif i.progression > 0 %}Continuer le cours{% else %}Démarrer le cours{% endif %}</span>
             </a>
             
             <div class="d-flex gap-2">
@@ -479,10 +523,13 @@
                   <span>Visio</span>
                 </a>
               {% endif %}
-              <button type="button" class="btn btn-sm btn-ghost text-danger {% if not i.formation.lien_api_room %}w-100{% endif %}" style="border: 1px solid var(--border-color); border-radius: 10px;" title="Se désinscrire de cette formation" onclick="aptusConfirm('Se désinscrire ?', 'Voulez-vous vraiment vous désinscrire de « {{ i.formation.titre|escapejs }} » ?', 'Oui, me désinscrire', 'warning').then(ok => { if (ok) window.location.href = '{% url 'training:formation_desinscrire' i.pk %}'; });">
-                <i data-lucide="x" style="width: 14px; height: 14px;"></i>
-                <span class="small ms-1">Désinscription</span>
-              </button>
+              <form method="post" action="{% url 'training:formation_desinscrire' i.pk %}" class="{% if not i.formation.lien_api_room %}w-100{% endif %}" onsubmit="event.preventDefault(); var f=this; aptusConfirm('Se désinscrire ?', 'Voulez-vous vraiment vous désinscrire de « {{ i.formation.titre|escapejs }} » ?', 'Oui, me désinscrire', 'warning').then(function(ok){ if (ok) f.submit(); });">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-ghost text-danger w-100" style="border: 1px solid var(--border-color); border-radius: 10px;" title="Se désinscrire de cette formation">
+                  <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                  <span class="small ms-1">Désinscription</span>
+                </button>
+              </form>
             </div>
           {% endif %}
         </div>

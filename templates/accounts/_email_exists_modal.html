@@ -1,0 +1,32 @@
+{# Popup « Ce compte existe déjà ». Contexte : email_exists = {'email', 'provider'} ; on_login = déjà sur la page de connexion #}
+{% if email_exists %}
+<style>
+  .email-exists { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(15,15,30,.55); }
+  .email-exists__box { width:100%; max-width:410px; background:var(--bg-card, #fff); border-radius:16px; padding:28px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .email-exists__icon { width:56px; height:56px; margin:0 auto 14px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(107,52,163,.1); color:#6B34A3; }
+  .email-exists__box h2 { font-size:1.25rem; margin:0 0 8px; color:var(--text-primary); }
+  .email-exists__box p { font-size:14px; color:var(--text-secondary); margin:0 0 20px; word-break:break-word; }
+  .email-exists__box .btn { width:100%; justify-content:center; }
+  .email-exists__link { margin-top:12px; background:none; border:0; color:var(--accent-primary, #6B34A3); font-weight:600; font-size:13px; cursor:pointer; }
+  .email-exists__other { display:block; margin:6px auto 0; background:none; border:0; color:var(--text-secondary); font-weight:600; font-size:13px; cursor:pointer; }
+</style>
+<div class="email-exists" role="dialog" aria-modal="true" aria-labelledby="email-exists-title">
+  <div class="email-exists__box">
+    <div class="email-exists__icon"><i data-lucide="user-check" style="width:26px;height:26px;"></i></div>
+    <h2 id="email-exists-title">Ce compte existe déjà</h2>
+    <p>Un compte Aptus utilise déjà <b>{{ email_exists.email }}</b>.
+      Saisissez votre mot de passe pour vous connecter{% if email_exists.provider %} : votre compte {{ email_exists.provider|title }} sera ensuite lié{% endif %}.</p>
+    {% if on_login %}
+      <button type="button" class="btn btn-primary btn-lg" onclick="this.closest('.email-exists').remove(); document.getElementById('login-password').focus();">Se connecter</button>
+    {% else %}
+      <a class="btn btn-primary btn-lg" href="{% url 'login' %}?email={{ email_exists.email|urlencode }}">Se connecter</a>
+    {% endif %}
+    <form method="POST" action="{% url 'auth_forgot_password' %}">
+      {% csrf_token %}
+      <input type="hidden" name="email" value="{{ email_exists.email }}">
+      <button type="submit" class="email-exists__link">Mot de passe oublié ? Recevoir un email pour le changer</button>
+    </form>
+    <button type="button" class="email-exists__other" onclick="this.closest('.email-exists').remove()">Utiliser un autre compte</button>
+  </div>
+</div>
+{% endif %}

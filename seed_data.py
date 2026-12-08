@@ -7,7 +7,7 @@ django.setup()
 from accounts.models import Utilisateur, Administrateur, Candidat, Entreprise, Profil
 from jobs.models import OffreEmploi, Candidature
 from cv_studio.models import Template, CV, RapportIA
-from training.models import Formation, Inscription
+from training.models import Formation, Inscription, Domaine
 from market.models import RapportMarche, DonneeMarche
 from datetime import date, datetime
 
@@ -113,7 +113,7 @@ form1, _ = Formation.objects.get_or_create(
     titre="Masterclass Architecture Django & API REST",
     defaults={
         'description': "Formation intensive de 3 semaines pour maîtriser Django, l'optimisation ORM, la sécurité CSRF/JWT et le déploiement.",
-        'domaine': "Développement Web",
+        'domaine': Domaine.objects.get_or_create(nom="Développement Web")[0],
         'niveau': "Intermédiaire",
         'tuteur': u_tuteur,
         'is_online': True,

@@ -1,3 +1,4 @@
+import time
 import bcrypt
 from functools import wraps
 from django.shortcuts import redirect
@@ -15,8 +16,15 @@ def get_current_user(request):
             return None
     return None
 
-def login_user(request, user):
-    """Set standard user identity and role in the session."""
+def login_user(request, user, remember=None):
+    """Set standard user identity and role in the session.
+
+    remember=False -> session valable jusqu'à la fermeture du navigateur ; None/True -> durée par défaut.
+    """
+    request.session.cycle_key()  # nouvelle clé de session à la connexion (anti session-fixation)
+    if remember is False:
+        request.session.set_expiry(0)
+    request.session['last_activity'] = time.time()
     request.session['id_utilisateur'] = user.id_utilisateur
     request.session['user_id'] = user.id_utilisateur
     request.session['user_name'] = f"{user.prenom} {user.nom or ''}".strip()
@@ -105,6 +113,15 @@ def auth_context(request):
             user_obj = Utilisateur.objects.get(id_utilisateur=user_id)
         except Utilisateur.DoesNotExist:
             pass
+    user_notifications = []
+    unread_notifications_count = 0
+    if user_obj:
+        try:
+            from jobs.models import Notification
+            user_notifications = list(Notification.objects.filter(utilisateur=user_obj).order_by('-date_creation')[:15])
+            unread_notifications_count = Notification.objects.filter(utilisateur=user_obj, lu=False).count()
+        except Exception:
+            pass
     return {
         'current_user_id': user_id,
         'current_user_name': user_name,
@@ -116,4 +133,6 @@ def auth_context(request):
         'is_candidat': role == 'Candidat',
         'is_entreprise': role == 'Entreprise',
         'is_tuteur': role == 'Tuteur',
+        'user_notifications': user_notifications,
+        'unread_notifications_count': unread_notifications_count,
     }

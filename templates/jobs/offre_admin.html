@@ -97,7 +97,14 @@
               <span class="fw-semibold">{{ o.entreprise.raison_sociale|default:'Aptus' }}</span>
             </div>
           </td>
-          <td><a href="{% url 'jobs:offre_detail' o.pk %}" class="fw-bold text-primary">{{ o.titre }}</a></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if o.image %}
+                <img src="{{ o.image.url }}" alt="{{ o.titre }}" style="width: 34px; height: 34px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color-light); flex-shrink: 0;">
+              {% endif %}
+              <a href="{% url 'jobs:offre_detail' o.pk %}" class="fw-bold text-primary">{{ o.titre }}</a>
+            </div>
+          </td>
           <td><span class="badge badge-primary">{{ o.domaine|default:'IT' }}</span></td>
           <td class="fw-medium text-success">{{ o.salaire|default:'N/C' }} €</td>
           <td><span class="badge badge-success">Actif</span></td>

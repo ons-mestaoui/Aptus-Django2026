@@ -41,6 +41,7 @@
   </style>
 </head>
 <body>
+  {% include 'accounts/_email_exists_modal.html' %}
   <div class="auth-page">
     <div class="auth-card auth-card--wide">
       <!-- Theme toggle -->
@@ -79,6 +80,9 @@
 
       <form class="auth-form" id="signup-tuteur-form" method="POST" action="{% url 'signup_tuteur' %}" data-validate>
         {% csrf_token %}
+        {% include 'accounts/_email_code_step.html' with role='Tuteur' %}
+
+        {% if signup_step == 'details' %}
 
         <div class="auth-form__row">
           <div class="form-group">
@@ -93,15 +97,7 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="tuteur-email">Adresse Email <span class="required-star">*</span></label>
-          <div class="input-icon-wrapper">
-            <i data-lucide="mail" style="width:18px;height:18px;"></i>
-            <input type="email" class="input" id="tuteur-email" name="email" value="{{ form_data.email|default:'' }}" placeholder="votre@email.com" required>
-          </div>
-          <span class="form-error"></span>
-        </div>
-
+        {% if not social %}
         <div class="auth-form__row">
           <div class="form-group">
             <label class="form-label" for="tuteur-password">Mot de passe <span class="required-star">*</span></label>
@@ -120,50 +116,24 @@
             <span class="form-error"></span>
           </div>
         </div>
-
-        <div class="auth-form__row">
-          <div class="form-group">
-            <label class="form-label" for="tuteur-tel">Téléphone</label>
-            <div class="input-icon-wrapper">
-              <i data-lucide="phone" style="width:18px;height:18px;"></i>
-              <input type="text" class="input" id="tuteur-tel" name="telephone" value="{{ form_data.telephone|default:'' }}" placeholder="+216 XX XXX XXX">
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="tuteur-specialite">Spécialité / Domaine <span class="required-star">*</span></label>
-            <div class="input-icon-wrapper">
-              <i data-lucide="award" style="width:18px;height:18px;"></i>
-              <input type="text" class="input" id="tuteur-specialite" name="specialite" value="{{ form_data.specialite|default:'' }}" placeholder="Ex: Développement Web, IA..." required>
-            </div>
-            <span class="form-error"></span>
-          </div>
-        </div>
+        {% endif %}
 
         <div class="form-group">
-          <label class="form-label" for="tuteur-exp">Expérience (Années)</label>
-          <input type="text" class="input" id="tuteur-exp" name="experience" value="{{ form_data.experience|default:'' }}" placeholder="Ex: 5 ans">
+          <label class="form-label" for="tuteur-specialite">Spécialité / Domaine <span class="required-star">*</span></label>
+          <div class="input-icon-wrapper">
+            <i data-lucide="award" style="width:18px;height:18px;"></i>
+            <input type="text" class="input" id="tuteur-specialite" name="specialite" value="{{ form_data.specialite|default:'' }}" placeholder="Ex: Développement Web, IA..." required>
+          </div>
+          <span class="form-error"></span>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="tuteur-bio">Biographie / Présentation</label>
-          <textarea class="textarea" id="tuteur-bio" name="biographie" placeholder="Parlez-nous de votre parcours...">{{ form_data.biographie|default:'' }}</textarea>
-        </div>
-
-        <div class="auth-form__row">
-          <div class="form-group">
-            <label class="form-label" for="tuteur-pays">Pays</label>
-            <input type="text" class="input" id="tuteur-pays" name="pays" value="{{ form_data.pays|default:'' }}" placeholder="Ex: Tunisie">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="tuteur-ville">Ville</label>
-            <input type="text" class="input" id="tuteur-ville" name="ville" value="{{ form_data.ville|default:'' }}" placeholder="Ex: Tunis">
-          </div>
-        </div>
+        <p class="form-hint" style="margin:0 0 var(--space-3);">Téléphone, expérience, biographie et localisation se complètent sur votre profil.</p>
 
         <button type="submit" class="btn btn-primary btn-lg w-full" id="signup-tuteur-submit" style="background: linear-gradient(135deg, #059669 0%, #10B981 100%);">
           <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
           Créer mon compte Tuteur
         </button>
+        {% endif %}
       </form>
 
       <div class="auth-footer">

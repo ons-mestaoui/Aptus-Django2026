@@ -15,6 +15,13 @@ class Utilisateur(models.Model):
     mot_de_passe = models.CharField(max_length=255, verbose_name="Mot de passe", db_column='motDePasse')
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='Candidat')
     telephone = models.CharField(max_length=20, null=True, blank=True)
+    # Vérification email / réinitialisation mot de passe (défaut True : comptes existants, admin, seed)
+    est_verifie = models.BooleanField(default=True)
+    token_verification = models.CharField(max_length=64, null=True, blank=True)
+    reset_token = models.CharField(max_length=64, null=True, blank=True)
+    token_expires = models.DateTimeField(null=True, blank=True)
+    two_factor_enabled = models.BooleanField(default=False)
+    two_factor_secret = models.CharField(max_length=32, null=True, blank=True)
 
     class Meta:
         db_table = 'utilisateur'
@@ -100,3 +107,17 @@ class Profil(models.Model):
 
     def __str__(self):
         return f"Profil de {self.utilisateur}"
+
+
+class SocialAccount(models.Model):
+    """Lien entre un Utilisateur et un compte Google / GitHub."""
+    utilisateur = models.ForeignKey(Utilisateur, on_delete=models.CASCADE, related_name='social_accounts')
+    provider = models.CharField(max_length=20)
+    uid = models.CharField(max_length=100)
+
+    class Meta:
+        db_table = 'social_account'
+        unique_together = ('provider', 'uid')
+
+    def __str__(self):
+        return f"{self.provider}:{self.uid} -> {self.utilisateur_id}"

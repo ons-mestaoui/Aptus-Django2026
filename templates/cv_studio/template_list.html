@@ -20,6 +20,49 @@
       display: none;
     }
   }
+  .cv-sidebar { height: fit-content; }
+  .cv-sidebar .filter-panel-card {
+    background: var(--bg-card, #fff);
+    border: 1px solid var(--border-color-light, #edf2f7);
+    border-radius: 20px;
+    padding: 1.5rem 1.65rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.025);
+    margin-bottom: 1.5rem;
+  }
+  .cv-sidebar .filter-panel-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+  }
+  .cv-sidebar .filter-item-link {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 0.55rem 0.8rem;
+    margin-bottom: 0.35rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #475569;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .cv-sidebar .filter-item-link:hover {
+    color: var(--accent-primary, #7c3aed);
+    background: var(--bg-secondary, #f8fafc);
+  }
+  .cv-sidebar .filter-item-link.active {
+    color: var(--accent-primary, #7c3aed);
+    font-weight: 700;
+    background: rgba(124, 58, 237, 0.12);
+  }
+  [data-theme="dark"] .cv-sidebar .filter-item-link { color: var(--text-secondary, #cbd5e1); }
+
   .cv-templates-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -38,7 +81,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 1250px;">
+<div class="container py-4">
 
   <!-- ═══════════════════════════════════════════
        HERO BANNER (Authentique Aptus cv_templates.php)
@@ -84,55 +127,25 @@
   <div id="templates-section">
     <div class="cv-gallery-layout">
 
-      <!-- ═══ SIDEBAR FILTERS ═══ -->
-      <aside class="cv-sidebar" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:20px; padding:1.5rem; height:fit-content;">
-        <div class="mb-4">
-          <div class="d-flex align-items-center gap-2 mb-3 fw-bold small text-uppercase" style="color:var(--text-secondary); letter-spacing:0.05em;">
-            <i data-lucide="filter" style="width:16px;height:16px;color:var(--accent-primary);"></i>
-            <span>Catégories</span>
-          </div>
-          <div class="d-flex flex-column gap-2 text-sm">
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="cat-filter" value="" checked onchange="filterTemplates()">
-              <span>Tous les domaines</span>
-            </label>
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="cat-filter" value="tech" onchange="filterTemplates()">
-              <span>Technologie &amp; IT</span>
-            </label>
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="cat-filter" value="design" onchange="filterTemplates()">
-              <span>Design &amp; Création</span>
-            </label>
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="cat-filter" value="business" onchange="filterTemplates()">
-              <span>Business &amp; Finance</span>
-            </label>
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="cat-filter" value="ats" onchange="filterTemplates()">
-              <span>ATS-Friendly</span>
-            </label>
+      <!-- === SIDEBAR FILTERS === -->
+      <aside class="cv-sidebar">
+        <div class="filter-panel-card">
+          <div class="filter-panel-title">Catégories</div>
+          <div class="d-flex flex-column" id="cat-filter-group">
+            <button type="button" class="filter-item-link active" data-group="cat" data-value="">Tous les domaines</button>
+            <button type="button" class="filter-item-link" data-group="cat" data-value="tech">Technologie &amp; IT</button>
+            <button type="button" class="filter-item-link" data-group="cat" data-value="design">Design &amp; Création</button>
+            <button type="button" class="filter-item-link" data-group="cat" data-value="business">Business &amp; Finance</button>
+            <button type="button" class="filter-item-link" data-group="cat" data-value="ats">ATS-Friendly</button>
           </div>
         </div>
 
-        <div class="pt-3 border-top" style="border-color:var(--border-color-light)!important;">
-          <div class="d-flex align-items-center gap-2 mb-3 fw-bold small text-uppercase" style="color:var(--text-secondary); letter-spacing:0.05em;">
-            <i data-lucide="sparkles" style="width:16px;height:16px;color:var(--accent-secondary);"></i>
-            <span>Type d'accès</span>
-          </div>
-          <div class="d-flex flex-column gap-2 text-sm">
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="premium-filter" value="" checked onchange="filterTemplates()">
-              <span>Tous les modèles</span>
-            </label>
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="premium-filter" value="free" onchange="filterTemplates()">
-              <span>Gratuits</span>
-            </label>
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-              <input type="radio" name="premium-filter" value="premium" onchange="filterTemplates()">
-              <span>Premium ⭐</span>
-            </label>
+        <div class="filter-panel-card">
+          <div class="filter-panel-title">Type d'accès</div>
+          <div class="d-flex flex-column" id="premium-filter-group">
+            <button type="button" class="filter-item-link active" data-group="premium" data-value="">Tous les modèles</button>
+            <button type="button" class="filter-item-link" data-group="premium" data-value="free">Gratuits</button>
+            <button type="button" class="filter-item-link" data-group="premium" data-value="premium">Premium</button>
           </div>
         </div>
       </aside>
@@ -210,10 +223,30 @@
     lucide.createIcons();
   }
 
+  // mots-clés associés à chaque catégorie (recherchés dans le nom et les tags du modèle)
+  const CATEGORY_KEYWORDS = {
+    tech: ['tech', 'informatique', 'data', 'dévelop'],
+    design: ['design', 'créatif', 'creatif', 'création', 'artistique', 'minimal', 'épuré'],
+    business: ['business', 'finance', 'marketing', 'professionnel', 'commerce', 'classique', 'executive'],
+    ats: ['ats']
+  };
+  const activeFilters = { cat: '', premium: '' };
+
+  document.querySelectorAll('.cv-sidebar .filter-item-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const group = btn.dataset.group;
+      activeFilters[group] = btn.dataset.value;
+      document.querySelectorAll('.cv-sidebar .filter-item-link[data-group="' + group + '"]')
+        .forEach(b => b.classList.toggle('active', b === btn));
+      filterTemplates();
+    });
+  });
+
   function filterTemplates() {
     const searchVal = (document.getElementById('template-search')?.value || '').toLowerCase().trim();
-    const catChecked = document.querySelector('input[name="cat-filter"]:checked')?.value || '';
-    const premChecked = document.querySelector('input[name="premium-filter"]:checked')?.value || '';
+    const catChecked = activeFilters.cat;
+    const premChecked = activeFilters.premium;
+    const keywords = catChecked ? (CATEGORY_KEYWORDS[catChecked] || [catChecked]) : [];
     const cards = document.querySelectorAll('.template-card');
 
     cards.forEach(card => {
@@ -222,14 +255,10 @@
       const isPrem = card.getAttribute('data-premium') === 'true';
 
       const matchSearch = !searchVal || name.includes(searchVal) || desc.includes(searchVal);
-      const matchCat = !catChecked || desc.includes(catChecked) || name.includes(catChecked);
+      const matchCat = !catChecked || keywords.some(k => desc.includes(k) || name.includes(k));
       const matchPrem = !premChecked || (premChecked === 'premium' && isPrem) || (premChecked === 'free' && !isPrem);
 
-      if (matchSearch && matchCat && matchPrem) {
-        card.style.display = 'block';
-      } else {
-        card.style.display = 'none';
-      }
+      card.style.display = (matchSearch && matchCat && matchPrem) ? 'block' : 'none';
     });
   }
 </script>

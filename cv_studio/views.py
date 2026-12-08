@@ -3,11 +3,15 @@ import re
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
+from django.templatetags.static import static
 from accounts.auth_helpers import admin_required, get_current_user
 from accounts.models import Candidat, Profil
 from .models import CV, Template
 from .forms import CVForm, TemplateForm, parse_info_contact
 
+
+# Valeur « couleur d'origine du modèle » (= ancien défaut) : aucun recoloriage n'est appliqué.
+ORIGINAL_THEME_COLOR = '#6b34a3'
 
 DEFAULT_CV_TEMPLATE_HTML = """<!DOCTYPE html>
 <html lang="fr">
@@ -99,7 +103,7 @@ def _build_rendered_cv_srcdoc(cv):
 
     accent = (cv.couleur_theme or '#6b34a3').strip()
     override_css = (
-        '<style>'
+        '<style data-aptus-skip>'
         'html,body{overflow:hidden!important;background:#fff!important;margin:0!important;padding:0!important;}'
         '::-webkit-scrollbar{display:none!important;}'
         f':root{{--cv-accent:{accent}!important;--primary:{accent}!important;}}'
@@ -116,7 +120,9 @@ def _build_rendered_cv_srcdoc(cv):
         raw_html = override_css + raw_html
 
     payload_json = json.dumps(_build_cv_payload(cv)).replace('</', '<\\/')
-    injector = f"""<script>
+    recolor_src = static('js/cv_recolor.js')
+    injector = f"""<script src="{recolor_src}" data-aptus-skip></script>
+<script>
 (function(){{
   const d = {payload_json};
   const setText = (sel, val) => {{
@@ -124,25 +130,21 @@ def _build_rendered_cv_srcdoc(cv):
     document.querySelectorAll(sel).forEach(el => {{ el.innerText = val; }});
   }};
   const setHtml = (sel, val) => {{
-    if (!val) return;
-    document.querySelectorAll(sel).forEach(el => {{ el.innerHTML = val; }});
+    document.querySelectorAll(sel).forEach(el => {{ el.innerHTML = val || ''; }});
   }};
   const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const linesToHtml = (s) => esc(s).replace(/\\n/g, '<br>');
   setText('#preview-nomComplet, [data-cv-zone="nomComplet"], .cv-name, .preview-nom, .header-info h1, .cv-header h1', d.nomComplet);
   setText('#preview-titrePoste, [data-cv-zone="titrePoste"], .cv-title, .preview-titre, .cv-role, .header-info h2, .cv-header h2', d.titrePoste);
   setHtml('#preview-resume, [data-cv-zone="resume"], .summary-text, .cv-summary, .summary', linesToHtml(d.resume));
-  if (d.experience) {{
-    setHtml('#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list', linesToHtml(d.experience));
-  }}
-  if (d.formation) {{
-    setHtml('#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list', linesToHtml(d.formation));
-  }}
-  if (d.competencesList && d.competencesList.length) {{
-    const pills = d.competencesList.map(s => '<span class="skill-pill">' + esc(s) + '</span>').join('');
+  // Les zones vides sont vidées : le texte d'exemple du modèle ne doit jamais apparaître dans un CV.
+  setHtml('#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list', linesToHtml(d.experience));
+  setHtml('#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list', linesToHtml(d.formation));
+  {{
+    const pills = (d.competencesList || []).map(s => '<span class="skill-pill">' + esc(s) + '</span>').join('');
     setHtml('#preview-competences, [data-cv-zone="competences"], .cv-competences, .cv-skills, .skills-list, .skills-grid', pills);
   }}
-  if (d.langues) {{
+  {{
     const langRows = d.langues.split('\\n').filter(x => x.trim()).map(line => {{
       const parts = line.split(/[—–-]/);
       const l = esc((parts[0] || '').trim());
@@ -151,8 +153,8 @@ def _build_rendered_cv_srcdoc(cv):
     }}).join('');
     setHtml('#preview-langues, [data-cv-zone="langues"], .cv-langues, .cv-languages, .languages-list', langRows || linesToHtml(d.langues));
   }}
-  if (d.infoContact) {{
-    const clean = d.infoContact.split('|').map(x => esc(x.trim())).join(' • ');
+  {{
+    const clean = (d.infoContact || '').split('|').map(x => esc(x.trim())).filter(Boolean).join(' • ');
     setHtml('#preview-infoContact, [data-cv-zone="contact"], .contact-info, .cv-contact, .contact-details', clean);
   }}
   if (d.urlPhoto) {{
@@ -176,6 +178,7 @@ def _build_rendered_cv_srcdoc(cv):
     }});
     document.querySelectorAll('#photo-wrapper, .photo-wrapper, #photo-text, .photo-text').forEach(w => {{ w.style.display = 'none'; }});
   }}
+  if (window.aptusRecolor) window.aptusRecolor(document.documentElement, d.couleurTheme);
 }})();
 </script>"""
     if '</body>' in raw_html.lower():
@@ -378,25 +381,8 @@ def cv_create(request):
     template_id = request.GET.get('template_id') or request.POST.get('template')
     selected_template = Template.objects.filter(pk=template_id).first() if template_id else templates.first()
 
-    profil = Profil.objects.filter(utilisateur=user).first()
-    loc_parts = []
-    if profil:
-        if profil.ville:
-            loc_parts.append(profil.ville)
-        if profil.pays:
-            loc_parts.append(profil.pays)
-    default_location = ', '.join(loc_parts) if loc_parts else (profil.adresse if profil and profil.adresse else '')
-
-    full_name = f"{user.prenom} {user.nom or ''}".strip()
-    initial = {
-        'nom_complet': full_name,
-        'nom_document': f"CV {full_name}".strip() if full_name else '',
-        'email': user.email,
-        'telephone': user.telephone or '',
-        'localisation': default_location,
-        'competences': candidat.competences or '',
-        'couleur_theme': '#6b34a3',
-    }
+    # Un nouveau CV démarre vide : aucun champ n'est pré-rempli depuis le compte ou le profil.
+    initial = {'couleur_theme': ORIGINAL_THEME_COLOR}
     if selected_template:
         initial['template'] = selected_template
 

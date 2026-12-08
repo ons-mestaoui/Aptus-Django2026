@@ -6,6 +6,7 @@ app_name = 'jobs'
 urlpatterns = [
     # Offres (Catalogue & Détails Candidat)
     path('', views.offre_list, name='offre_list'),
+    path('carte/', views.offre_map, name='offre_map'),
     path('creer/', views.offre_create, name='offre_create'),
     path('<int:pk>/', views.offre_detail, name='offre_detail'),
     path('<int:pk>/postuler/', views.offre_postuler, name='offre_postuler'),
@@ -22,4 +23,8 @@ urlpatterns = [
     path('candidatures/<int:pk>/annuler/', views.candidature_annuler, name='candidature_annuler'),
     path('candidatures/<int:pk>/modifier/', views.candidature_update, name='candidature_update'),
     path('candidatures/<int:pk>/supprimer/', views.candidature_delete, name='candidature_delete'),
+
+    # Notifications
+    path('notifications/mark-read/', views.mark_notifications_read, name='notifications_mark_read'),
+    path('notifications/clear/', views.clear_notifications, name='notifications_clear'),
 ]

@@ -6,7 +6,7 @@ from .models import OffreEmploi, Candidature
 class OffreEmploiForm(forms.ModelForm):
     class Meta:
         model = OffreEmploi
-        fields = ['entreprise', 'titre', 'description', 'competences_requises', 'salaire', 'date_expir', 'domaine', 'experience_requise', 'question']
+        fields = ['entreprise', 'titre', 'description', 'competences_requises', 'salaire', 'date_expir', 'domaine', 'experience_requise', 'type_poste', 'adresse', 'question', 'image']
         widgets = {
             'entreprise': forms.Select(attrs={'class': 'form-select'}),
             'titre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Titre de l\'offre'}),
@@ -19,7 +19,10 @@ class OffreEmploiForm(forms.ModelForm):
             ),
             'domaine': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ex: Informatique / IT'}),
             'experience_requise': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ex: 2 ans'}),
+            'type_poste': forms.Select(attrs={'class': 'form-select'}),
+            'adresse': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ex: Avenue Habib Bourguiba, Tunis'}),
             'question': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Question personnalisée pour le candidat'}),
+            'image': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -31,6 +34,20 @@ class OffreEmploiForm(forms.ModelForm):
         else:
             min_date = date.today()
         self.fields['date_expir'].widget.attrs['min'] = min_date.isoformat()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        type_poste = cleaned_data.get('type_poste')
+        adresse = (cleaned_data.get('adresse') or '').strip()
+        description = (cleaned_data.get('description') or '').strip()
+
+        if not description:
+            self.add_error('description', "La description est obligatoire.")
+
+        if type_poste in ('Sur site', 'Hybride') and not adresse:
+            self.add_error('adresse', "Le lieu est obligatoire pour les postes sur site ou hybrides.")
+
+        return cleaned_data
 
     def clean_titre(self):
         titre = (self.cleaned_data.get('titre') or '').strip()

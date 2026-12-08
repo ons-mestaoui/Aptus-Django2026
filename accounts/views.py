@@ -399,6 +399,27 @@ def account_settings(request):
                 messages.success(request, "Mot de passe mis à jour avec succès.")
             return redirect(f"{request.path}?tab=security")
 
+        elif action in ('enable_2fa', 'disable_2fa'):
+            from accounts.two_factor import verify_code
+            code = request.POST.get('code')
+            if action == 'enable_2fa':
+                secret = request.session.get('2fa_setup_secret')
+                if secret and verify_code(secret, code):
+                    user.two_factor_enabled, user.two_factor_secret = True, secret
+                    user.save(update_fields=['two_factor_enabled', 'two_factor_secret'])
+                    request.session.pop('2fa_setup_secret')
+                    messages.success(request, "Authentification à deux facteurs activée.")
+                else:
+                    messages.error(request, "Code invalide, réessayez.")
+            elif user.two_factor_enabled:
+                if verify_code(user.two_factor_secret, code):
+                    user.two_factor_enabled, user.two_factor_secret = False, None
+                    user.save(update_fields=['two_factor_enabled', 'two_factor_secret'])
+                    messages.success(request, "Authentification à deux facteurs désactivée.")
+                else:
+                    messages.error(request, "Code invalide : la 2FA reste activée.")
+            return redirect(f"{request.path}?tab=security#twofa")
+
         elif action == 'delete_account':
             active_tab = 'security'
             password_delete = (request.POST.get('password_delete') or '').strip()
@@ -424,11 +445,18 @@ def account_settings(request):
         {'id': 4, 'nom': 'Expert Technique', 'desc': 'Validation de parcours avancés et scoring prédictif élevé', 'icon': 'zap', 'unlocked': False, 'date': 'Verrouillé'},
     ]
 
+    two_factor = {}
+    if not user.two_factor_enabled:  # secret provisoire, enregistré seulement après un code valide
+        from accounts.two_factor import generate_secret, otpauth_url
+        secret = request.session.setdefault('2fa_setup_secret', generate_secret())
+        two_factor = {'secret': secret, 'otpauth': otpauth_url(user.email, secret)}
+
     return render(request, 'accounts/settings.html', {
         'user': user,
         'prefs': prefs,
         'active_tab': active_tab,
         'badges': badges,
+        'two_factor': two_factor,
     })
 
 
@@ -481,6 +509,8 @@ def profile_view(request):
             profil.pays = pays or None
             linkedin = (request.POST.get('linkedin') or '').strip()
             profil.linkedin = linkedin or None
+            if 'bio' in request.POST:  # la bio était ignorée hors Entreprise
+                profil.bio = (request.POST.get('bio') or '').strip() or None
             profil.save()
 
             # Candidat specific updates
@@ -501,16 +531,35 @@ def profile_view(request):
                 entreprise.siret = (request.POST.get('siret') or '').strip() or None
                 entreprise.save()
                 profil.site_web = (request.POST.get('site_web') or '').strip() or None
-                profil.bio = (request.POST.get('bio') or '').strip() or None
                 profil.save()
 
             messages.success(request, "Profil mis à jour avec succès.")
             return redirect('profile')
 
+    if request.GET.get('masquer_accueil'):
+        request.session['hide_onboarding'] = True
+        return redirect('profile')
+    completion = profile_completion(user, profil, candidat, entreprise)
     return render(request, 'accounts/profile.html', {
         'user': user,
         'user_obj': user,
         'profil': profil,
         'candidat': candidat,
         'entreprise': entreprise,
+        'completion': completion,
+        'show_onboarding': not request.session.get('hide_onboarding')
+                           and (completion < 100 or not user.two_factor_enabled),
     })
+
+
+def profile_completion(user, profil, candidat, entreprise):
+    """Pourcentage de complétion du profil selon les champs utiles au rôle."""
+    if user.role == 'Candidat':
+        fields = [user.telephone, profil.ville, profil.date_naissance, profil.bio,
+                  candidat and candidat.niveau_etudes, candidat and candidat.niveau, candidat and candidat.competences]
+    elif user.role == 'Entreprise':
+        fields = [entreprise and entreprise.siret, entreprise and entreprise.secteur,
+                  profil.ville, profil.site_web, profil.bio]
+    else:
+        fields = [user.telephone, profil.ville, profil.bio]
+    return round(100 * sum(bool(f) for f in fields) / len(fields))

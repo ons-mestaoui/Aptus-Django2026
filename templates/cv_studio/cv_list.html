@@ -8,7 +8,7 @@
 <style>
   .dashboard-wrap {
     padding: 2.25rem 1.25rem 3.5rem;
-    max-width: 1280px;
+    max-width: 1320px;
     margin: 0 auto;
   }
   .dashboard-header-aptus {
@@ -237,17 +237,19 @@
     color: #fff;
   }
   .total-modal-body {
-    flex: 1;
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     justify-content: center;
     align-items: center;
     overflow: hidden;
-    padding: 1rem;
+    padding: 0.5rem 1rem;
   }
+  /* Taille calculée en JS (fitTotalModal) pour que la page A4 tienne toujours entièrement à l'écran */
   .total-modal-cv-container {
-    height: 100%;
-    max-height: 78vh;
-    aspect-ratio: 1 / 1.414;
+    flex: none;
+    width: 560px;
+    height: 792px;
     background: #fff;
     box-shadow: 0 25px 60px rgba(0,0,0,0.45);
     position: relative;
@@ -261,11 +263,13 @@
     transform-origin: top left;
   }
   .total-modal-footer {
-    padding: 1rem 2rem 1.5rem;
+    padding: 0.75rem 2rem 1rem;
     display: flex;
     justify-content: center;
     gap: 1rem;
+    flex: none;
   }
+  .total-modal-header { flex: none; padding: 0.75rem 2rem; }
 </style>
 {% endblock %}
 
@@ -393,9 +397,9 @@
     </div>
   </div>
   <div class="total-modal-footer">
-    <a id="total-detail-link" href="#" class="btn btn-outline-light fw-semibold" style="border-radius:12px;">Voir la fiche</a>
-    <a id="total-print-link" href="#" target="_blank" class="btn btn-light fw-bold" style="border-radius:12px;color:#0f172a;">
-      <i data-lucide="printer" style="width:16px;height:16px;"></i> Imprimer / PDF
+    <a id="total-detail-link" href="{% url 'cv_studio:cv_list' %}" class="btn btn-outline-light fw-semibold" style="border-radius:12px;">Voir la fiche</a>
+    <a id="total-print-link" href="{% url 'cv_studio:cv_list' %}" target="_blank" class="btn btn-light fw-bold" style="border-radius:12px;color:#0f172a;">
+      <i data-lucide="download" style="width:16px;height:16px;"></i> Télécharger le PDF
     </a>
   </div>
 </div>
@@ -418,15 +422,27 @@
     const target = document.getElementById('total-iframe-target');
     if (!src || !modal || !target) return;
     target.srcdoc = src.srcdoc;
-    document.getElementById('total-print-link').href = printUrl;
+    document.getElementById('total-print-link').href = printUrl + (printUrl.indexOf('?') === -1 ? '?pdf=1' : '&pdf=1');
     document.getElementById('total-detail-link').href = detailUrl;
     modal.classList.add('active');
-    setTimeout(() => {
-      const cont = document.getElementById('total-cv-container');
-      if (cont && cont.clientWidth > 0) {
-        target.style.transform = `scale(${cont.clientWidth / 794})`;
-      }
-    }, 30);
+    fitTotalModal();
+  }
+
+  /* Ajuste la page A4 à l'espace disponible (entre l'en-tête et les boutons), sans jamais la couper. */
+  function fitTotalModal() {
+    const modal = document.getElementById('aptus-total-modal');
+    if (!modal || !modal.classList.contains('active')) return;
+    const body = modal.querySelector('.total-modal-body');
+    const cont = document.getElementById('total-cv-container');
+    const target = document.getElementById('total-iframe-target');
+    const availH = body.clientHeight - 16;
+    const availW = body.clientWidth - 32;
+    if (availH <= 0 || availW <= 0) return;
+    const h = Math.min(availH, availW * 1.414);
+    const w = h / 1.414;
+    cont.style.height = h + 'px';
+    cont.style.width = w + 'px';
+    target.style.transform = `scale(${w / 794})`;
   }
 
   function closeQuickPreview() {
@@ -436,6 +452,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     scaleMiniatureIframes();
     window.addEventListener('resize', scaleMiniatureIframes);
+    window.addEventListener('resize', fitTotalModal);
     if (window.lucide) lucide.createIcons();
   });
 </script>

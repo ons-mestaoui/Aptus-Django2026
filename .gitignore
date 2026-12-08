@@ -36,3 +36,6 @@ Thumbs.db
 # User uploads
 media/
 
+
+# Secrets locaux (SMTP, OAuth)
+.env

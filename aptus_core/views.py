@@ -6,7 +6,6 @@ from jobs.models import OffreEmploi, Candidature
 from jobs.forms import OffreEmploiForm
 from cv_studio.models import CV, Template
 from training.models import Formation, Inscription
-from training.forms import FormationForm
 from market.models import RapportMarche, ReferenceRapport
 
 from accounts.auth_helpers import authenticate_user, login_user, logout_user, admin_required, candidat_required, get_current_user
@@ -80,7 +79,18 @@ def login_view(request):
         password = (request.POST.get('password') or '').strip()
         user = authenticate_user(email, password)
         if user:
-            login_user(request, user)
+            from accounts.auth_views import login_code_error
+            from accounts.auth_advanced import link_pending_social
+            error = login_code_error(user, (request.POST.get('code') or '').strip())
+            if error:  # 2FA activée : code absent, faux ou trop d'essais -> pas de session
+                messages.error(request, error)
+                return render(request, 'login.html', {'need_2fa': True})
+            link_pending_social(request, user)  # Google/GitHub en attente de liaison (popup « compte existant »)
+        if user and not user.est_verifie and user.role != 'Admin':
+            messages.warning(request, "Votre compte n'est pas encore activé : cliquez sur le lien reçu par email.")
+            return render(request, 'login.html', {'unverified_email': user.email})
+        if user:
+            login_user(request, user, remember=bool(request.POST.get('remember')))
             messages.success(request, f"Connexion réussie ! Bienvenue, {user.prenom}.")
             
             # Redirection stricte selon les droits d'accès et rôle
@@ -94,7 +104,8 @@ def login_view(request):
                 return redirect('jobs:offre_list')
         else:
             messages.error(request, "Adresse email ou mot de passe incorrect.")
-    return render(request, 'login.html')
+    from accounts.auth_advanced import pop_email_exists
+    return render(request, 'login.html', {'email_exists': pop_email_exists(request)})
 
 def logout_view(request):
     logout_user(request)
@@ -105,18 +116,74 @@ def logout_view(request):
 
 @admin_required
 def backoffice_formations(request):
-    formations = Formation.objects.select_related('tuteur').all()
-    inscriptions_count = Inscription.objects.count()
-    form = FormationForm()
+    from django.db.models import Count, Q
+    from training.models import Domaine
+
+    query = (request.GET.get('q') or '').strip()
+    domaine_id = (request.GET.get('domaine') or '').strip()
+    niveau = (request.GET.get('niveau') or '').strip()
+    statut = (request.GET.get('statut') or '').strip()
+    fmt = (request.GET.get('format') or '').strip()
+
+    toutes = Formation.objects.all()
+    formations = (
+        Formation.objects.select_related('tuteur', 'domaine', 'prerequis')
+        .annotate(
+            nb_inscrits=Count('inscriptions', filter=~Q(inscriptions__statut=Inscription.STATUT_ANNULEE), distinct=True),
+            nb_chapitres=Count('chapitres', distinct=True),
+        )
+    )
+    if query:
+        formations = formations.filter(
+            Q(titre__icontains=query) | Q(description__icontains=query) | Q(domaine__nom__icontains=query)
+        )
+    if domaine_id.isdigit():
+        formations = formations.filter(domaine_id=int(domaine_id))
+    else:
+        domaine_id = ''
+    if niveau:
+        formations = formations.filter(niveau=niveau)
+    if statut in (Formation.STATUT_ACTIVE, Formation.STATUT_ANNULEE):
+        formations = formations.filter(statut=statut)
+    else:
+        statut = ''
+    if fmt == 'online':
+        formations = formations.filter(is_online=True)
+    elif fmt == 'presentiel':
+        formations = formations.filter(is_online=False)
+    else:
+        fmt = ''
+    sort_map = {
+        'recent': ('-id_formation',),
+        'titre_asc': ('titre', '-id_formation'),
+        'date_asc': ('date_formation', '-id_formation'),
+        'date_desc': ('-date_formation', '-id_formation'),
+        'inscrits_desc': ('-nb_inscrits', '-id_formation'),
+    }
+    sort = (request.GET.get('sort') or 'recent').strip()
+    if sort not in sort_map:
+        sort = 'recent'
+    formations = formations.order_by(*sort_map[sort])
+
+    inscriptions_actives = Inscription.objects.exclude(statut=Inscription.STATUT_ANNULEE)
+    nb_insc = inscriptions_actives.count()
+    nb_term = inscriptions_actives.filter(progression__gte=100).count()
+
     return render(request, 'training/formation_admin.html', {
         'formations': formations,
+        'domaines': Domaine.objects.order_by('nom'),
+        'niveaux': [c[0] for c in Formation.NIVEAU_CHOICES],
+        'filters': {'q': query, 'domaine': domaine_id, 'niveau': niveau, 'statut': statut, 'format': fmt, 'sort': sort},
+        'has_filters': any([query, domaine_id, niveau, statut, fmt]),
         'stats': {
-            'total': formations.count(),
-            'inscriptions': inscriptions_count,
-            'actives': formations.filter(is_online=True).count(),
-            'taux': '94%',
+            'total': toutes.count(),
+            'affiches': formations.count(),
+            'inscriptions': nb_insc,
+            'en_ligne': toutes.filter(is_online=True, statut=Formation.STATUT_ACTIVE).count(),
+            'annulees': toutes.filter(statut=Formation.STATUT_ANNULEE).count(),
+            'taux': f"{round(nb_term * 100 / nb_insc)}%" if nb_insc else "0%",
+            'certifies': nb_term,
         },
-        'form': form,
     })
 
 @admin_required

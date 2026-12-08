@@ -1,7 +1,13 @@
 from django.db import models
-from accounts.models import Entreprise, Candidat
+from accounts.models import Entreprise, Candidat, Utilisateur
 
 class OffreEmploi(models.Model):
+    TYPE_POSTE_CHOICES = [
+        ('Sur site', 'Sur site'),
+        ('À distance', 'À distance'),
+        ('Hybride', 'Hybride'),
+    ]
+
     id_offre = models.AutoField(primary_key=True)
     entreprise = models.ForeignKey(
         Entreprise, on_delete=models.CASCADE, db_column='id_entreprise', related_name='offres'
@@ -15,6 +21,14 @@ class OffreEmploi(models.Model):
     experience_requise = models.CharField(max_length=255, null=True, blank=True)
     date_publication = models.DateField(auto_now_add=True)
     question = models.CharField(max_length=200, null=True, blank=True)
+    type_poste = models.CharField(
+        max_length=50,
+        choices=TYPE_POSTE_CHOICES,
+        default='Sur site',
+        verbose_name="Type de poste"
+    )
+    adresse = models.CharField(max_length=255, null=True, blank=True, verbose_name="Adresse de l'entreprise")
+    image = models.ImageField(upload_to='offres/', null=True, blank=True, verbose_name="Image de l'offre")
 
     class Meta:
         db_table = 'offreemploi'
@@ -29,7 +43,6 @@ class Candidature(models.Model):
     STATUT_CHOICES = [
         ('en_attente', 'En attente'),
         ('shortliste', 'Shortlisté'),
-        ('accepte', 'Accepté'),
         ('refuse', 'Refusé'),
     ]
 
@@ -51,6 +64,8 @@ class Candidature(models.Model):
     )
     note = models.FloatField(null=True, blank=True)
     statut = models.CharField(max_length=20, choices=STATUT_CHOICES, default='en_attente')
+    date_envoi = models.DateField(auto_now_add=True, null=True, blank=True)
+    date_entretien = models.DateTimeField(null=True, blank=True, verbose_name="Date et heure de l'entretien")
 
     class Meta:
         db_table = 'candidatures'
@@ -60,3 +75,21 @@ class Candidature(models.Model):
 
     def __str__(self):
         return f"Candidature #{self.id_candidature} - {self.candidat} pour {self.offre.titre}"
+
+
+class Notification(models.Model):
+    utilisateur = models.ForeignKey(
+        Utilisateur, on_delete=models.CASCADE, related_name='notifications'
+    )
+    titre = models.CharField(max_length=200)
+    message = models.TextField()
+    lien = models.CharField(max_length=255, null=True, blank=True)
+    lu = models.BooleanField(default=False)
+    date_creation = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'notifications'
+        ordering = ['-date_creation']
+
+    def __str__(self):
+        return f"Notification #{self.pk} pour {self.utilisateur}"

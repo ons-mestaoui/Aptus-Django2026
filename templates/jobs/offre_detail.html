@@ -3,144 +3,335 @@
 
 {% block title %}{{ offre.titre }} — Offre d'Emploi{% endblock %}
 
+{% block extra_css %}
+<style>
+  .offre-hero-banner {
+    position: relative;
+    border-radius: 0 0 24px 24px;
+    overflow: hidden;
+    min-height: 270px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3rem 1.5rem 5rem;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+  }
+  .offre-hero-banner img.hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+  .offre-hero-banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.8) 100%);
+    z-index: 1;
+  }
+  .offre-hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 780px;
+  }
+  .offre-company-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #f8fafc;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 0.9rem;
+  }
+  .offre-hero-title {
+    color: #ffffff;
+    font-size: clamp(1.6rem, 3vw, 2.35rem);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin: 0;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  }
+  .offre-detail-grid {
+    margin-top: -5rem;
+    position: relative;
+    z-index: 3;
+  }
+  .offre-card-surface {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg, 0 18px 40px rgba(15, 23, 42, 0.08));
+  }
+  .offre-meta-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .btn-gradient-primary {
+    background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 14px;
+    font-weight: 700;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.25);
+  }
+  .btn-gradient-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px rgba(139, 92, 246, 0.32);
+  }
+  .btn-maps-pill {
+    background: linear-gradient(135deg, #0ea5e9 0%, #9333ea 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.45rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+  }
+  .btn-maps-pill:hover {
+    opacity: 0.92;
+  }
+  .btn-outline-subtle {
+    background: var(--bg-secondary, #f8fafc);
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-primary, #1e293b);
+    border-radius: 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.55rem 0.9rem;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn-outline-subtle:hover {
+    background: var(--bg-card, #ffffff);
+    border-color: var(--accent-primary, #7c3aed);
+    color: var(--text-primary, #1e293b);
+  }
+  .btn-outline-subtle.active {
+    background: rgba(245, 158, 11, 0.14) !important;
+    border-color: rgba(245, 158, 11, 0.5) !important;
+    color: #f59e0b !important;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.18) !important;
+  }
+  .btn-outline-subtle.active svg {
+    fill: #f59e0b;
+  }
+  .btn-listen-offer {
+    background: rgba(139, 92, 246, 0.12);
+    color: var(--accent-primary, #7c3aed);
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.4rem 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn-listen-offer:hover {
+    background: rgba(139, 92, 246, 0.2);
+  }
+  .offre-skills-box {
+    background: var(--bg-secondary, #f8fafc);
+    border: 1px solid var(--border-color-light, #e2e8f0);
+    border-radius: 18px;
+    padding: 1.5rem;
+  }
+  .skill-chip {
+    display: inline-block;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-primary, #1e293b);
+    border-radius: 10px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container py-4">
-  <div class="mb-4">
-    <a href="{% url 'jobs:offre_list' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none;">
-      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
-      <span>Retour au catalogue des offres d'emploi</span>
-    </a>
+<div class="container pt-0 pb-4" style="margin-top: -4.5rem;">
+  <!-- Hero Banner -->
+  <div class="offre-hero-banner">
+    {% if offre.image %}
+      <img src="{{ offre.image.url }}" alt="{{ offre.titre }}" class="hero-bg">
+    {% endif %}
+    <div class="offre-hero-content">
+      <div class="offre-company-pill">
+        <i data-lucide="building-2" style="width: 14px; height: 14px;"></i>
+        <span>{{ offre.entreprise.raison_sociale|default:offre.entreprise.utilisateur.nom|default:'Aptus' }}</span>
+      </div>
+      <h1 class="offre-hero-title">{{ offre.titre }}</h1>
+    </div>
   </div>
 
-  <div class="row g-4">
-    <!-- Main Column: Details (Pure Front View - Candidat & Public) -->
-    <div class="col-lg-8">
-      <div class="card p-4 p-md-5 mb-4" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px; box-shadow:0 10px 40px rgba(0,0,0,0.05);">
-        <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
-          <span class="badge badge-primary" style="font-size:0.85rem; padding:0.45rem 0.9rem; border-radius:8px;">{{ offre.domaine|default:'Emploi' }}</span>
-          <span class="badge" style="background:rgba(16,185,129,0.1); color:#10B981; font-weight:700; font-size:0.85rem; padding:0.45rem 0.9rem; border-radius:8px;">
-            <i data-lucide="clock" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i>
-            {{ offre.statut|default:'Actif' }}
-          </span>
-        </div>
-
-        <h1 class="h2 fw-bold mb-2" style="color:var(--text-primary); letter-spacing:-0.5px;">{{ offre.titre }}</h1>
-        <p class="text-secondary small mb-4 d-flex align-items-center gap-2 flex-wrap">
-          <span class="d-inline-flex align-items-center gap-1 fw-bold text-primary">
-            <i data-lucide="building" style="width:16px;height:16px;color:var(--accent-primary);"></i>
-            {{ offre.entreprise.raison_sociale|default:offre.entreprise.utilisateur.nom|default:'Aptus Recrutement' }}
-          </span>
-          <span>&bull;</span>
-          <span class="d-inline-flex align-items-center gap-1">
-            <i data-lucide="calendar" style="width:14px;height:14px;"></i> Publié le {{ offre.date_publication|date:"d/m/Y" }}
-          </span>
-          {% if offre.date_expir %}
-          <span>&bull;</span>
-          <span class="d-inline-flex align-items-center gap-1 text-warning">
-            <i data-lucide="alert-circle" style="width:14px;height:14px;"></i> Expire le {{ offre.date_expir|date:"d/m/Y" }}
-          </span>
+  <!-- Overlapping 2-Column Layout -->
+  <div class="row g-4 offre-detail-grid px-md-3">
+    <!-- Left Sidebar Card -->
+    <div class="col-lg-4">
+      <div class="offre-card-surface p-4">
+        <div class="mb-4">
+          {% if is_entreprise or current_role == 'Entreprise' %}
+            <a href="{% url 'jobs:entreprise_posts' %}" class="small d-inline-flex align-items-center gap-2 text-decoration-none" style="color: var(--text-secondary, #64748b); font-weight: 600;">
+              <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+              <span>Retour à Mes Postes</span>
+            </a>
+          {% else %}
+            <a href="{% url 'jobs:offre_list' %}" class="small d-inline-flex align-items-center gap-2 text-decoration-none" style="color: var(--text-secondary, #64748b); font-weight: 600;">
+              <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+              <span>Retour aux offres</span>
+            </a>
           {% endif %}
-        </p>
-
-        <hr style="border-color:var(--border-color-light);">
-
-        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
-          <i data-lucide="file-text" style="width:18px;height:18px;color:var(--accent-primary);"></i>
-          <span>Description du poste</span>
-        </h5>
-        <div style="white-space: pre-line; color:var(--text-secondary); line-height:1.75; font-size:1rem;">
-          {{ offre.description }}
         </div>
 
-        {% if offre.competences_requises %}
-          <h5 class="fw-bold mt-4 mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
-            <i data-lucide="check-circle-2" style="width:18px;height:18px;color:var(--accent-secondary);"></i>
-            <span>Compétences Requises</span>
-          </h5>
-          <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color-light); color:var(--text-primary); line-height:1.6;">
-            {{ offre.competences_requises }}
-          </div>
-        {% endif %}
+        <ul class="list-unstyled mb-3 d-flex flex-column gap-3">
+          <li class="d-flex align-items-center gap-3">
+            <div class="offre-meta-icon" style="background: rgba(139, 92, 246, 0.12); color: #8b5cf6;">
+              <i data-lucide="award" style="width: 18px; height: 18px;"></i>
+            </div>
+            <div>
+              <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.6px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">EXPÉRIENCE</div>
+              <div class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 0.95rem;">{{ offre.experience_requise|default:'Non spécifiée' }}</div>
+            </div>
+          </li>
 
-        {% if offre.question %}
-          <h5 class="fw-bold mt-4 mb-2 d-flex align-items-center gap-2" style="color:var(--text-primary);">
-            <i data-lucide="help-circle" style="width:18px;height:18px;color:var(--accent-primary);"></i>
-            <span>Question de filtrage posée par l'entreprise</span>
-          </h5>
-          <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color-light); color:var(--text-secondary); font-style:italic;">
-            "{{ offre.question }}"
+          <li class="d-flex align-items-center gap-3">
+            <div class="offre-meta-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
+              <i data-lucide="banknote" style="width: 18px; height: 18px;"></i>
+            </div>
+            <div>
+              <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.6px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">SALAIRE</div>
+              <div class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 0.95rem;">{% if offre.salaire %}{{ offre.salaire|floatformat:0 }} TND / mois{% else %}À négocier{% endif %}</div>
+            </div>
+          </li>
+
+          <li class="d-flex align-items-center gap-3">
+            <div class="offre-meta-icon" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b;">
+              <i data-lucide="map-pin" style="width: 18px; height: 18px;"></i>
+            </div>
+            <div>
+              <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.6px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">LOCALISATION</div>
+              <div class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 0.95rem;">{{ offre.adresse|default:'Tunis' }}</div>
+            </div>
+          </li>
+        </ul>
+
+        <a href="{% url 'jobs:offre_map' %}?offre_id={{ offre.pk }}" class="btn-maps-pill mb-3">
+          <span>Afficher Maps</span>
+          <i data-lucide="map" style="width: 14px; height: 14px;"></i>
+        </a>
+
+        <hr style="border-color: var(--border-color-light, #e2e8f0); margin: 1.1rem 0;">
+
+        {% if is_entreprise or current_role == 'Entreprise' %}
+          <div class="d-flex flex-column gap-2">
+            <a href="{% url 'jobs:entreprise_candidatures' %}?offre_id={{ offre.pk }}" class="btn btn-gradient-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+              <i data-lucide="users" style="width: 17px; height: 17px;"></i>
+              <span>Voir les Candidatures</span>
+            </a>
+            <a href="{% url 'jobs:offre_update' offre.pk %}" class="btn btn-outline-subtle w-100 d-flex align-items-center justify-content-center gap-2">
+              <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+              <span>Modifier l'offre</span>
+            </a>
+          </div>
+        {% elif already_applied %}
+          <div class="text-center py-2">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10b981; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem;">
+              <i data-lucide="check-circle" style="width: 24px; height: 24px;"></i>
+            </div>
+            <div class="fw-bold text-success mb-1">Candidature Déposée</div>
+            <a href="{% url 'jobs:candidature_list' %}" class="btn btn-outline-subtle w-100 mt-2 d-inline-flex align-items-center justify-content-center gap-2">
+              <i data-lucide="clipboard-list" style="width: 15px; height: 15px;"></i>
+              <span>Voir mes candidatures</span>
+            </a>
+          </div>
+        {% else %}
+          <a href="{% url 'jobs:offre_postuler' offre.pk %}" class="btn btn-gradient-primary w-100 py-3 d-flex align-items-center justify-content-center gap-2 mb-3">
+            <i data-lucide="send" style="width: 17px; height: 17px;"></i>
+            <span>Postuler maintenant</span>
+          </a>
+          <div class="row g-2">
+            <div class="col-6">
+              <button type="button" onclick="shareOffre()" class="btn btn-outline-subtle w-100 d-flex align-items-center justify-content-center gap-2">
+                <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
+                <span id="share-btn-label">Partager</span>
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" onclick="toggleSaveOffre(this)" class="btn btn-outline-subtle w-100 d-flex align-items-center justify-content-center gap-2">
+                <i data-lucide="bookmark" style="width: 14px; height: 14px;"></i>
+                <span>Sauver</span>
+              </button>
+            </div>
           </div>
         {% endif %}
       </div>
     </div>
 
-    <!-- Right Column: Candidat Action & Summary -->
-    <div class="col-lg-4">
-      <!-- Big Action Card for Candidate -->
-      <div class="card p-4 mb-4" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px; box-shadow:0 10px 40px rgba(0,0,0,0.06);">
-        {% if already_applied %}
-          <div class="text-center py-2">
-            <div style="width:56px; height:56px; border-radius:50%; background:rgba(16, 185, 129, 0.15); color:#10B981; display:flex; align-items:center; justify-content:center; margin:0 auto 1rem;">
-              <i data-lucide="check-circle" style="width:28px;height:28px;"></i>
-            </div>
-            <h5 class="fw-bold text-success mb-1">Candidature Déposée</h5>
-            <p class="text-secondary small mb-3">Vous avez déjà transmis votre dossier pour ce poste.</p>
-            <a href="{% url 'jobs:candidature_list' %}" class="btn btn-secondary w-100" style="border-radius:12px; font-weight:600;">
-              <i data-lucide="clipboard-list" style="width:16px;height:16px;"></i>
-              <span>Voir mes candidatures</span>
-            </a>
+    <!-- Right Main Description Card -->
+    <div class="col-lg-8">
+      <div class="offre-card-surface p-4 p-md-5 h-100">
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-4">
+          <div class="d-flex align-items-center gap-2">
+            <span style="width: 4px; height: 24px; border-radius: 4px; background: #7c3aed; display: inline-block;"></span>
+            <h2 class="h4 fw-bold mb-0" style="color: var(--text-primary, #1e293b);">Description du poste</h2>
           </div>
-        {% else %}
-          <h4 class="fw-bold mb-2" style="color:var(--text-primary);">Postuler à cette offre</h4>
-          <p class="text-secondary small mb-4">Mettez en valeur vos compétences et soumettez votre dossier directement à l'entreprise.</p>
-          <a href="{% url 'jobs:offre_postuler' offre.pk %}" class="btn btn-primary w-100 py-3" style="border-radius:14px; font-weight:700; font-size:1.05rem; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
-            <i data-lucide="send" style="width:18px;height:18px;"></i>
-            <span>Déposer ma Candidature</span>
-          </a>
-        {% endif %}
-      </div>
+          <button type="button" class="btn-listen-offer" onclick="listenOffer(this)">
+            <i data-lucide="volume-2" style="width: 15px; height: 15px;"></i>
+            <span>Écouter l'offre</span>
+          </button>
+        </div>
 
-      <!-- Quick Info Meta Card -->
-      <div class="card p-4" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px; box-shadow:0 10px 40px rgba(0,0,0,0.05);">
-        <h5 class="fw-bold mb-3" style="color:var(--text-primary);">Détails de l'offre</h5>
-        <ul class="list-unstyled mb-0 d-flex flex-column gap-3">
-          <li class="d-flex align-items-center gap-3">
-            <div style="width:40px;height:40px;border-radius:12px;background:rgba(59,130,246,0.1);color:#3B82F6;display:flex;align-items:center;justify-content:center;">
-              <i data-lucide="briefcase" style="width:20px;height:20px;"></i>
+        <div id="offre-description-text" class="mb-4" style="white-space: pre-line; color: var(--text-secondary, #475569); line-height: 1.8; font-size: 0.98rem;">
+          {{ offre.description }}
+        </div>
+
+        <div class="offre-skills-box">
+          <div class="row g-4">
+            <div class="col-md-7">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <i data-lucide="check-circle" style="width: 15px; height: 15px; color: #10b981;"></i>
+                <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.7px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">COMPÉTENCES CLÉS</span>
+              </div>
+              <div class="d-flex flex-wrap gap-2" id="skills-chip-container" data-skills="{{ offre.competences_requises|default:'' }}">
+                {% if not offre.competences_requises %}
+                  <span class="skill-chip">Non spécifiées</span>
+                {% endif %}
+              </div>
             </div>
-            <div>
-              <div class="small text-secondary">Domaine</div>
-              <div class="fw-bold">{{ offre.domaine|default:'Général' }}</div>
+            <div class="col-md-5">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <i data-lucide="layers" style="width: 15px; height: 15px; color: #8b5cf6;"></i>
+                <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.7px; color: var(--text-tertiary, #94a3b8); text-transform: uppercase;">DOMAINE D'ACTIVITÉ</span>
+              </div>
+              <div class="fw-bold" style="color: var(--text-primary, #1e293b); font-size: 1rem;">
+                {{ offre.domaine|default:'Général' }}
+              </div>
             </div>
-          </li>
-          <li class="d-flex align-items-center gap-3">
-            <div style="width:40px;height:40px;border-radius:12px;background:rgba(16,185,129,0.1);color:#10B981;display:flex;align-items:center;justify-content:center;">
-              <i data-lucide="award" style="width:20px;height:20px;"></i>
-            </div>
-            <div>
-              <div class="small text-secondary">Expérience Requise</div>
-              <div class="fw-bold">{{ offre.experience_requise|default:'Non spécifiée' }}</div>
-            </div>
-          </li>
-          <li class="d-flex align-items-center gap-3">
-            <div style="width:40px;height:40px;border-radius:12px;background:rgba(245,158,11,0.1);color:#F59E0B;display:flex;align-items:center;justify-content:center;">
-              <i data-lucide="dollar-sign" style="width:20px;height:20px;"></i>
-            </div>
-            <div>
-              <div class="small text-secondary">Salaire proposé</div>
-              <div class="fw-bold">{% if offre.salaire %}{{ offre.salaire }} TND / mois{% else %}À négocier{% endif %}</div>
-            </div>
-          </li>
-          <li class="d-flex align-items-center gap-3">
-            <div style="width:40px;height:40px;border-radius:12px;background:rgba(139,92,246,0.1);color:#8B5CF6;display:flex;align-items:center;justify-content:center;">
-              <i data-lucide="map-pin" style="width:20px;height:20px;"></i>
-            </div>
-            <div>
-              <div class="small text-secondary">Localisation</div>
-              <div class="fw-bold">Tunis, Tunisie</div>
-            </div>
-          </li>
-        </ul>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -150,5 +341,84 @@
 {% block extra_js %}
 <script>
   if (window.lucide) lucide.createIcons();
+
+  // Render comma-separated skills as individual chips
+  (function() {
+    const container = document.getElementById('skills-chip-container');
+    if (!container) return;
+    const raw = (container.dataset.skills || '').trim();
+    if (!raw) return;
+    const skills = raw.split(',').map(s => s.trim()).filter(Boolean);
+    container.innerHTML = '';
+    skills.forEach(skill => {
+      const chip = document.createElement('span');
+      chip.className = 'skill-chip';
+      chip.textContent = skill;
+      container.appendChild(chip);
+    });
+  })();
+
+  function shareOffre() {
+    const label = document.getElementById('share-btn-label');
+    if (navigator.clipboard && window.location.href) {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        if (label) {
+          label.textContent = 'Copié !';
+          setTimeout(() => { label.textContent = 'Partager'; }, 2000);
+        }
+      });
+    }
+  }
+
+  const CURRENT_OFFRE_ID = "{{ offre.pk }}";
+  function getSavedJobs() {
+    try { return JSON.parse(localStorage.getItem('aptus_saved_jobs') || '[]').map(String); }
+    catch (e) { return []; }
+  }
+  function setSavedJobs(list) {
+    localStorage.setItem('aptus_saved_jobs', JSON.stringify(list));
+  }
+  (function initSaveBtn() {
+    const btn = document.querySelector('button[onclick="toggleSaveOffre(this)"]');
+    if (!btn) return;
+    const isSaved = getSavedJobs().includes(CURRENT_OFFRE_ID);
+    btn.classList.toggle('active', isSaved);
+    const span = btn.querySelector('span');
+    if (span) span.textContent = isSaved ? 'Sauvé' : 'Sauver';
+  })();
+
+  function toggleSaveOffre(btn) {
+    let favs = getSavedJobs();
+    if (favs.includes(CURRENT_OFFRE_ID)) {
+      favs = favs.filter(id => id !== CURRENT_OFFRE_ID);
+    } else {
+      favs.push(CURRENT_OFFRE_ID);
+    }
+    setSavedJobs(favs);
+    const isSaved = favs.includes(CURRENT_OFFRE_ID);
+    btn.classList.toggle('active', isSaved);
+    const span = btn.querySelector('span');
+    if (span) {
+      span.textContent = isSaved ? 'Sauvé' : 'Sauver';
+    }
+  }
+
+  function listenOffer(btn) {
+    if (!('speechSynthesis' in window)) return;
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      btn.querySelector('span').textContent = "Écouter l'offre";
+      return;
+    }
+    const text = document.getElementById('offre-description-text')?.innerText || '';
+    if (!text) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'fr-FR';
+    utterance.onend = () => {
+      btn.querySelector('span').textContent = "Écouter l'offre";
+    };
+    btn.querySelector('span').textContent = 'Arrêter';
+    window.speechSynthesis.speak(utterance);
+  }
 </script>
 {% endblock %}

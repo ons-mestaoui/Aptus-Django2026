@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 from accounts.models import Utilisateur, Candidat, Entreprise, Administrateur
 from jobs.models import OffreEmploi, Candidature
 from cv_studio.models import Template, CV
-from training.models import Formation
+from training.models import Formation, Domaine
 from market.models import RapportMarche
 from datetime import date
 
@@ -84,7 +84,7 @@ class AptusPlaywrightUITest(StaticLiveServerTestCase):
 
             Formation.objects.create(
                 titre='Formation Playwright & Django E2E',
-                domaine='Qualité Logicielle',
+                domaine=Domaine.objects.get_or_create(nom='Qualité Logicielle')[0],
                 niveau='Avancé',
                 description='Automatisez vos tests E2E avec Playwright et Django.',
                 is_online=True

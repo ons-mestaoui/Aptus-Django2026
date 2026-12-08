@@ -30,28 +30,26 @@ from market.views import (
 )
 
 def _validate_signup_common(request, require_nom_prenom=True):
-    """Validation commune aux formulaires d'inscription sans appel externe."""
-    from django.core.validators import validate_email
-    from django.core.exceptions import ValidationError
+    """Validation commune aux formulaires d'inscription ; l'email vient toujours de l'identité vérifiée."""
     from accounts.models import Utilisateur
 
+    ident = get_signup_identity(request)
+    if not ident:
+        return None, "Vérifiez d'abord votre adresse email avec le code reçu."
+    social = 'provider' in ident
     nom = (request.POST.get('nom') or '').strip()
     prenom = (request.POST.get('prenom') or '').strip()
-    email = (request.POST.get('email') or '').strip().lower()
+    email = ident['email']
     password = (request.POST.get('password') or '').strip()
     password_confirm = (request.POST.get('password_confirm') or '').strip()
 
     if require_nom_prenom and not (nom and prenom):
         return None, "Veuillez remplir tous les champs obligatoires (*)."
-    if not (email and password):
+    if not (password or social):
         return None, "Veuillez remplir tous les champs obligatoires (*)."
-    try:
-        validate_email(email)
-    except ValidationError:
-        return None, "Le format de l'adresse email est invalide."
-    if password != password_confirm:
+    if not social and password != password_confirm:
         return None, "Les mots de passe ne correspondent pas."
-    if len(password) < 8:
+    if not social and len(password) < 8:
         return None, "Le mot de passe doit contenir au moins 8 caractères."
     if Utilisateur.objects.filter(email__iexact=email).exists():
         return None, "Cette adresse email est déjà utilisée par un autre compte."
@@ -64,10 +62,79 @@ def _validate_signup_common(request, require_nom_prenom=True):
     }, None
 
 
+from accounts.auth_advanced import (
+    get_pending_social, clear_pending_social, link_social, get_signup_identity,
+    send_signup_code, resend_signup_code, check_signup_code, clear_signup_email, pop_email_exists,
+)
+
+
+def _signup_ctx(request, post=None):
+    """Contexte des pages d'inscription : étape (email -> code -> détails) et préremplissage Google/GitHub."""
+    social = get_pending_social(request)
+    ident = get_signup_identity(request)
+    code = request.session.get('signup_code')
+    if post is None and social:
+        post = {'nom': social['nom'], 'prenom': social['prenom']}
+    return {
+        'form_data': post or {}, 'social': social,
+        'email_exists': pop_email_exists(request),  # popup venant de Google/GitHub
+        'signup_step': 'details' if ident else ('code' if code else 'email'),
+        'verified_email': ident['email'] if ident else '',
+        'code_email': code['email'] if code else '',
+    }
+
+
+def _email_step(request, template):
+    """Étapes avant le formulaire : email -> code à 6 chiffres. Renvoie une réponse, ou None pour créer le compte."""
+    from django.contrib import messages
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+    from django.shortcuts import redirect, render
+    from accounts.models import Utilisateur
+
+    if request.GET.get('changer_email'):
+        clear_signup_email(request)
+        return redirect(request.path)
+    action = request.POST.get('action') if request.method == 'POST' else None
+    if action == 'send_code':
+        email = (request.POST.get('email') or '').strip().lower()
+        try:
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, "Le format de l'adresse email est invalide.")
+            return render(request, template, _signup_ctx(request, {'email': email}))
+        if Utilisateur.objects.filter(email__iexact=email).exists():
+            # Compte existant : popup qui propose la connexion
+            return render(request, template, {**_signup_ctx(request, {'email': email}), 'email_exists': {'email': email}})
+        send_signup_code(request, email)
+    elif action == 'resend_code':
+        resend_signup_code(request)
+    elif action == 'verify_code':
+        check_signup_code(request, request.POST.get('code'))
+    else:
+        return None
+    return redirect(request.path)
+
+
+def _finish_signup(request, user):
+    """Fin d'inscription (email déjà prouvé) : connecté directement sur le Profil."""
+    from django.contrib import messages
+    from accounts.auth_views import complete_login
+    social = get_pending_social(request)
+    if social:
+        link_social(user, social['provider'], social['uid'])
+        clear_pending_social(request)
+        messages.success(request, f"Bienvenue {user.prenom or user.nom} ! Votre compte a été créé avec {social['provider'].title()}. Complétez votre profil.")
+    else:
+        clear_signup_email(request)
+        messages.success(request, f"Bienvenue {user.prenom or user.nom} ! Votre compte est créé. Complétez votre profil.")
+    return complete_login(request, user, next_url='profile')
+
+
 def inscription_choice(request):
     """Choix du profil d'inscription répliquant signup_choice.php."""
     from django.shortcuts import render
-    return render(request, 'accounts/signup_choice.html')
+    return render(request, 'accounts/signup_choice.html', {'social': get_pending_social(request)})
 
 
 def inscription_candidat(request):
@@ -79,11 +146,15 @@ def inscription_candidat(request):
     from accounts.auth_helpers import login_user
     from datetime import datetime
 
+    step = _email_step(request, 'accounts/signup_candidat.html')
+    if step:
+        return step
+
     if request.method == 'POST':
         base, error = _validate_signup_common(request, require_nom_prenom=True)
         if error:
             messages.error(request, error)
-            return render(request, 'accounts/signup_candidat.html', {'form_data': request.POST})
+            return render(request, 'accounts/signup_candidat.html', _signup_ctx(request, request.POST))
 
         telephone = (request.POST.get('telephone') or '').strip()
         linkedin = (request.POST.get('linkedin') or '').strip()
@@ -108,7 +179,8 @@ def inscription_candidat(request):
             email=base['email'],
             mot_de_passe=make_password(base['password']),
             role='Candidat',
-            telephone=telephone or None
+            telephone=telephone or None,
+            est_verifie=True,  # email prouvé (code ou Google/GitHub) avant la création
         )
         Candidat.objects.create(
             utilisateur=user,
@@ -124,11 +196,9 @@ def inscription_candidat(request):
             date_naissance=date_naissance,
             linkedin=linkedin or None
         )
-        login_user(request, user)
-        messages.success(request, f"Bienvenue {user.prenom} ! Votre compte candidat a été créé avec succès.")
-        return redirect('jobs:offre_list')
+        return _finish_signup(request, user)
 
-    return render(request, 'accounts/signup_candidat.html')
+    return render(request, 'accounts/signup_candidat.html', _signup_ctx(request))
 
 
 def inscription_entreprise(request):
@@ -139,17 +209,21 @@ def inscription_entreprise(request):
     from accounts.models import Utilisateur, Entreprise, Profil
     from accounts.auth_helpers import login_user
 
+    step = _email_step(request, 'accounts/signup_entreprise.html')
+    if step:
+        return step
+
     if request.method == 'POST':
         raison_sociale = (request.POST.get('raison_sociale') or '').strip()
-        siret = (request.POST.get('siret') or '').strip()
-        if not raison_sociale or not siret:
-            messages.error(request, "Veuillez renseigner la raison sociale et le numéro SIRET (*).")
-            return render(request, 'accounts/signup_entreprise.html', {'form_data': request.POST})
+        siret = (request.POST.get('siret') or '').strip()  # facultatif : complété sur le profil
+        if not raison_sociale:
+            messages.error(request, "Veuillez renseigner la raison sociale (*).")
+            return render(request, 'accounts/signup_entreprise.html', _signup_ctx(request, request.POST))
 
         base, error = _validate_signup_common(request, require_nom_prenom=False)
         if error:
             messages.error(request, error)
-            return render(request, 'accounts/signup_entreprise.html', {'form_data': request.POST})
+            return render(request, 'accounts/signup_entreprise.html', _signup_ctx(request, request.POST))
 
         secteur = (request.POST.get('secteur') or '').strip()
         telephone = (request.POST.get('telephone') or '').strip()
@@ -167,11 +241,12 @@ def inscription_entreprise(request):
             mot_de_passe=make_password(base['password']),
             role='Entreprise',
             telephone=telephone or None,
+            est_verifie=True,  # email prouvé (code ou Google/GitHub) avant la création
         )
         Entreprise.objects.create(
             utilisateur=user,
             secteur=secteur or None,
-            siret=siret[:14],
+            siret=siret[:14] or None,
             raison_sociale=raison_sociale,
         )
         Profil.objects.create(
@@ -183,11 +258,9 @@ def inscription_entreprise(request):
             linkedin=linkedin or None,
             site_web=site_web or None,
         )
-        login_user(request, user)
-        messages.success(request, f"Bienvenue {raison_sociale} ! Votre compte entreprise a été créé avec succès.")
-        return redirect('entreprise_posts')
+        return _finish_signup(request, user)
 
-    return render(request, 'accounts/signup_entreprise.html')
+    return render(request, 'accounts/signup_entreprise.html', _signup_ctx(request))
 
 
 def inscription_tuteur(request):
@@ -198,16 +271,20 @@ def inscription_tuteur(request):
     from accounts.models import Utilisateur, Profil
     from accounts.auth_helpers import login_user
 
+    step = _email_step(request, 'accounts/signup_tuteur.html')
+    if step:
+        return step
+
     if request.method == 'POST':
         base, error = _validate_signup_common(request, require_nom_prenom=True)
         if error:
             messages.error(request, error)
-            return render(request, 'accounts/signup_tuteur.html', {'form_data': request.POST})
+            return render(request, 'accounts/signup_tuteur.html', _signup_ctx(request, request.POST))
 
         specialite = (request.POST.get('specialite') or '').strip()
         if not specialite:
             messages.error(request, "Veuillez indiquer votre spécialité / domaine (*).")
-            return render(request, 'accounts/signup_tuteur.html', {'form_data': request.POST})
+            return render(request, 'accounts/signup_tuteur.html', _signup_ctx(request, request.POST))
 
         telephone = (request.POST.get('telephone') or '').strip()
         experience = (request.POST.get('experience') or '').strip()
@@ -228,6 +305,7 @@ def inscription_tuteur(request):
             mot_de_passe=make_password(base['password']),
             role='Tuteur',
             telephone=telephone or None,
+            est_verifie=True,  # email prouvé (code ou Google/GitHub) avant la création
         )
         Profil.objects.create(
             utilisateur=user,
@@ -235,11 +313,9 @@ def inscription_tuteur(request):
             ville=ville or None,
             pays=pays or None,
         )
-        login_user(request, user)
-        messages.success(request, f"Bienvenue {user.prenom} ! Votre compte tuteur a été créé avec succès.")
-        return redirect('training:formation_my')
+        return _finish_signup(request, user)
 
-    return render(request, 'accounts/signup_tuteur.html')
+    return render(request, 'accounts/signup_tuteur.html', _signup_ctx(request))
 
 urlpatterns = [
     # ── Vue Front (Frontoffice - Expérience Candidat / Public) ──
@@ -302,6 +378,7 @@ urlpatterns = [
 
     # ── Modules Métier Front ──
     path('utilisateurs/', include('accounts.urls')),
+    path('auth/', include('accounts.auth_urls')),
     path('offres/', include('jobs.urls')),
     path('candidatures/', candidature_list, name='candidature_direct'),
     path('cv-studio/', include('cv_studio.urls')),

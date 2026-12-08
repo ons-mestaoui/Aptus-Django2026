@@ -3,146 +3,570 @@
 
 {% block title %}Mes Postes — Espace Entreprise Aptus{% endblock %}
 
+{% block extra_css %}
+<style>
+  .hr-posts-container {
+    margin-top: -4rem;
+    padding-top: 0;
+    padding-bottom: 3.5rem;
+  }
+  .hr-title-icon {
+    color: var(--accent-primary, #7c3aed);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-poster-offre {
+    background: linear-gradient(135deg, #38bdf8 0%, #a855f7 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 14px;
+    padding: 0.85rem 1.25rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+    transition: all 0.2s ease;
+    width: 100%;
+    margin-bottom: 1.25rem;
+  }
+  .btn-poster-offre:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(168, 85, 247, 0.35);
+    color: #ffffff !important;
+  }
+  .hr-filter-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #edf2f7);
+    border-radius: 18px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: var(--shadow-sm, 0 2px 10px rgba(0,0,0,0.03));
+    margin-bottom: 1.25rem;
+  }
+  .hr-filter-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-tertiary, #94a3b8);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 0.9rem;
+  }
+  .hr-filter-link {
+    display: block;
+    padding: 0.45rem 0.65rem;
+    border-radius: 10px;
+    color: var(--text-secondary, #475569);
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    margin-bottom: 0.25rem;
+  }
+  .hr-filter-link:hover {
+    color: var(--accent-primary, #7c3aed);
+    background: var(--bg-secondary, #f8fafc);
+  }
+  .hr-filter-link.active {
+    color: var(--accent-primary, #7c3aed);
+    font-weight: 700;
+    background: var(--accent-primary-light, #f5f3ff);
+  }
+  .hr-count-pill {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.55rem 1.15rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary, #0f172a);
+    box-shadow: var(--shadow-sm);
+  }
+  .hr-view-toggle {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .hr-view-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #64748b);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .hr-view-btn.active {
+    background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+  }
+  .hr-search-outer {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 18px;
+    padding: 0.65rem 0.75rem;
+    box-shadow: var(--shadow-sm, 0 2px 10px rgba(0,0,0,0.03));
+  }
+  .hr-search-box {
+    background: var(--bg-secondary, #f1f5f9);
+    border: 1px solid var(--border-color-light, #e2e8f0);
+    border-radius: 12px;
+    height: 44px;
+    overflow: hidden;
+  }
+  .hr-search-box input {
+    color: var(--text-primary, #0f172a) !important;
+  }
+  .hr-search-box input::placeholder {
+    color: var(--text-tertiary, #94a3b8) !important;
+    opacity: 1;
+  }
+  [data-theme="dark"] .hr-search-box input {
+    color: #f8fafc !important;
+  }
+  [data-theme="dark"] .hr-search-box input::placeholder {
+    color: #94a3b8 !important;
+  }
+  [data-theme="dark"] .hr-count-pill,
+  [data-theme="dark"] .hr-count-pill .text-secondary {
+    color: #ffffff !important;
+  }
+  .hr-list-row {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #edf2f7);
+    border-radius: 14px;
+    padding: 0.55rem 1rem;
+    box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,0.03));
+    transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  }
+  .hr-list-row:hover {
+    border-color: #8b5cf6 !important;
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.15);
+    transform: translateX(4px);
+  }
+  .hr-post-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #edf2f7);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm, 0 4px 16px rgba(0, 0, 0, 0.04));
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .hr-post-card:hover {
+    transform: translateY(-4px);
+    border-color: #8b5cf6 !important;
+    box-shadow: 0 12px 28px rgba(139, 92, 246, 0.15);
+  }
+  .hr-post-card-img {
+    height: 150px;
+    position: relative;
+    background: var(--bg-secondary, #e2e8f0);
+    overflow: hidden;
+  }
+  .hr-post-card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hr-status-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    backdrop-filter: blur(4px);
+  }
+  .hr-status-actif {
+    background: rgba(14, 165, 233, 0.25);
+    color: #7dd3fc;
+    backdrop-filter: blur(6px);
+  }
+  .hr-status-expire {
+    background: rgba(147, 51, 234, 0.28);
+    color: #e9d5ff;
+    backdrop-filter: blur(6px);
+  }
+  .hr-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: var(--text-secondary, #64748b);
+    margin-bottom: 1rem;
+  }
+  .hr-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    white-space: nowrap;
+  }
+  .hr-action-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    background: var(--bg-secondary, #f8fafc);
+    color: var(--text-secondary, #64748b);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .hr-action-icon-btn:hover {
+    color: var(--accent-primary, #7c3aed);
+    border-color: var(--accent-primary, #7c3aed);
+    background: var(--accent-primary-light, #f5f3ff);
+  }
+  .hr-action-icon-btn.danger:hover {
+    color: #ef4444;
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container py-4">
+<div class="container hr-posts-container">
+
   <!-- Header -->
-  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-    <div>
-      <h1 class="h2 fw-bold mb-1 d-flex align-items-center gap-2" style="color:var(--text-primary);">
-        <i data-lucide="briefcase" style="width:28px;height:28px;color:var(--accent-primary);"></i>
-        <span>Mes Postes Publiés</span>
-      </h1>
-      <p class="text-secondary mb-0">Pilotez vos offres d'emploi et suivez l'afflux des candidatures</p>
+  <div class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <div class="hr-title-icon">
+        <i data-lucide="briefcase" style="width: 20px; height: 20px;"></i>
+      </div>
+      <h1 class="h3 fw-bold mb-0" style="color: var(--text-primary); letter-spacing: -0.5px;">Mes Postes</h1>
     </div>
-    <div class="d-flex gap-2">
-      <a href="{% url 'jobs:entreprise_candidatures' %}" class="btn btn-secondary" style="border-radius:12px; font-weight:600;">
-        <i data-lucide="users" style="width:16px;height:16px;"></i>
-        <span>Candidatures Reçues</span>
-      </a>
-      <a href="{% url 'jobs:offre_create' %}" class="btn btn-primary" style="border-radius:12px; font-weight:700;">
-        <i data-lucide="plus" style="width:16px;height:16px;"></i>
-        <span>Publier une Offre</span>
-      </a>
-    </div>
+    <p class="text-secondary small mb-0" style="font-size: 0.9rem;">Gérez vos offres d'emploi publiées</p>
   </div>
 
-  <!-- KPI Cards -->
-  <div class="row g-4 mb-4">
-    <div class="col-sm-6 col-xl-4">
-      <div class="stat-card h-100">
-        <div>
-          <div class="stat-card__label">Total Postes Ouverts</div>
-          <div class="stat-card__value">{{ total_postes|default:offres.count }}</div>
-          <div class="stat-card__trend up"><i data-lucide="check" style="width: 14px; height: 14px;"></i> Actifs</div>
+  <div class="row g-4">
+
+    <!-- Left Sidebar -->
+    <div class="col-lg-4 col-xl-3">
+      <a href="{% url 'jobs:offre_create' %}" class="btn-poster-offre">
+        <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+        <span>Publier une offre</span>
+      </a>
+
+      <!-- Statut Filter -->
+      <div class="hr-filter-card">
+        <div class="hr-filter-title">STATUT</div>
+        <div class="d-flex flex-column">
+          <a href="?{% if type_poste %}type_poste={{ type_poste }}&{% endif %}{% if query %}q={{ query }}{% endif %}" class="hr-filter-link {% if not statut %}active{% endif %}">Tous</a>
+          <a href="?statut=actif{% if type_poste %}&type_poste={{ type_poste }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="hr-filter-link {% if statut == 'actif' %}active{% endif %}">Actif</a>
+          <a href="?statut=expire{% if type_poste %}&type_poste={{ type_poste }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="hr-filter-link {% if statut == 'expire' %}active{% endif %}">Expiré</a>
         </div>
-        <div class="stat-card__icon purple"><i data-lucide="briefcase" style="width: 22px; height: 22px;"></i></div>
+      </div>
+
+      <!-- Type de poste Filter -->
+      <div class="hr-filter-card">
+        <div class="hr-filter-title">TYPE DE POSTE</div>
+        <div class="d-flex flex-column">
+          <a href="?{% if statut %}statut={{ statut }}&{% endif %}{% if query %}q={{ query }}{% endif %}" class="hr-filter-link {% if not type_poste or type_poste == 'Tout' %}active{% endif %}">Tout</a>
+          <a href="?type_poste=À distance{% if statut %}&statut={{ statut }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="hr-filter-link {% if type_poste == 'À distance' %}active{% endif %}">À distance</a>
+          <a href="?type_poste=Sur site{% if statut %}&statut={{ statut }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="hr-filter-link {% if type_poste == 'Sur site' %}active{% endif %}">Sur site</a>
+          <a href="?type_poste=Hybride{% if statut %}&statut={{ statut }}{% endif %}{% if query %}&q={{ query }}{% endif %}" class="hr-filter-link {% if type_poste == 'Hybride' %}active{% endif %}">Hybride</a>
+        </div>
       </div>
     </div>
 
-    <div class="col-sm-6 col-xl-4">
-      <div class="stat-card h-100">
-        <div>
-          <div class="stat-card__label">Total Candidatures</div>
-          <div class="stat-card__value">{{ total_candidats }}</div>
-          <div class="stat-card__trend up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> Reçues</div>
+    <!-- Right Main Content -->
+    <div class="col-lg-8 col-xl-9">
+
+      <!-- Top Bar: Count Pill & View Toggle -->
+      <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+        <div class="hr-count-pill">
+          <span style="color: #0284c7; font-weight: 800;">{{ total_postes }}</span>
+          <span class="text-secondary">postes publiés au total</span>
         </div>
-        <div class="stat-card__icon blue"><i data-lucide="users" style="width: 22px; height: 22px;"></i></div>
-      </div>
-    </div>
 
-    <div class="col-sm-6 col-xl-4">
-      <div class="stat-card h-100">
-        <div>
-          <div class="stat-card__label">Entreprise</div>
-          <div class="stat-card__value" style="font-size:1.3rem;">{{ entreprise.raison_sociale|default:entreprise.utilisateur.nom|default:'Aptus Recrutement' }}</div>
-          <div class="stat-card__trend"><span class="text-secondary">Espace Entreprise Vérifié</span></div>
+        <div class="hr-view-toggle">
+          <button type="button" id="btn-grid-view" class="hr-view-btn active" onclick="setHrView('grid')" title="Vue Grille">
+            <i data-lucide="layout-grid" style="width: 16px; height: 16px;"></i>
+          </button>
+          <button type="button" id="btn-list-view" class="hr-view-btn" onclick="setHrView('list')" title="Vue Liste">
+            <i data-lucide="list" style="width: 16px; height: 16px;"></i>
+          </button>
         </div>
-        <div class="stat-card__icon teal"><i data-lucide="shield-check" style="width: 22px; height: 22px;"></i></div>
       </div>
-    </div>
-  </div>
 
-  <!-- Table of Posts -->
-  <div class="card-flat" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px; overflow:hidden; box-shadow:var(--shadow-card);">
-    <div class="p-4 border-bottom d-flex align-items-center justify-content-between">
-      <h3 class="h5 fw-bold mb-0">Liste de vos annonces</h3>
-      <span class="text-secondary small">{{ offres.count }} poste{{ offres.count|pluralize }} répertorié{{ offres.count|pluralize }}</span>
-    </div>
+      <!-- Search Bar -->
+      <form method="GET" class="mb-4 hr-search-outer">
+        {% if statut %}<input type="hidden" name="statut" value="{{ statut }}">{% endif %}
+        {% if type_poste %}<input type="hidden" name="type_poste" value="{{ type_poste }}">{% endif %}
+        <div class="input-group hr-search-box">
+          <span class="input-group-text bg-transparent border-0 ps-3 text-secondary">
+            <i data-lucide="search" style="width: 18px; height: 18px;"></i>
+          </span>
+          <input type="text" name="q" value="{{ query|default:'' }}" class="form-control border-0 bg-transparent" placeholder="Rechercher une offre..." style="box-shadow: none; font-size: 0.94rem;">
+          {% if query %}
+          <a href="?{% if statut %}statut={{ statut }}&{% endif %}{% if type_poste %}type_poste={{ type_poste }}{% endif %}" class="input-group-text bg-transparent border-0 pe-3 text-secondary text-decoration-none">
+            <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+          </a>
+          {% endif %}
+        </div>
+      </form>
 
-    <div class="table-responsive">
-      <table class="data-table mb-0">
-        <thead>
-          <tr>
-            <th>Poste / Métier</th>
-            <th>Domaine</th>
-            <th>Salaire</th>
-            <th>Candidats</th>
-            <th>Date Pub.</th>
-            <th>Expiration</th>
-            <th class="text-end">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for o in offres %}
-          <tr>
-            <td>
-              <div class="fw-bold" style="color:var(--text-primary); font-size:1rem;">
-                <a href="{% url 'jobs:offre_detail' o.pk %}" style="text-decoration:none; color:inherit;">{{ o.titre }}</a>
-              </div>
-              <small class="text-secondary">{{ o.experience_requise|default:'Tous profils' }}</small>
-            </td>
-            <td>
-              <span class="badge badge-primary">{{ o.domaine|default:'Emploi' }}</span>
-            </td>
-            <td class="fw-bold text-success">
-              {% if o.salaire %}{{ o.salaire }} TND{% else %}Négociable{% endif %}
-            </td>
-            <td>
-              <a href="{% url 'jobs:entreprise_candidatures' %}?offre_id={{ o.pk }}" class="btn btn-sm btn-ghost d-inline-flex align-items-center gap-1" style="font-weight:700; color:var(--accent-primary);">
-                <i data-lucide="users" style="width:14px;height:14px;"></i>
-                <span>{{ o.nb_candidats }} candidat{{ o.nb_candidats|pluralize }}</span>
-              </a>
-            </td>
-            <td class="text-secondary small">{{ o.date_publication|date:"d/m/Y" }}</td>
-            <td class="text-secondary small">
-              {% if o.date_expir %}
-                {{ o.date_expir|date:"d/m/Y" }}
+      <!-- Grid View (Default) -->
+      <div id="hr-grid-container" class="row g-4">
+        {% for o in offres %}
+        <div class="col-md-6 col-xl-4">
+          <div class="hr-post-card">
+            <div class="hr-post-card-img">
+              <img src="{{ o.card_image }}" alt="{{ o.titre }}" loading="lazy">
+              {% if o.is_expired %}
+                <span class="hr-status-badge hr-status-expire">Expiré</span>
               {% else %}
-                <span class="text-muted">-</span>
+                <span class="hr-status-badge hr-status-actif">Actif</span>
               {% endif %}
-            </td>
-            <td class="text-end">
-              <div class="d-inline-flex gap-1">
-                <a href="{% url 'jobs:entreprise_candidatures' %}?offre_id={{ o.pk }}" class="btn btn-sm btn-ghost text-primary" title="Voir les candidatures">
-                  <i data-lucide="inbox" style="width:16px;height:16px;"></i>
-                </a>
-                <a href="{% url 'jobs:offre_update' o.pk %}" class="btn btn-sm btn-ghost" title="Modifier">
-                  <i data-lucide="pencil" style="width:16px;height:16px;"></i>
-                </a>
-                <button type="button" class="btn btn-sm btn-ghost text-danger" title="Supprimer" onclick="aptusDeleteWithForm('{% url 'jobs:offre_delete' o.pk %}', '{{ csrf_token }}', 'Supprimer l\'offre ?', 'Êtes-vous sûr de vouloir supprimer définitivement « {{ o.titre|escapejs }} » ?')">
-                  <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
-                </button>
+            </div>
+
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <h3 class="h6 fw-bold mb-2 text-truncate" style="color: var(--text-primary);" title="{{ o.titre }}">
+                {{ o.titre }}
+              </h3>
+
+              <div class="hr-meta-row">
+                <span class="hr-meta-item">
+                  <i data-lucide="folder" style="width: 13px; height: 13px;"></i>
+                  <span>{{ o.domaine|default:'Emploi' }}</span>
+                </span>
+                {% if o.salaire %}
+                <span class="hr-meta-item">
+                  <i data-lucide="banknote" style="width: 13px; height: 13px;"></i>
+                  <span>{{ o.salaire|floatformat:0 }} TND</span>
+                </span>
+                {% endif %}
+                <span class="hr-meta-item">
+                  <i data-lucide="calendar" style="width: 13px; height: 13px;"></i>
+                  <span>{% if o.date_expir %}{{ o.date_expir|date:"Y-m-d" }}{% else %}{{ o.date_publication|date:"Y-m-d" }}{% endif %}</span>
+                </span>
               </div>
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="7" class="text-center py-5 text-secondary">
-              <i data-lucide="briefcase" style="width:40px;height:40px;opacity:0.3;margin-bottom:0.5rem;"></i>
-              <div>Vous n'avez publié aucune offre pour le moment.</div>
-              <a href="{% url 'jobs:offre_create' %}" class="btn btn-sm btn-primary mt-3">Créer ma première offre</a>
-            </td>
-          </tr>
+
+              <div class="d-flex align-items-center justify-content-between pt-2 mt-auto border-top" style="border-color: var(--border-color-light, #f1f5f9) !important;">
+                <div class="d-flex align-items-center gap-2">
+                  <a href="{% url 'jobs:offre_update' o.pk %}" class="hr-action-icon-btn" title="Modifier l'offre">
+                    <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+                  </a>
+                  <a href="{% url 'jobs:entreprise_candidatures' %}?offre_id={{ o.pk }}" class="hr-action-icon-btn" title="Voir les candidatures ({{ o.nb_candidats }})">
+                    <i data-lucide="users" style="width: 15px; height: 15px;"></i>
+                  </a>
+                </div>
+                <form method="POST" action="{% url 'jobs:offre_delete' o.pk %}" style="display:inline;" onsubmit="event.preventDefault(); const form = this; aptusConfirm('Supprimer cette offre ?', 'Cette action supprimera définitivement l\'offre « {{ o.titre|escapejs }} ».', 'Oui, supprimer', 'danger').then(ok => { if (ok) form.submit(); });">
+                  {% csrf_token %}
+                  <button type="submit" class="hr-action-icon-btn danger" title="Supprimer l'offre">
+                    <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12 py-5 text-center text-secondary">
+          <i data-lucide="briefcase" style="width: 48px; height: 48px; color: var(--text-tertiary); margin-bottom: 12px;"></i>
+          <h4 class="h5 fw-bold mb-1">Aucune offre trouvée</h4>
+          <p class="text-tertiary small mb-3">Commencez par publier votre première offre d'emploi.</p>
+          <a href="{% url 'jobs:offre_create' %}" class="btn btn-primary" style="border-radius: 12px;">+ Poster une offre</a>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- List View (Hidden by default) -->
+      <div id="hr-list-container" class="d-flex flex-column gap-2 d-none">
+        {% for o in offres %}
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 hr-list-row">
+          
+          <!-- Left: Thumbnail + Title + Status + Meta -->
+          <div class="d-flex align-items-center gap-3 flex-grow-1 overflow-hidden flex-wrap flex-lg-nowrap">
+            <img src="{{ o.card_image }}" alt="{{ o.titre }}" style="width: 112px; height: 68px; object-fit: cover; border-radius: 10px; flex-shrink: 0;">
+            
+            <div class="d-flex align-items-center gap-3 flex-wrap flex-grow-1 min-w-0">
+              <span class="fw-bold text-truncate" style="color: var(--text-primary); font-size: 0.96rem; max-width: 240px;" title="{{ o.titre }}">{{ o.titre }}</span>
+
+              {% if o.is_expired %}
+                <span style="background: #f3e8ff; color: #7e22ce; font-size: 0.74rem; font-weight: 700; padding: 0.22rem 0.65rem; border-radius: 999px; flex-shrink: 0;">Expiré</span>
+              {% else %}
+                <span style="background: #e0f2fe; color: #0284c7; font-size: 0.74rem; font-weight: 700; padding: 0.22rem 0.65rem; border-radius: 999px; flex-shrink: 0;">Actif</span>
+              {% endif %}
+
+              <span class="d-inline-flex align-items-center gap-1 text-secondary" style="font-size: 0.82rem; flex-shrink: 0;">
+                <i data-lucide="folder" style="width: 14px; height: 14px;"></i>
+                <span>{{ o.domaine|default:'Emploi' }}</span>
+              </span>
+
+              {% if o.salaire %}
+              <span class="d-inline-flex align-items-center gap-1" style="font-size: 0.8rem; flex-shrink: 0;">
+                <i data-lucide="banknote" style="width: 14px; height: 14px; color: var(--text-secondary);"></i>
+                <span style="background: #d1fae5; color: #059669; font-weight: 700; padding: 0.18rem 0.6rem; border-radius: 8px;">{{ o.salaire|floatformat:0 }} TND</span>
+              </span>
+              {% endif %}
+
+              <span class="d-inline-flex align-items-center gap-1 text-secondary" style="font-size: 0.8rem; flex-shrink: 0;">
+                <i data-lucide="calendar" style="width: 14px; height: 14px;"></i>
+                <span>{% if o.date_expir %}{{ o.date_expir|date:"Y-m-d" }}{% else %}{{ o.date_publication|date:"Y-m-d" }}{% endif %}</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Right: Action Buttons -->
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <a href="{% url 'jobs:offre_update' o.pk %}" class="hr-action-icon-btn" title="Modifier l'offre">
+              <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+            </a>
+            <a href="{% url 'jobs:entreprise_candidatures' %}?offre_id={{ o.pk }}" class="hr-action-icon-btn" title="Voir les candidatures ({{ o.nb_candidats }})">
+              <i data-lucide="users" style="width: 15px; height: 15px;"></i>
+            </a>
+            <form method="POST" action="{% url 'jobs:offre_delete' o.pk %}" style="display:inline;" onsubmit="event.preventDefault(); const form = this; aptusConfirm('Supprimer cette offre ?', 'Cette action supprimera définitivement l\'offre « {{ o.titre|escapejs }} ».', 'Oui, supprimer', 'danger').then(ok => { if (ok) form.submit(); });">
+              {% csrf_token %}
+              <button type="submit" class="hr-action-icon-btn danger" title="Supprimer l'offre">
+                <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
+              </button>
+            </form>
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination (9 offres par page) -->
+      {% if page_obj.has_other_pages %}
+      <nav aria-label="Pagination des postes" class="mt-5 d-flex justify-content-center">
+        <ul class="pagination pagination-md gap-1">
+          {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link rounded-3" href="?page={{ page_obj.previous_page_number }}{% if statut %}&statut={{ statut }}{% endif %}{% if type_poste %}&type_poste={{ type_poste }}{% endif %}{% if query %}&q={{ query }}{% endif %}" aria-label="Précédent">
+                <i data-lucide="chevron-left" style="width: 16px; height: 16px;"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link rounded-3"><i data-lucide="chevron-left" style="width: 16px; height: 16px;"></i></span>
+            </li>
+          {% endif %}
+
+          {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+              <li class="page-item active"><span class="page-link rounded-3 fw-bold">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+              <li class="page-item">
+                <a class="page-link rounded-3" href="?page={{ num }}{% if statut %}&statut={{ statut }}{% endif %}{% if type_poste %}&type_poste={{ type_poste }}{% endif %}{% if query %}&q={{ query }}{% endif %}">{{ num }}</a>
+              </li>
+            {% endif %}
           {% endfor %}
-        </tbody>
-      </table>
+
+          {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link rounded-3" href="?page={{ page_obj.next_page_number }}{% if statut %}&statut={{ statut }}{% endif %}{% if type_poste %}&type_poste={{ type_poste }}{% endif %}{% if query %}&q={{ query }}{% endif %}" aria-label="Suivant">
+                <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link rounded-3"><i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i></span>
+            </li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+
     </div>
   </div>
+
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-  if (window.lucide) lucide.createIcons();
+  function setHrView(mode) {
+    const grid = document.getElementById('hr-grid-container');
+    const list = document.getElementById('hr-list-container');
+    const btnGrid = document.getElementById('btn-grid-view');
+    const btnList = document.getElementById('btn-list-view');
+    if (mode === 'list') {
+      grid.classList.add('d-none');
+      list.classList.remove('d-none');
+      btnGrid.classList.remove('active');
+      btnList.classList.add('active');
+    } else {
+      list.classList.add('d-none');
+      grid.classList.remove('d-none');
+      btnList.classList.remove('active');
+      btnGrid.classList.add('active');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.lucide) lucide.createIcons();
+
+    const searchInput = document.querySelector('.hr-search-box input[name="q"]');
+    const searchForm = searchInput ? searchInput.closest('form') : null;
+    if (searchInput && searchForm) {
+      let searchTimer = null;
+      searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+          const params = new URLSearchParams(new FormData(searchForm));
+          const url = window.location.pathname + '?' + params.toString();
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok) return;
+            const html = await resp.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            const newGrid = doc.getElementById('hr-grid-container');
+            const curGrid = document.getElementById('hr-grid-container');
+            if (newGrid && curGrid) curGrid.innerHTML = newGrid.innerHTML;
+
+            const newList = doc.getElementById('hr-list-container');
+            const curList = document.getElementById('hr-list-container');
+            if (newList && curList) curList.innerHTML = newList.innerHTML;
+
+            const newCount = doc.querySelector('.hr-count-pill');
+            const curCount = document.querySelector('.hr-count-pill');
+            if (newCount && curCount) curCount.innerHTML = newCount.innerHTML;
+
+            const newNav = doc.querySelector('nav[aria-label="Pagination des postes"]');
+            const curNav = document.querySelector('nav[aria-label="Pagination des postes"]');
+            if (curNav && newNav) {
+              curNav.innerHTML = newNav.innerHTML;
+            } else if (curNav && !newNav) {
+              curNav.remove();
+            } else if (!curNav && newNav && curList) {
+              curList.parentElement.appendChild(newNav);
+            }
+
+            window.history.replaceState({}, '', url);
+            if (window.lucide) lucide.createIcons();
+          } catch (e) {
+            console.error(e);
+          }
+        }, 300);
+      });
+    }
+  });
 </script>
 {% endblock %}

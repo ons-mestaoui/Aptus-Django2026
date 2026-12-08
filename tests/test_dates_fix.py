@@ -6,7 +6,7 @@ from django.utils import timezone
 from accounts.models import Utilisateur, Entreprise
 from jobs.models import OffreEmploi
 from jobs.forms import OffreEmploiForm
-from training.models import Formation
+from training.models import Formation, Domaine
 from training.forms import FormationForm
 
 
@@ -63,7 +63,7 @@ class DatePreservationOnEditTests(TestCase):
         self.formation = Formation.objects.create(
             titre="Architecture Django",
             description="<p>Programme avancé</p>",
-            domaine="Développement Web",
+            domaine=Domaine.objects.get_or_create(nom="Développement Web")[0],
             niveau="Avancé",
             duree="16h",
             date_formation=self.formation_start,
@@ -192,7 +192,7 @@ class DatePreservationOnEditTests(TestCase):
         f = Formation.objects.create(
             titre="Formation TZ",
             description="Test TZ",
-            domaine="Cloud",
+            domaine=Domaine.objects.get_or_create(nom="Cloud")[0],
             niveau="Intermédiaire",
             date_formation=utc_start,
             date_fin=utc_end,
@@ -225,7 +225,7 @@ class DatePreservationOnEditTests(TestCase):
             {
                 "titre": "Architecture Django & Celery",
                 "description": "<p>Programme mis à jour</p>",
-                "domaine": self.formation.domaine,
+                "domaine": self.formation.domaine_id,
                 "niveau": self.formation.niveau,
                 "duree": "20h",
                 "date_formation": expected_start,
@@ -265,7 +265,7 @@ class DatePreservationOnEditTests(TestCase):
             {
                 "titre": "Architecture Django Front Route",
                 "description": "<p>Programme mis à jour</p>",
-                "domaine": self.formation.domaine,
+                "domaine": self.formation.domaine_id,
                 "niveau": self.formation.niveau,
                 "duree": "18h",
                 "date_formation": expected_start,
@@ -315,7 +315,7 @@ class DatePreservationOnEditTests(TestCase):
             {
                 "titre": "Formation Passée Corrigée",
                 "description": "<p>Typo corrigée</p>",
-                "domaine": self.formation.domaine,
+                "domaine": self.formation.domaine_id,
                 "niveau": self.formation.niveau,
                 "duree": self.formation.duree,
                 "date_formation": rendered_start,
@@ -336,7 +336,7 @@ class DatePreservationOnEditTests(TestCase):
             data={
                 "titre": "Architecture Django",
                 "description": "<p>Test</p>",
-                "domaine": "Web",
+                "domaine": Domaine.objects.get_or_create(nom="Web")[0].pk,
                 "niveau": "Avancé",
                 "duree": "10h",
                 "date_formation": past_new,
@@ -355,7 +355,7 @@ class DatePreservationOnEditTests(TestCase):
             data={
                 "titre": "Architecture Django",
                 "description": "<p>Test</p>",
-                "domaine": "Web",
+                "domaine": Domaine.objects.get_or_create(nom="Web")[0].pk,
                 "niveau": "Avancé",
                 "duree": "10h",
                 "date_formation": valid_start,
