@@ -1,5 +1,6 @@
 Django>=4.2,<6.0
 Pillow>=9.0.0
 bcrypt>=4.0.0
+segno>=1.6
 # Optional (only for Playwright UI tests: pip install playwright && playwright install chromium)
 # playwright>=1.40.0

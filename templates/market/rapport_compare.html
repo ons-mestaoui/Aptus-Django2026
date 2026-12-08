@@ -1,0 +1,97 @@
+{% extends 'layout_front.html' %}
+{% load static %}
+
+{% block title %}Comparer &mdash; Veille du Marché{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/veille.css' %}">{% endblock %}
+
+{% block content %}
+<div class="container py-4 vm-page">
+  <div class="mb-3 vm-noprint">
+    <a href="{% url 'market:rapport_list' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i><span>Retour à la veille</span>
+    </a>
+  </div>
+  <header class="vm-header">
+    <div>
+      <h1><i data-lucide="columns-2"></i> Comparer</h1>
+      <p>Deux {% if dim == 'region' %}régions{% else %}secteurs{% endif %} côte à côte : salaires, demande, tendances et derniers rapports.</p>
+    </div>
+  </header>
+
+  <form class="vm-search vm-noprint" method="get" action="{% url 'market:rapport_compare' %}">
+    <div class="vm-search__row vm-compare__row">
+      <select name="dim" aria-label="Dimension" onchange="this.form.a.value='';this.form.b.value='';this.form.submit()">
+        <option value="region" {% if dim == 'region' %}selected{% endif %}>Comparer des régions</option>
+        <option value="secteur" {% if dim == 'secteur' %}selected{% endif %}>Comparer des secteurs</option>
+      </select>
+      <select name="a" aria-label="Premier élément">
+        <option value="">— Choisir —</option>
+        {% for o in options %}<option value="{{ o }}" {% if a == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      </select>
+      <span class="vm-compare__vs">vs</span>
+      <select name="b" aria-label="Second élément">
+        <option value="">— Choisir —</option>
+        {% for o in options %}<option value="{{ o }}" {% if b == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Comparer</button>
+    </div>
+  </form>
+
+  {% if side_a and side_b %}
+  {% if side_a.nb == 0 or side_b.nb == 0 %}
+  <div class="vm-empty"><h4>Aucun rapport pour « {% if side_a.nb == 0 %}{{ side_a.label }}{% else %}{{ side_b.label }}{% endif %} »</h4><p>Choisissez une autre valeur.</p></div>
+  {% else %}
+  {% if delta is not None %}
+  <p class="vm-compare__delta">
+    {% if delta > 0 %}<strong>{{ side_a.label }}</strong> paie en moyenne <b>{{ delta }} TND</b> de plus que <strong>{{ side_b.label }}</strong>.
+    {% elif delta < 0 %}<strong>{{ side_b.label }}</strong> paie en moyenne <b>{{ delta|cut:"-" }} TND</b> de plus que <strong>{{ side_a.label }}</strong>.
+    {% else %}Les salaires moyens sont identiques.{% endif %}
+  </p>
+  {% endif %}
+
+  <div class="vm-compare">
+    {% include 'market/_compare_col.html' with s=side_a %}
+    {% include 'market/_compare_col.html' with s=side_b %}
+  </div>
+
+  <div class="card p-4 vm-panel mt-4">
+    <h5 class="vm-panel__title"><i data-lucide="bar-chart-3"></i> Fourchettes de salaire (TND)</h5>
+    <div id="vm-compare-chart" class="vm-history" role="img" aria-label="Salaires minimum, moyen et maximum des deux éléments comparés"></div>
+    {{ chart|json_script:"vm-compare-data" }}
+  </div>
+  {% endif %}
+  {% elif a or b %}
+  <div class="vm-empty"><h4>Choisissez les deux éléments à comparer.</h4></div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>if (window.lucide) lucide.createIcons();</script>
+{% if chart %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script>
+  (() => {
+    if (typeof echarts === 'undefined') return;
+    const d = JSON.parse(document.getElementById('vm-compare-data').textContent);
+    const chart = echarts.init(document.getElementById('vm-compare-chart'));
+    chart.setOption({
+      color: ['#00b8ff', '#7c5cff', '#ff3ea5'],
+      legend: { top: 0 },
+      grid: { left: 56, right: 16, top: 36, bottom: 28 },
+      tooltip: { trigger: 'axis', valueFormatter: v => v == null ? 'N/C' : v + ' TND' },
+      xAxis: { type: 'category', data: d.labels },
+      yAxis: { type: 'value' },
+      series: [
+        { name: 'Minimum', type: 'bar', data: d.min },
+        { name: 'Moyen', type: 'bar', data: d.moy },
+        { name: 'Maximum', type: 'bar', data: d.max },
+      ],
+    });
+    addEventListener('resize', () => chart.resize());
+    addEventListener('beforeprint', () => chart.resize());
+  })();
+</script>
+{% endif %}
+{% endblock %}

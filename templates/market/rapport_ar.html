@@ -1,0 +1,92 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b18">
+<title>Hologramme AR &mdash; Aptus</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{% static 'css/veille.css' %}">
+{# MindAR 1.2.5 imports sRGBEncoding (gone since three r162): its "three" is scoped to a shim that re-exports three r170. #}
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+  },
+  "scopes": { "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/": { "three": "{% static 'js/three_mindar_shim.js' %}" } }
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #050b18; color: #d9f6ff; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+  .vm-mar { position: fixed; inset: 0; }
+  .vm-mar__view { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+  .vm-mar__intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1.5rem; text-align: center;
+    background: radial-gradient(ellipse at 50% 80%, #0b2a4a 0%, #050b18 70%); }
+  .vm-mar__intro img { width: 150px; height: 150px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0, 229, 255, .35), 0 0 30px rgba(0, 229, 255, .25); }
+  .vm-mar__intro h1 { margin: 0; font-size: 1.25rem; }
+  .vm-mar__intro p { margin: 0; max-width: 34ch; font-size: .92rem; line-height: 1.5; color: #9fdcf0; }
+  .vm-mar__start { font: 700 1.05rem system-ui, sans-serif; padding: .9rem 1.6rem; border: 0; border-radius: 14px; color: #fff; background: linear-gradient(90deg, #0891b2, #7c3aed); }
+  .vm-mar__start:disabled { opacity: .6; }
+  .vm-mar__msg { color: #ffd38a !important; }
+  .vm-mar.is-running .vm-mar__intro { display: none; }
+  .vm-mar__hint, .vm-mar__zoom { display: none; }
+  .vm-mar.is-running .vm-mar__zoom { display: flex; }
+  .vm-mar.is-running:not(.is-found) .vm-mar__hint { display: flex; }
+  .vm-mar__hint { position: absolute; left: 50%; top: max(1rem, env(safe-area-inset-top)); transform: translateX(-50%); align-items: center; gap: .6rem;
+    padding: .5rem .9rem .5rem .5rem; border-radius: 99px; background: rgba(5, 11, 24, .75); backdrop-filter: blur(6px); font-size: .9rem; white-space: nowrap; pointer-events: none; }
+  .vm-mar__hint img { width: 34px; height: 34px; border-radius: 6px; }
+  .vm-mar__zoom { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); flex-direction: column; gap: .5rem; } /* mid-edge: clear of the stats sheet */
+  .vm-mar__zoom button, .vm-mar__close { width: 48px; height: 48px; border: 1px solid rgba(0, 229, 255, .45); border-radius: 50%; font-size: 1.5rem; line-height: 1; color: #d9f6ff; background: rgba(5, 11, 24, .75); backdrop-filter: blur(6px); }
+  /* "Notes on the side": bottom sheet in portrait, right column in landscape */
+  .vm-mar__panel { position: absolute; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom)); padding: 1rem 1.1rem; border-radius: 18px;
+    background: rgba(5, 18, 38, .9); border: 1px solid rgba(0, 229, 255, .45); box-shadow: 0 0 24px rgba(0, 229, 255, .2); backdrop-filter: blur(8px); }
+  .vm-mar__panel[hidden] { display: none; }
+  .vm-mar__panel h2 { margin: 0 3rem .2rem 0; font-size: 1.2rem; }
+  .vm-mar__sal { margin: 0 0 .7rem; font-size: 1.35rem; font-weight: 800; color: #7ee7ff; }
+  .vm-mar__panel dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; margin: 0; font-size: .92rem; }
+  .vm-mar__panel dt { color: #9fdcf0; }
+  .vm-mar__panel dd { margin: 0; }
+  .vm-mar__close { position: absolute; top: .6rem; right: .6rem; width: 38px; height: 38px; font-size: 1.3rem; }
+  @media (orientation: landscape) and (min-width: 600px) {
+    .vm-mar__panel { left: auto; top: 1rem; bottom: auto; width: 280px; }
+    .vm-mar__zoom { right: auto; left: 1rem; }
+  }
+</style>
+</head>
+<body>
+<main id="vm-mar" class="vm-mar"
+      data-target-url="{% static 'img/ar/aptus-symbole.mind' %}"
+      data-geo-url="{% static 'js/tunisia_holo.json' %}" data-scene-url="{% static 'js/market_hologram.js' %}">
+  <div id="vm-mar-view" class="vm-mar__view" role="img"
+       aria-label="Caméra : la carte 3D des salaires apparaît sur le symbole Aptus. Touchez un gouvernorat pour ses chiffres."></div>
+
+  <section class="vm-mar__intro">
+    <img src="{% static 'img/ar/aptus-symbole.png' %}" alt="Le symbole Aptus à viser avec la caméra" width="150" height="150">
+    <h1>Hologramme des salaires en AR</h1>
+    <p>Lancez la caméra, puis pointez-la sur ce symbole (sur l'écran de l'ordinateur ou imprimé) : la carte apparaît dessus.</p>
+    <button type="button" id="vm-mar-start" class="vm-mar__start">Lancer la caméra</button>
+    <p id="vm-mar-msg" class="vm-mar__msg" role="status" hidden></p>
+  </section>
+
+  <p class="vm-mar__hint"><img src="{% static 'img/ar/aptus-symbole.png' %}" alt="" width="34" height="34"> Pointez la caméra sur le symbole Aptus</p>
+  <div class="vm-mar__zoom">
+    <button type="button" id="vm-mar-in" aria-label="Agrandir la carte">+</button>
+    <button type="button" id="vm-mar-out" aria-label="Réduire la carte">&minus;</button>
+  </div>
+
+  <aside id="vm-mar-panel" class="vm-mar__panel" aria-live="polite" hidden>
+    <button type="button" class="vm-mar__close" aria-label="Fermer">&times;</button>
+    <h2 data-f="region"></h2>
+    <p class="vm-mar__sal" data-f="salaire"></p>
+    <dl>
+      <dt>Rapports</dt><dd data-f="nb"></dd>
+      <dt>Tendance</dt><dd data-f="tendance"></dd>
+      <dt>Secteur principal</dt><dd data-f="secteur"></dd>
+    </dl>
+  </aside>
+</main>
+{{ region_stats|json_script:"region-stats-update" }}
+<script type="module" src="{% static 'js/market_hologram_marker.js' %}"></script>
+</body>
+</html>

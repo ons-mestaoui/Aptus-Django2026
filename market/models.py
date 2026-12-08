@@ -27,6 +27,12 @@ class RapportMarche(models.Model):
         verbose_name = 'Rapport Marché'
         verbose_name_plural = 'Rapports Marché'
 
+    @property
+    def tendance_bucket(self):
+        """'hausse' | 'baisse' | 'stable' : "Forte hausse (+7.4%)" counts as hausse."""
+        t = (self.tendance_generale or '').lower()
+        return 'hausse' if 'hausse' in t else 'baisse' if 'baisse' in t else 'stable'
+
     def __str__(self):
         return f"{self.titre} ({self.region or 'National'})"
 

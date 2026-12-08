@@ -1,4 +1,9 @@
+import mimetypes
 from pathlib import Path
+
+# On Windows, Python reads .js as text/plain from the registry; ES module scripts
+# (static/js/market_hologram.js) are refused unless the server says text/javascript.
+mimetypes.add_type('text/javascript', '.js', True)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -107,6 +112,9 @@ def _load_env_file(path):
                 os.environ.setdefault(k.strip(), v.strip().strip('"\''))
 
 _load_env_file(BASE_DIR / '.env')
+
+# Public https base of the dev server for the phone AR QR code (VS Code port forwarding...); optional
+AR_PUBLIC_URL = os.environ.get('AR_PUBLIC_URL', '').rstrip('/')
 
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14   # "Se souvenir de moi" : 14 jours
 SESSION_COOKIE_HTTPONLY = True

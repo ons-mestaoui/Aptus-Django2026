@@ -1,0 +1,13 @@
+{# One side of the comparison; `s` comes from market.stats.compare_side. #}
+<section class="vm-compare__col">
+  <h2>{{ s.label }}</h2>
+  <dl>
+    <dt>Rapports</dt><dd>{{ s.nb }}</dd>
+    <dt>Salaire moyen</dt><dd>{% if s.salaire_moyen is not None %}{{ s.salaire_moyen|floatformat:"0" }} TND{% else %}N/C{% endif %}</dd>
+    <dt>Fourchette moyenne</dt><dd>{% if s.salaire_min is not None %}{{ s.salaire_min|floatformat:"0" }} &ndash; {{ s.salaire_max|floatformat:"0" }} TND{% else %}N/C{% endif %}</dd>
+    <dt>Demande (1-4)</dt><dd>{% if s.demande is not None %}{{ s.demande|floatformat:"1" }}{% else %}N/C{% endif %}</dd>
+    <dt>Tendances</dt><dd>&#9650; {{ s.split.hausse }} &nbsp; &#9644; {{ s.split.stable }} &nbsp; &#9660; {{ s.split.baisse }}</dd>
+  </dl>
+  <h3>Derniers rapports</h3>
+  <ul>{% for r in s.rapports %}<li><a href="{% url 'market:rapport_detail' r.pk %}">{{ r.titre }}</a></li>{% endfor %}</ul>
+</section>

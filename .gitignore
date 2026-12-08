@@ -39,3 +39,4 @@ media/
 
 # Secrets locaux (SMTP, OAuth)
 .env
+.ar_tunnel_url

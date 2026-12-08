@@ -47,7 +47,8 @@ def admin_dashboard(request):
 
 def login_view(request):
     """Page de Connexion Split-Screen Aptus avec support Démo & Authentification par Rôle"""
-    if settings.DEBUG and request.GET.get('demo'):
+    # ?demo= logs in without a password: local use only, never through a public tunnel (manage.py ar_tunnel adds X-Forwarded-For)
+    if settings.DEBUG and request.GET.get('demo') and 'HTTP_X_FORWARDED_FOR' not in request.META:
         demo_role = request.GET.get('demo', '').lower()
         if demo_role == 'admin':
             admin_user = Utilisateur.objects.filter(role='Admin').first()

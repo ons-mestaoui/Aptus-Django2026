@@ -1,0 +1,38 @@
+{# Swapped in by the live search (XHR) and included by rapport_list.html. #}
+{{ region_stats|json_script:"region-stats-update" }}
+{% for r in rapports %}
+<article class="vm-card">
+  {% if r.image_couverture %}<a href="{% url 'market:rapport_detail' r.pk %}" class="vm-card__cover" tabindex="-1" aria-hidden="true"><img src="{{ r.image_couverture }}" alt="" loading="lazy" width="1200" height="630"></a>{% endif %}
+  <div class="vm-card__top">
+    <span class="badge badge-primary">{{ r.secteur_principal|default:'Marché' }}</span>
+    <span class="vm-card__region"><i data-lucide="map-pin"></i> {{ r.region|default:'Global' }}</span>
+  </div>
+  <h3 class="vm-card__title"><a href="{% url 'market:rapport_detail' r.pk %}">{{ r.titre }}</a></h3>
+  <p class="vm-card__meta">{{ r.auteur|default:'Analyste Aptus' }}{% if r.date_publication %} &bull; {{ r.date_publication|date:"d/m/Y" }}{% endif %}</p>
+  <p class="vm-card__desc">{{ r.description|truncatewords:24|default:'Analyse des tensions de recrutement et des compétences émergentes.' }}</p>
+  <div class="vm-card__stats">
+    <div>
+      <span class="vm-card__label">Salaire moyen</span>
+      <strong class="vm-card__salary">{% if r.salaire_moyen_global is not None %}{{ r.salaire_moyen_global|floatformat:"-2" }} TND{% else %}N/C{% endif %}</strong>
+    </div>
+    <div class="vm-demand" title="Demande : {{ r.niveau_demande_global|default:'N/C' }} / 4">
+      <span class="vm-card__label">Demande</span>
+      <span class="vm-demand__dots">
+        <i class="{% if r.niveau_demande_global >= 1 %}on{% endif %}"></i><i class="{% if r.niveau_demande_global >= 2 %}on{% endif %}"></i><i class="{% if r.niveau_demande_global >= 3 %}on{% endif %}"></i><i class="{% if r.niveau_demande_global >= 4 %}on{% endif %}"></i>
+      </span>
+    </div>
+    <span class="vm-trend vm-trend--{{ r.tendance_bucket }}">
+      {% if r.tendance_bucket == 'hausse' %}&#9650;{% elif r.tendance_bucket == 'baisse' %}&#9660;{% else %}&#9644;{% endif %}
+      {{ r.tendance_generale|default:'Stable' }}
+    </span>
+  </div>
+  <a href="{% url 'market:rapport_detail' r.pk %}" class="btn btn-sm btn-primary vm-card__cta">Consulter l'analyse <i data-lucide="arrow-right"></i></a>
+</article>
+{% empty %}
+<div class="vm-empty">
+  <i data-lucide="search-x"></i>
+  <h4>Aucun rapport ne correspond à votre recherche</h4>
+  <p>Essayez d'autres mots-clés ou retirez un filtre.</p>
+  <button type="button" class="btn btn-sm btn-primary" data-vm-reset>Réinitialiser les filtres</button>
+</div>
+{% endfor %}

@@ -3,13 +3,16 @@
 
 {% block title %}{{ rapport.titre }} — Rapport de Marché{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/veille.css' %}">{% endblock %}
+
 {% block content %}
-<div class="container py-4">
-  <div class="mb-4">
+<div class="container py-4 vm-page vm-detail">
+  <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2 vm-noprint">
     <a href="{% url 'market:rapport_list' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none;">
       <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
       <span>Retour aux rapports de marché</span>
     </a>
+    <button type="button" class="btn btn-sm btn-secondary" onclick="window.print()"><i data-lucide="printer"></i> Imprimer / PDF</button>
   </div>
 
   <div class="row g-4">
@@ -58,7 +61,7 @@
           </div>
           {% endif %}
           {% if '<' in rapport.contenu_detaille and '>' in rapport.contenu_detaille %}
-          <div class="rapport-rich-body" style="color:var(--text-secondary); line-height:1.75; font-size:1rem;">{{ rapport.contenu_detaille|safe }}</div>
+          <div class="rapport-rich-body" style="color:var(--text-secondary); line-height:1.75; font-size:1rem;">{{ contenu_sanitized|safe }}</div>
           {% else %}
           <div style="white-space: pre-line; color:var(--text-secondary); line-height:1.75; font-size:1rem;">{{ rapport.contenu_detaille }}</div>
           {% endif %}
@@ -67,8 +70,16 @@
         {% endif %}
       </div>
 
+      {% if historique|length > 1 %}
+      <div class="card p-4 mb-4 vm-panel">
+        <h5 class="vm-panel__title"><i data-lucide="trending-up"></i> Évolution du salaire moyen : {{ rapport.secteur_principal }}</h5>
+        <div id="vm-history" class="vm-history" role="img" aria-label="Courbe du salaire moyen mensuel du secteur"></div>
+        {{ historique|json_script:"vm-history-data" }}
+      </div>
+      {% endif %}
+
       <!-- Références & Sources -->
-      <div class="card p-4 mb-4" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px; box-shadow:0 10px 40px rgba(0,0,0,0.05);">
+      <div class="card p-4 mb-4 vm-panel">
         <div class="p-2 mb-3 d-flex justify-content-between align-items-center border-bottom" style="border-color:var(--border-color-light) !important;">
           <h5 class="fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);">
             <i data-lucide="book-open" style="width:18px;height:18px;color:var(--accent-primary);"></i>
@@ -87,7 +98,7 @@
               {% endif %}
             </div>
             {% if ref.url_source %}
-            <a href="{{ ref.url_source }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-1" style="border-radius:8px;">
+            <a href="{{ ref.url_source }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-1 vm-noprint" style="border-radius:8px;">
               <span>Consulter la source</span>
               <i data-lucide="external-link" style="width:14px;height:14px;"></i>
             </a>
@@ -101,12 +112,34 @@
         </div>
         {% endif %}
       </div>
+
+      {% if similaires %}
+      <section class="mb-4 vm-noprint">
+        <h5 class="vm-panel__title"><i data-lucide="layers"></i> Rapports similaires</h5>
+        <div class="vm-related">
+          {% for s in similaires %}
+          <a class="vm-related__card" href="{% url 'market:rapport_detail' s.pk %}">
+            <span class="badge badge-primary">{{ s.secteur_principal|default:'Marché' }}</span>
+            <strong>{{ s.titre }}</strong>
+            <small>{{ s.region|default:'Global' }} &bull; {% if s.salaire_moyen_global is not None %}{{ s.salaire_moyen_global|floatformat:"-2" }} TND{% else %}N/C{% endif %}</small>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
     </div>
 
     <!-- Sidebar Column: Stats -->
     <div class="col-lg-4">
-      <div class="card p-4 mb-4" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:24px; box-shadow:0 10px 40px rgba(0,0,0,0.06);">
+      <div class="card p-4 mb-4 vm-panel">
         <h5 class="fw-bold mb-3 pb-2 border-bottom" style="color:var(--text-primary); border-color:var(--border-color-light) !important;">Statistiques Salariales</h5>
+
+        {% if moy_pct is not None %}
+        <div class="vm-range" role="img" aria-label="Fourchette de salaire : {{ rapport.salaire_min_global|floatformat:'-2' }} à {{ rapport.salaire_max_global|floatformat:'-2' }} TND, moyenne {{ rapport.salaire_moyen_global|floatformat:'-2' }}">
+          <div class="vm-range__bar"><span class="vm-range__mark" style="left:{{ moy_pct }}%"></span></div>
+          <div class="vm-range__ends"><span>{{ rapport.salaire_min_global|floatformat:"-2" }}</span><span>{{ rapport.salaire_max_global|floatformat:"-2" }} TND</span></div>
+        </div>
+        {% endif %}
 
         <div class="d-flex flex-column gap-3">
           <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color-light);">
@@ -126,11 +159,14 @@
 
           <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color-light);">
             <div class="text-secondary small mb-1">Tendance Globale du Marché</div>
-            <div><span class="badge badge-success">{{ rapport.tendance_generale|default:'Stable' }}</span></div>
+            <div><span class="vm-trend vm-trend--{{ rapport.tendance_bucket }}">{{ rapport.tendance_generale|default:'Stable' }}</span></div>
           </div>
 
           <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color-light);">
             <div class="text-secondary small mb-1">Niveau de Demande</div>
+            <div class="vm-gauge" aria-hidden="true">
+              <i class="{% if rapport.niveau_demande_global >= 1 %}on{% endif %}"></i><i class="{% if rapport.niveau_demande_global >= 2 %}on{% endif %}"></i><i class="{% if rapport.niveau_demande_global >= 3 %}on{% endif %}"></i><i class="{% if rapport.niveau_demande_global >= 4 %}on{% endif %}"></i>
+            </div>
             <div class="fw-bold" style="color:var(--text-primary);">
               {% if rapport.niveau_demande_global == 1 %}
                 1 — Faible
@@ -149,6 +185,34 @@
           </div>
         </div>
       </div>
+
+      {% if offres_liees %}
+      <div class="card p-4 mb-4 vm-panel vm-noprint">
+        <h5 class="vm-panel__title"><i data-lucide="briefcase"></i> Offres liées à ce secteur</h5>
+        <div class="vm-list">
+          {% for o in offres_liees %}
+          <a href="{% url 'jobs:offre_detail' o.pk %}">
+            <strong>{{ o.titre }}</strong>
+            <small>{{ o.entreprise.raison_sociale|default:o.entreprise.utilisateur.nom }} &bull; {{ o.domaine|default:'' }}{% if o.salaire %} &bull; {{ o.salaire|floatformat:"-2" }} TND{% endif %}</small>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if formations_liees %}
+      <div class="card p-4 mb-4 vm-panel vm-noprint">
+        <h5 class="vm-panel__title"><i data-lucide="graduation-cap"></i> Se former pour ce secteur</h5>
+        <div class="vm-list">
+          {% for f in formations_liees %}
+          <a href="{% url 'training:formation_detail' f.pk %}">
+            <strong>{{ f.titre }}</strong>
+            <small>{{ f.domaine.nom|default:'' }} &bull; {{ f.niveau }}</small>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
     </div>
   </div>
 </div>
@@ -156,8 +220,28 @@
 
 {% block extra_js %}
 <script>
-  if (window.lucide) {
-    lucide.createIcons();
-  }
+  if (window.lucide) { lucide.createIcons(); }
 </script>
+{% if historique|length > 1 %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script>
+  (() => {
+    if (typeof echarts === 'undefined') return;
+    const data = JSON.parse(document.getElementById('vm-history-data').textContent);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim() || '#6B34A3';
+    const chart = echarts.init(document.getElementById('vm-history'));
+    chart.setOption({
+      grid: { left: 52, right: 36, top: 16, bottom: 28 }, // right margin keeps the last x label ("2026-12") from being clipped
+      tooltip: { trigger: 'axis', valueFormatter: v => v + ' TND' },
+      xAxis: { type: 'category', data: data.map(d => d[0]), boundaryGap: false },
+      yAxis: { type: 'value', scale: true, axisLabel: { formatter: '{value}' } },
+      series: [{ type: 'line', smooth: true, symbolSize: 8, data: data.map(d => d[1]),
+                 lineStyle: { width: 3, color: accent }, itemStyle: { color: accent },
+                 areaStyle: { color: accent, opacity: 0.12 } }],
+    });
+    addEventListener('resize', () => chart.resize());
+    addEventListener('beforeprint', () => chart.resize());
+  })();
+</script>
+{% endif %}
 {% endblock %}

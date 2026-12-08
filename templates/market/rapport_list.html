@@ -3,112 +3,266 @@
 
 {% block title %}Veille du Marché &mdash; Aptus Intelligence{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/veille.css' %}">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+{% endblock %}
+
 {% block content %}
-<div class="container py-4">
-  <!-- Header -->
-  <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container py-4 vm-page">
+  <header class="vm-header">
     <div>
-      <h1 class="h2 fw-bold mb-1 d-flex align-items-center gap-2" style="color: var(--text-primary); letter-spacing: -0.5px;">
-        <i data-lucide="line-chart" style="width: 28px; height: 28px; color: var(--accent-primary);"></i>
-        <span>Veille du Marché</span>
-      </h1>
-      <p class="text-secondary mb-0">Rapports, analyses sectorielles et données en temps réel du marché de l'emploi.</p>
+      <h1><i data-lucide="line-chart"></i> Veille du Marché</h1>
+      <p>Rapports sectoriels et salaires par gouvernorat, calculés à partir des rapports publiés et des offres de la plateforme.</p>
     </div>
-  </div>
+    <a href="{% url 'market:rapport_compare' %}" class="btn btn-sm btn-secondary"><i data-lucide="columns-2"></i> Comparer</a>
+  </header>
 
-  <!-- Phase 1: L'Écho IA (Pulse Ticker) -->
-  <div class="p-3 mb-4 rounded-4 d-flex align-items-center gap-3 text-white" style="background: linear-gradient(135deg, #6B34A3 0%, #00A3DA 100%); box-shadow: 0 4px 15px rgba(107, 52, 163, 0.2);">
-    <div class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded-pill fw-bold text-nowrap" style="background: rgba(255,255,255,0.2); font-size: 0.85rem;">
-      <i data-lucide="zap" style="width: 16px; height: 16px;"></i>
-      <span>L'Écho IA</span>
-    </div>
-    <div class="text-truncate small" style="opacity: 0.95;">
-      Marché Tech en croissance +12.1% &bull; Forte demande en Python, React, Cloud &bull; Salaires moyens constatés: 2 800 TND
-    </div>
-  </div>
-
-  <!-- Sector Filter Chips -->
-  <div class="d-flex flex-wrap gap-2 mb-4">
-    <button class="btn btn-sm btn-primary rounded-pill px-3">Tous les secteurs</button>
-    <button class="btn btn-sm btn-secondary rounded-pill px-3">Tech &amp; IT</button>
-    <button class="btn btn-sm btn-secondary rounded-pill px-3">Data Science &amp; IA</button>
-    <button class="btn btn-sm btn-secondary rounded-pill px-3">Finance &amp; Audit</button>
-    <button class="btn btn-sm btn-secondary rounded-pill px-3">Ingénierie</button>
-  </div>
-
-  <!-- 2-Column Layout -->
-  <div class="row g-4">
-    <!-- Left Column: Reports Feed -->
-    <div class="col-lg-8">
-      <div class="d-flex flex-column gap-4">
-        {% for r in rapports %}
-        <div class="card-flat p-4" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: var(--shadow-sm);">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="badge badge-primary">{{ r.secteur_principal|default:'Marché Tech' }}</span>
-            <span class="text-secondary small d-flex align-items-center gap-1">
-              <i data-lucide="map-pin" style="width: 13px; height: 13px;"></i> {{ r.region|default:'Global' }}
-            </span>
-          </div>
-
-          <h3 class="h5 fw-bold mb-2" style="color: var(--text-primary);">
-            <a href="{% url 'market:rapport_detail' r.pk %}" style="color: inherit; text-decoration: none;">{{ r.titre }}</a>
-          </h3>
-          <p class="text-secondary small mb-3">Rédigé par: {{ r.auteur|default:'Analyste Aptus' }} &bull; {{ r.date_publication|date:"d/m/Y" }}</p>
-
-          <p class="text-secondary small mb-3" style="line-height: 1.6;">
-            {{ r.description|truncatewords:25|default:'Analyse approfondie des tensions de recrutement et compétences émergentes.' }}
-          </p>
-
-          <div class="p-2 rounded mb-3 d-flex justify-content-between align-items-center small" style="background: var(--bg-secondary);">
-            <span class="d-flex align-items-center gap-1">
-              <i data-lucide="wallet" style="width: 14px; height: 14px; color: var(--accent-secondary);"></i>
-              <strong>Moy: {% if r.salaire_moyen_global is not None %}{{ r.salaire_moyen_global|floatformat:"-2" }} TND{% else %}N/C{% endif %}</strong>
-            </span>
-            <span class="badge badge-success">{{ r.tendance_generale|default:'En hausse' }}</span>
-          </div>
-
-          <div class="pt-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--border-color-light) !important;">
-            <a href="{% url 'market:rapport_detail' r.pk %}" class="btn btn-sm btn-primary" style="border-radius: 8px;">
-              <span>Consulter l'analyse complète</span>
-              <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i>
-            </a>
-          </div>
-        </div>
-        {% empty %}
-        <div class="card-flat p-5 text-center" style="background: var(--bg-card); border: 2px dashed var(--border-color); border-radius: 20px;">
-          <i data-lucide="line-chart" style="width: 48px; height: 48px; color: var(--text-tertiary); margin-bottom: 12px;"></i>
-          <h4 class="h5 fw-bold mb-1">Aucun rapport de marché disponible</h4>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-
-    <!-- Right Column: Sidebar Stats -->
-    <div class="col-lg-4">
-      <div class="card-flat p-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: var(--shadow-sm);">
-        <h3 class="h6 fw-bold mb-3 pb-2 border-bottom" style="color: var(--text-primary);">Statistiques Clés du Marché</h3>
-        <div class="d-flex flex-column gap-3">
-          <div class="p-3 rounded-3" style="background: var(--bg-secondary);">
-            <span class="text-secondary small d-block">Salaire Médian Ingénieur</span>
-            <strong class="fs-5 text-success">2 800 TND / mois</strong>
-          </div>
-          <div class="p-3 rounded-3" style="background: var(--bg-secondary);">
-            <span class="text-secondary small d-block">Indice de Tension Recrutement</span>
-            <strong class="fs-5 text-primary">8.4 / 10</strong>
-          </div>
-          <div class="p-3 rounded-3" style="background: var(--bg-secondary);">
-            <span class="text-secondary small d-block">Compétences Top #1</span>
-            <strong class="text-dark">Python &bull; React &bull; Cloud AWS</strong>
-          </div>
-        </div>
+  {% if ticker %}
+  <div class="vm-ticker" aria-label="Derniers chiffres du marché">
+    <span class="vm-ticker__tag"><i data-lucide="activity"></i> Pouls du marché</span>
+    <div class="vm-ticker__viewport">
+      <div class="vm-ticker__track">
+        {% for item in ticker %}<span>{{ item }}</span>{% endfor %}
+        {% for item in ticker %}<span aria-hidden="true">{{ item }}</span>{% endfor %}
       </div>
     </div>
   </div>
+  {% endif %}
+
+  <section class="vm-kpis" aria-label="Indicateurs clés">
+    <div class="vm-kpi"><span>Rapports publiés</span><strong>{{ kpis.nb_rapports }}</strong></div>
+    <div class="vm-kpi"><span>Gouvernorats couverts</span><strong>{{ kpis.nb_regions }} / 24</strong></div>
+    <div class="vm-kpi"><span>Salaire médian</span><strong>{% if kpis.salaire_median is not None %}{{ kpis.salaire_median|floatformat:"0" }} TND{% else %}N/C{% endif %}</strong></div>
+    <div class="vm-kpi"><span>Secteur le plus couvert</span><strong class="vm-kpi__text">{{ kpis.top_secteur|default:'N/C' }}</strong></div>
+    <div class="vm-kpi vm-kpi--split">
+      <span>Tendances</span>
+      <div class="vm-split" role="img" aria-label="{{ kpis.split.hausse }} en hausse, {{ kpis.split.stable }} stables, {{ kpis.split.baisse }} en baisse">
+        <i class="vm-split__hausse" style="flex:{{ kpis.split.hausse }}"></i><i class="vm-split__stable" style="flex:{{ kpis.split.stable }}"></i><i class="vm-split__baisse" style="flex:{{ kpis.split.baisse }}"></i>
+      </div>
+      <small>&#9650; {{ kpis.split.hausse }} &nbsp; &#9644; {{ kpis.split.stable }} &nbsp; &#9660; {{ kpis.split.baisse }}</small>
+    </div>
+  </section>
+
+  {% if kpis.competences %}
+  <p class="vm-skills"><span>Compétences les plus demandées dans les offres :</span>
+    {% for name, n in kpis.competences %}<b>{{ name }} <em>{{ n }}</em></b>{% endfor %}
+  </p>
+  {% endif %}
+
+  <!-- Hologramme des salaires -->
+  <section class="vm-holo" aria-labelledby="vm-holo-title">
+    <div class="vm-holo__head">
+      <div>
+        <h2 id="vm-holo-title">Hologramme des salaires</h2>
+        <p>La hauteur de chaque gouvernorat suit son salaire moyen. Il suit vos filtres : choisissez un secteur pour voir où il paie le mieux.</p>
+      </div>
+      <div class="vm-holo__tools">
+        <button type="button" id="vm-ar" class="btn btn-sm btn-primary"><i data-lucide="scan-eye"></i> Mode AR</button>
+        <button type="button" id="vm-holo-reset" class="btn btn-sm btn-secondary"><i data-lucide="rotate-ccw"></i> Recentrer</button>
+      </div>
+    </div>
+    <div class="vm-holo__body">
+      <div id="vm-holo" class="vm-holo__stage" data-geo-url="{% static 'js/tunisia_holo.json' %}" data-scene-url="{% static 'js/market_hologram.js' %}"
+           role="img" aria-label="Carte 3D de la Tunisie : la hauteur de chaque gouvernorat représente le salaire moyen. La liste à droite donne les mêmes chiffres.">
+        <div id="vm-holo-tip" class="vm-tip" hidden></div>
+        <p id="vm-holo-status" class="vm-holo__status">Chargement de l'hologramme…</p>
+      </div>
+      <aside class="vm-rank-wrap" aria-label="Classement des gouvernorats par salaire moyen">
+        <h3>Top gouvernorats</h3>
+        <ol id="vm-rank" class="vm-rank"></ol>
+        <p class="vm-hint">Mode AR : scannez le QR code avec votre téléphone puis visez le symbole Aptus, la carte apparaît dessus.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Recherche dynamique -->
+  <form id="vm-form" class="vm-search" action="{% url 'market:rapport_list' %}" method="get" role="search">
+    <div class="vm-search__row">
+      <label class="vm-search__input">
+        <i data-lucide="search"></i>
+        <input type="search" name="q" value="{{ f.q }}" placeholder="Rechercher un secteur, une région, un auteur…" aria-label="Recherche" autocomplete="off">
+      </label>
+      <select name="region" aria-label="Région">
+        <option value="">Toutes les régions</option>
+        {% for r in regions %}<option value="{{ r }}" {% if f.region == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+      <select name="tendance" aria-label="Tendance">
+        <option value="">Toutes les tendances</option>
+        <option value="hausse" {% if f.tendance == 'hausse' %}selected{% endif %}>&#9650; En hausse</option>
+        <option value="stable" {% if f.tendance == 'stable' %}selected{% endif %}>&#9644; Stable</option>
+        <option value="baisse" {% if f.tendance == 'baisse' %}selected{% endif %}>&#9660; En baisse</option>
+      </select>
+      <select name="tri" aria-label="Trier par">
+        <option value="recent" {% if f.tri == 'recent' %}selected{% endif %}>Plus récents</option>
+        <option value="salaire_desc" {% if f.tri == 'salaire_desc' %}selected{% endif %}>Salaire décroissant</option>
+        <option value="salaire_asc" {% if f.tri == 'salaire_asc' %}selected{% endif %}>Salaire croissant</option>
+        <option value="demande" {% if f.tri == 'demande' %}selected{% endif %}>Demande la plus forte</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm vm-search__go">Rechercher</button>
+    </div>
+    <input type="hidden" name="secteur" value="{{ f.secteur }}">
+    <div class="vm-chips" role="group" aria-label="Filtrer par secteur">
+      <a href="{% url 'market:rapport_list' %}" class="vm-chip {% if not f.secteur %}active{% endif %}" data-secteur="">Tous les secteurs</a>
+      {% for s in secteurs %}<a href="?secteur={{ s|urlencode }}" class="vm-chip {% if f.secteur == s %}active{% endif %}" data-secteur="{{ s }}">{{ s }}</a>{% endfor %}
+    </div>
+    <div class="vm-search__foot">
+      <span id="vm-count-wrap" aria-live="polite"><strong id="vm-count">{{ total }}</strong> rapport{{ total|pluralize }}</span>
+      <span class="vm-search__links">
+        <button type="button" class="vm-link" data-vm-reset>Réinitialiser</button>
+        <a id="vm-export" class="vm-link" href="{% url 'market:rapport_export_csv' %}{% if querystring %}?{{ querystring }}{% endif %}"><i data-lucide="download"></i> Exporter en CSV</a>
+      </span>
+    </div>
+  </form>
+
+  <div id="vm-results" class="vm-grid">{% include 'market/_rapport_cards.html' %}</div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
+(() => {
+  const form = document.getElementById('vm-form');
+  const results = document.getElementById('vm-results');
+  const count = document.getElementById('vm-count');
+  const exportLink = document.getElementById('vm-export');
+  const rank = document.getElementById('vm-rank');
+  const baseExport = "{% url 'market:rapport_export_csv' %}";
+  let timer, ctrl, stats = JSON.parse(document.getElementById('region-stats-update').textContent);
+
+  const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const arrow = { hausse: '▲', baisse: '▼', stable: '▬' };
+
+  let rankFirst = true; // rows slide in once; later re-renders (live search) must not replay it
+  function renderRank() {
+    const rows = stats.filter(s => s.geo && s.salaire_moyen).slice(0, 8);
+    const current = form.region.value;
+    rank.classList.toggle('is-enter', rankFirst); rankFirst = false;
+    rank.innerHTML = rows.length ? rows.map((s, i) =>
+      `<li style="--i:${i}"><button type="button" data-region="${esc(s.region)}" class="${s.region === current ? 'active' : ''}">
+         <span class="vm-rank__n">${i + 1}</span><span class="vm-rank__name">${esc(s.region)}</span>
+         <span class="vm-rank__val">${fmt(s.salaire_moyen)} TND</span><span class="vm-rank__t vm-rank__t--${s.tendance}">${arrow[s.tendance]}</span>
+       </button></li>`).join('') : '<li class="vm-rank__empty">Aucune donnée pour ces filtres.</li>';
+  }
+
+  async function refresh() {
+    const p = new URLSearchParams(new FormData(form));
+    for (const [k, v] of [...p]) if (!v) p.delete(k);
+    const qs = p.toString();
+    ctrl && ctrl.abort(); ctrl = new AbortController();
+    results.classList.add('is-loading'); results.setAttribute('aria-busy', 'true');
+    try {
+      const res = await fetch(`${form.action}?${qs}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: ctrl.signal });
+      if (!res.ok) throw new Error(res.status);
+      results.innerHTML = await res.text();
+      count.textContent = res.headers.get('X-Total');
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+      exportLink.href = baseExport + (qs ? `?${qs}` : '');
+      stats = JSON.parse(results.querySelector('#region-stats-update').textContent);
+      renderRank();
+      document.dispatchEvent(new CustomEvent('vm:stats', { detail: stats }));
+      if (window.lucide) lucide.createIcons();
+    } catch (e) {
+      if (e.name !== 'AbortError') results.innerHTML = '<div class="vm-empty"><h4>Impossible de charger les rapports.</h4><p>Vérifiez votre connexion puis réessayez.</p></div>';
+    } finally {
+      results.classList.remove('is-loading'); results.removeAttribute('aria-busy');
+    }
+  }
+
+  function setSecteur(value) {
+    form.secteur.value = value;
+    document.querySelectorAll('.vm-chip').forEach(c => c.classList.toggle('active', c.dataset.secteur === value));
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); refresh(); });
+  form.q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 300); });
+  ['region', 'tendance', 'tri'].forEach(n => form[n].addEventListener('change', () => { renderRank(); refresh(); }));
+  document.querySelectorAll('.vm-chip').forEach(c => c.addEventListener('click', e => {
+    e.preventDefault(); setSecteur(c.dataset.secteur); refresh();
+  }));
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-vm-reset]')) {
+      form.q.value = ''; form.region.value = ''; form.tendance.value = ''; form.tri.value = 'recent'; setSecteur(''); refresh();
+    }
+    const btn = e.target.closest('#vm-rank button[data-region]');
+    if (btn) pickRegion(btn.dataset.region);
+  });
+
+  // A governorate clicked on the hologram or in the ranking toggles the region filter.
+  function pickRegion(region) {
+    const opt = [...form.region.options].find(o => o.value === region);
+    if (!opt) return;
+    form.region.value = form.region.value === region ? '' : region;
+    renderRank(); refresh();
+  }
+  document.addEventListener('hologram:region', e => pickRegion(e.detail.region));
+
+  renderRank();
   if (window.lucide) lucide.createIcons();
+})();
 </script>
+<dialog id="vm-ar-qr" class="vm-qr" aria-labelledby="vm-qr-title">
+  <form method="dialog"><button class="vm-qr__x" aria-label="Fermer">&times;</button></form>
+  <h3 id="vm-qr-title">Voir la carte en réalité augmentée</h3>
+  <div id="vm-qr-ok">
+    <div class="vm-qr__pair">
+      <figure><img id="vm-qr-img" alt="QR code à scanner avec le téléphone" width="200" height="200"><figcaption>1. Scannez</figcaption></figure>
+      <figure><a href="{% static 'img/ar/aptus-symbole.png' %}" target="_blank" rel="noopener"><img src="{% static 'img/ar/aptus-symbole.png' %}" alt="Symbole Aptus : la carte apparaît dessus dans la caméra (ouvrir en grand)" width="200" height="200"></a><figcaption>2. Visez ce symbole</figcaption></figure>
+    </div>
+    <ol class="vm-qr__steps">
+      <li>Scannez le QR code avec l'appareil photo de votre téléphone.</li>
+      <li id="vm-qr-pinggy" hidden>Une page « Caution… pinggy.io » s'affiche une fois : touchez « Enter site ».</li>
+      <li>Touchez « Lancer la caméra » et autorisez-la.</li>
+      <li>Pointez le téléphone sur le symbole, ici à l'écran ou imprimé : la carte apparaît dessus. Pincez pour zoomer, touchez un gouvernorat pour ses chiffres.</li>
+    </ol>
+    <a class="vm-qr__print" href="{% static 'img/ar/aptus-symbole.png' %}" target="_blank" rel="noopener">Agrandir ou imprimer le symbole (plus grand = suivi plus stable)</a>
+    <input id="vm-qr-url" class="vm-qr__url" readonly aria-label="Adresse de la page AR" onfocus="this.select()">
+    <p id="vm-qr-warn" class="vm-qr__warn" hidden>Cette adresse n'est pas en HTTPS : le téléphone refusera d'ouvrir la caméra. Lancez plutôt le tunnel (voir ci-dessous) puis cliquez sur « Réessayer ».</p>
+  </div>
+  <div id="vm-qr-setup" class="vm-qr__setup" hidden>
+    <p id="vm-qr-why"><strong>Le téléphone ne peut pas ouvrir <span id="vm-qr-host"></span></strong> : pour lui, c'est sa propre adresse. Il faut une adresse publique en HTTPS.</p>
+    <ol>
+      <li>Dans un second terminal du projet, lancez :<code id="vm-qr-cmd"></code></li>
+      <li>Attendez « Tunnel actif », gardez la fenêtre ouverte, puis cliquez sur « Réessayer ».</li>
+    </ol>
+  </div>
+  <button type="button" id="vm-qr-retry" class="btn btn-sm btn-secondary vm-qr__retry">Réessayer</button>
+</dialog>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const btn = $('vm-ar'), dlg = $('vm-ar-qr');
+  if (!btn || !dlg) return;
+  const arPath = '{% url "market:rapport_ar" %}';
+  async function openAr() {
+    if (matchMedia('(pointer: coarse)').matches) { location.href = location.origin + arPath + location.search; return; } // already on a phone
+    let base = '';
+    try { base = (await (await fetch('{% url "market:rapport_ar_base" %}')).json()).base || ''; } catch (e) { /* use this page's address */ }
+    const url = new URL((base || location.origin) + arPath + location.search);
+    // A phone can never reach a loopback address: show how to get a public one instead of a QR that cannot work.
+    const local = /^(localhost|127\.|0\.0\.0\.0$|\[::1\]$)/.test(url.hostname);
+    $('vm-qr-ok').hidden = local; $('vm-qr-setup').hidden = !local && url.protocol === 'https:';
+    $('vm-qr-retry').hidden = !local && url.protocol === 'https:';
+    $('vm-qr-host').textContent = url.host; $('vm-qr-why').hidden = !local;
+    $('vm-qr-cmd').textContent = `python manage.py ar_tunnel --port ${location.port || 80}`;
+    if (!local) {
+      $('vm-qr-img').src = '{% url "market:rapport_ar_qr" %}?u=' + encodeURIComponent(url.href);
+      $('vm-qr-url').value = url.href;
+      $('vm-qr-pinggy').hidden = !url.hostname.includes('pinggy');
+      $('vm-qr-warn').hidden = url.protocol === 'https:';
+    }
+    if (!dlg.open) dlg.showModal();
+  }
+  btn.addEventListener('click', openAr);
+  $('vm-qr-retry').addEventListener('click', openAr);
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // click on the backdrop closes it
+})();
+</script>
+<script type="module" src="{% static 'js/market_hologram_boot.js' %}"></script>
 {% endblock %}
