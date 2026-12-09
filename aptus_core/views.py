@@ -75,38 +75,28 @@ def login_view(request):
                 messages.success(request, f"Connexion Démo réussie : Bienvenue {tut_user.prenom} (Tuteur)")
                 return redirect('training:formation_my')
 
+    from accounts.auth_advanced import link_pending_social, pop_email_exists
+    from accounts.auth_views import complete_login, pending_2fa_user
+    if request.GET.get('annuler_2fa'):
+        request.session.pop('pending_2fa', None)
     if request.method == 'POST':
         email = (request.POST.get('email') or '').strip()
         password = (request.POST.get('password') or '').strip()
         user = authenticate_user(email, password)
         if user:
-            from accounts.auth_views import login_code_error
-            from accounts.auth_advanced import link_pending_social
-            error = login_code_error(user, (request.POST.get('code') or '').strip())
-            if error:  # 2FA activée : code absent, faux ou trop d'essais -> pas de session
-                messages.error(request, error)
-                return render(request, 'login.html', {'need_2fa': True})
-            link_pending_social(request, user)  # Google/GitHub en attente de liaison (popup « compte existant »)
-        if user and not user.est_verifie and user.role != 'Admin':
-            messages.warning(request, "Votre compte n'est pas encore activé : cliquez sur le lien reçu par email.")
-            return render(request, 'login.html', {'unverified_email': user.email})
-        if user:
-            login_user(request, user, remember=bool(request.POST.get('remember')))
-            messages.success(request, f"Connexion réussie ! Bienvenue, {user.prenom}.")
-            
-            # Redirection stricte selon les droits d'accès et rôle
-            if user.role == 'Admin':
-                return redirect('backoffice')
-            elif user.role == 'Entreprise':
-                return redirect('entreprise_posts')
-            elif user.role == 'Tuteur':
-                return redirect('training:formation_my')
-            else:
-                return redirect('jobs:offre_list')
-        else:
-            messages.error(request, "Adresse email ou mot de passe incorrect.")
-    from accounts.auth_advanced import pop_email_exists
-    return render(request, 'login.html', {'email_exists': pop_email_exists(request)})
+            two_fa = user.two_factor_enabled and user.two_factor_secret
+            if not two_fa:  # avec 2FA, la liaison Google/GitHub en attente se fait après le code
+                link_pending_social(request, user)
+            if not user.est_verifie and user.role != 'Admin':
+                messages.warning(request, "Votre compte n'est pas encore activé : cliquez sur le lien reçu par email.")
+                return render(request, 'login.html', {'unverified_email': user.email})
+            if not two_fa:
+                messages.success(request, f"Connexion réussie ! Bienvenue, {user.prenom}.")
+            # 2FA activée : retour sur cette page, où le popup demande le code ; sinon redirection selon le rôle
+            return complete_login(request, user, remember=bool(request.POST.get('remember')))
+        messages.error(request, "Adresse email ou mot de passe incorrect.")
+    return render(request, 'login.html', {'email_exists': pop_email_exists(request),
+                                          'need_2fa': bool(pending_2fa_user(request))})
 
 def logout_view(request):
     logout_user(request)

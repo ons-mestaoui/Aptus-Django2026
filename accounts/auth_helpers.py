@@ -4,7 +4,18 @@ from functools import wraps
 from django.shortcuts import redirect
 from django.contrib import messages
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from .models import Utilisateur
+
+
+def email_format_error(email):
+    """Contrôle de saisie de l'email : message d'erreur, ou None si le format est valide."""
+    try:
+        validate_email(email)
+    except ValidationError:
+        return "Le format de l'adresse email est invalide."
+    return None
 
 def get_current_user(request):
     """Retrieve the logged-in Utilisateur instance from session."""

@@ -11,106 +11,63 @@ from accounts.models import SocialAccount, Utilisateur
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class AuthAdvancedTests(TestCase):
-    def send_code(self, email='a@test.tn', url='/inscription/'):
-        return self.client.post(url, {'action': 'send_code', 'email': email})
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()  # limite de renvoi du lien
 
-    def mailed_code(self, n=-1):
-        return re.search(r'(\d{6})', mail.outbox[n].subject).group(1)
+    def signup(self, email='a@test.tn', url='/inscription/', **fields):
+        return self.client.post(url, {'email': email, 'nom': 'N', 'prenom': 'P', 'password': 'password1',
+                                      'password_confirm': 'password1', **fields})
 
-    def verify(self, email='a@test.tn', url='/inscription/'):
-        self.send_code(email, url)
-        return self.client.post(url, {'action': 'verify_code', 'code': self.mailed_code()})
+    def open_mailed_link(self):
+        return self.client.get(re.search(r'/auth/verification/[^/\s"]+/', mail.outbox[-1].body).group(0))
 
-    def signup(self, email='a@test.tn'):
-        self.verify(email)
-        return self.client.post('/inscription/', {'nom': 'N', 'prenom': 'P', 'password': 'password1',
-                                                  'password_confirm': 'password1'})
-
-    def test_code_first_then_account_created_verified_and_logged_in_on_profile(self):
-        r = self.send_code()
-        self.assertRedirects(r, '/inscription/', fetch_redirect_response=False)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn(self.mailed_code(), mail.outbox[0].alternatives[0][0])  # version HTML
-        self.assertFalse(Utilisateur.objects.exists())  # aucun compte avant la vérification
-        self.assertIn('Un code à 6 chiffres a été envoyé à <b>a@test.tn</b>', self.client.get('/inscription/').content.decode())
-        self.client.post('/inscription/', {'action': 'verify_code', 'code': self.mailed_code()})
-        self.assertIn('vérifié', self.client.get('/inscription/').content.decode())
-        r = self.client.post('/inscription/', {'nom': 'N', 'prenom': 'P', 'email': 'pirate@test.tn',
-                                               'password': 'password1', 'password_confirm': 'password1'})
-        self.assertRedirects(r, '/profil/', fetch_redirect_response=False)
+    def test_signup_sends_link_and_blocks_access_until_clicked(self):
+        r = self.signup('A@Test.tn')
+        self.assertRedirects(r, '/auth/verification/envoyee/', fetch_redirect_response=False)
         u = Utilisateur.objects.get()
-        self.assertEqual(u.email, 'a@test.tn')  # l'email posté est ignoré : seul l'email vérifié compte
+        self.assertEqual(u.email, 'a@test.tn')
+        self.assertFalse(u.est_verifie)
+        self.assertNotIn('user_id', self.client.session)  # pas d'accès au site
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('<b>a@test.tn</b>', self.client.get('/auth/verification/envoyee/').content.decode())
+        # connexion refusée tant que le lien n'est pas cliqué
+        self.assertContains(self.client.post('/connexion/', {'email': 'a@test.tn', 'password': 'password1'}), 'pas encore activé')
+        self.assertNotIn('user_id', self.client.session)
+        # clic sur le lien -> email vérifié, connecté sur le Profil
+        self.assertRedirects(self.open_mailed_link(), '/profil/', fetch_redirect_response=False)
+        u.refresh_from_db()
         self.assertTrue(u.est_verifie)
         self.assertEqual(self.client.session['user_id'], u.id_utilisateur)
-        self.assertNotIn('signup_verified', self.client.session)
         page = self.client.get('/profil/').content.decode()
         self.assertIn('finalisez votre compte', page)
         self.assertIn('/parametres/?tab=security#twofa', page)
 
-    def test_details_without_verified_code_are_refused(self):
-        r = self.client.post('/inscription/', {'nom': 'N', 'prenom': 'P', 'email': 'a@test.tn',
-                                               'password': 'password1', 'password_confirm': 'password1'})
-        self.assertEqual(r.status_code, 200)
-        self.assertFalse(Utilisateur.objects.exists())
-
-    def test_wrong_code_limited_and_expired_code_refused(self):
-        self.send_code()
-        for _ in range(adv.SIGNUP_CODE_TRIES):
-            self.client.post('/inscription/', {'action': 'verify_code', 'code': '000000' if self.mailed_code() != '000000' else '111111'})
-        r = self.client.post('/inscription/', {'action': 'verify_code', 'code': self.mailed_code()}, follow=True)
-        self.assertContains(r, 'essais : demandez un nouveau code')  # bon code, mais trop tard
-        self.assertNotIn('signup_verified', self.client.session)
-        # renvoi limité à 1 par minute
-        self.client.post('/inscription/', {'action': 'resend_code'})
-        self.assertEqual(len(mail.outbox), 1)
-        # code expiré
-        with mock.patch('accounts.auth_advanced.time.time', return_value=time.time() + adv.SIGNUP_RESEND_DELAY + 1):
-            self.client.post('/inscription/', {'action': 'resend_code'})
-        self.assertEqual(len(mail.outbox), 2)
-        with mock.patch('accounts.auth_advanced.time.time', return_value=time.time() + adv.SIGNUP_CODE_TTL + 120):
-            r = self.client.post('/inscription/', {'action': 'verify_code', 'code': self.mailed_code()}, follow=True)
-        self.assertContains(r, 'Code expiré')
-        self.assertNotIn('signup_verified', self.client.session)
-
     def test_existing_email_shows_popup_to_login(self):
         Utilisateur.objects.create(prenom='P', email='a@test.tn', mot_de_passe='x', role='Candidat')
-        page = self.send_code('A@test.tn', '/inscription/tuteur/').content.decode()
+        page = self.signup('A@test.tn', '/inscription/tuteur/', specialite='IA').content.decode()
         self.assertIn('Ce compte existe déjà', page)
         self.assertIn('/connexion/?email=a%40test.tn', page)
         self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(Utilisateur.objects.count(), 1)
         self.assertIn('value="a@test.tn"', self.client.get('/connexion/?email=a%40test.tn').content.decode())
 
-    def test_entreprise_and_tuteur_signup_after_code(self):
-        self.verify('acme@test.tn', '/inscription/entreprise/')
-        self.client.post('/inscription/entreprise/', {'password': 'password1', 'password_confirm': 'password1'})
+    def test_entreprise_and_tuteur_signup_wait_for_link(self):
+        self.signup('acme@test.tn', '/inscription/entreprise/')
         self.assertFalse(Utilisateur.objects.exists())  # raison sociale obligatoire
-        r = self.client.post('/inscription/entreprise/', {'raison_sociale': 'Acme', 'password': 'password1', 'password_confirm': 'password1'})
-        self.assertRedirects(r, '/profil/', fetch_redirect_response=False)
+        r = self.signup('acme@test.tn', '/inscription/entreprise/', raison_sociale='Acme')
+        self.assertRedirects(r, '/auth/verification/envoyee/', fetch_redirect_response=False)
         u = Utilisateur.objects.get(email='acme@test.tn')
-        self.assertEqual((u.role, u.est_verifie, u.entreprise_profile.siret), ('Entreprise', True, None))
-        self.client.get('/deconnexion/')
-        self.verify('tut@test.tn', '/inscription/tuteur/')
-        self.client.post('/inscription/tuteur/', {'nom': 'T', 'prenom': 'U', 'specialite': 'IA',
-                                                  'password': 'password1', 'password_confirm': 'password1'})
+        self.assertEqual((u.role, u.est_verifie, u.entreprise_profile.siret), ('Entreprise', False, None))
+        self.signup('tut@test.tn', '/inscription/tuteur/', specialite='IA')
         self.assertEqual(Utilisateur.objects.get(email='tut@test.tn').role, 'Tuteur')
-
-    def test_change_email_resets_steps(self):
-        self.verify()
-        self.client.get('/inscription/?changer_email=1')
-        self.assertNotIn('signup_verified', self.client.session)
-        self.assertIn('Recevoir le code', self.client.get('/inscription/').content.decode())
-        # changer d'email ne permet pas de contourner le délai entre deux envois
-        self.send_code('autre@test.tn')
-        self.assertEqual(len(mail.outbox), 1)
-
-    def test_send_code_twice_within_delay_sends_one_email(self):
-        self.send_code()
-        self.send_code()
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
 
     def test_old_unverified_account_link_logs_in_on_profile(self):
         u = Utilisateur.objects.create(prenom='P', email='old@test.tn', mot_de_passe='password1', role='Candidat', est_verifie=False)
         self.client.post('/auth/verification/renvoyer/', {'email': 'old@test.tn'})
+        self.client.post('/auth/verification/renvoyer/', {'email': 'old@test.tn'})
+        self.assertEqual(len(mail.outbox), 1)  # au plus un lien par minute
         link = re.search(r'/auth/verification/[^/\s"]+/', mail.outbox[0].body).group(0)
         with mock.patch('django.core.signing.time.time', return_value=time.time() + adv.VERIFY_MAX_AGE + 60):
             self.client.get(link)  # lien expiré
@@ -124,12 +81,27 @@ class AuthAdvancedTests(TestCase):
 
     def test_profile_saves_candidate_bio_and_completion(self):
         self.signup()
+        self.open_mailed_link()
         self.client.post('/profil/', {'nom': 'N', 'prenom': 'P', 'email': 'a@test.tn', 'telephone': '1', 'ville': 'Tunis',
                                       'date_naissance': '2000-01-01', 'bio': 'Dev', 'niveauEtudes': 'Bac+5',
                                       'niveau': 'Junior', 'competences': 'Python'})
         u = Utilisateur.objects.get(email='a@test.tn')
         self.assertEqual(u.profil.bio, 'Dev')
         self.assertIn('Profil complété à <b>100 %</b>', self.client.get('/profil/').content.decode())
+
+    def test_invalid_email_rejected_on_signup_profile_and_admin(self):
+        bad = 'adresse email est invalide'
+        self.assertContains(self.signup('pas-un-email'), bad)
+        self.assertFalse(Utilisateur.objects.exists())
+        self.signup()
+        self.open_mailed_link()
+        self.assertContains(self.client.post('/profil/', {'nom': 'N', 'prenom': 'P', 'email': 'abc@'}, follow=True), bad)
+        self.assertTrue(Utilisateur.objects.filter(email='a@test.tn').exists())  # email inchangé
+        Utilisateur.objects.create(prenom='A', email='admin@test.tn', mot_de_passe='password1', role='Admin')
+        self.client.post('/login/', {'email': 'admin@test.tn', 'password': 'password1'})
+        r = self.client.post('/utilisateurs/creer/', {'nom': 'X', 'prenom': 'Y', 'email': 'x@@test', 'password': 'password1'})
+        self.assertContains(r, bad)
+        self.assertFalse(Utilisateur.objects.filter(nom='X').exists())
 
     def test_reset_password(self):
         Utilisateur.objects.create(prenom='P', email='b@test.tn', mot_de_passe='x', role='Candidat')
@@ -170,8 +142,11 @@ class TwoFactorTests(TestCase):
                                    two_factor_enabled=True, two_factor_secret=secret)
         good = tf._code(secret, int(time.time() // 30))
         for _ in range(5):
-            self.client.post('/login/', {'email': 'f@test.tn', 'password': 'password1', 'code': '000000' if good != '000000' else '111111'})
-        r = self.client.post('/login/', {'email': 'f@test.tn', 'password': 'password1', 'code': good})
+            # se reconnecter avec le mot de passe ne remet pas le compteur à zéro
+            self.client.post('/login/', {'email': 'f@test.tn', 'password': 'password1'})
+            self.client.post('/auth/2fa/', {'code': '000000' if good != '000000' else '111111'})
+        self.client.post('/login/', {'email': 'f@test.tn', 'password': 'password1'})
+        r = self.client.post('/auth/2fa/', {'code': good}, follow=True)
         self.assertContains(r, 'réessayez dans 5 minutes')
         self.assertNotIn('user_id', self.client.session)
 
@@ -196,17 +171,31 @@ class TwoFactorTests(TestCase):
         self.assertEqual(r['Location'], '/parametres/?tab=security#twofa')
         u.refresh_from_db()
         self.assertTrue(u.two_factor_enabled)
-        # connexion : le code se saisit dans le champ « Code 2FA » de la page de connexion
+        # connexion : « Se connecter » avec le mot de passe -> popup du code 2FA sur la page de connexion
         self.client.logout(); self.client.cookies.clear()
-        self.assertIn('name="code"', self.client.get('/connexion/').content.decode())
-        r = self.client.post('/login/', {'email': 'e@test.tn', 'password': 'password1'})
-        self.assertContains(r, 'saisissez aussi le code')
+        self.assertNotIn('id="twofa-dialog"', self.client.get('/connexion/').content.decode())  # pas de popup sans mot de passe
+        self.client.post('/login/', {'email': 'e@test.tn', 'password': 'wrong-pass'})
+        self.assertNotIn('pending_2fa', self.client.session)  # mauvais mot de passe : pas de popup
+        r = self.client.post('/login/', {'email': 'e@test.tn', 'password': 'password1'}, follow=True)
+        self.assertRedirects(r, '/connexion/')
+        page = r.content.decode()
+        self.assertIn('name="code"', page[page.index('id="twofa-dialog"'):])
         self.assertNotIn('user_id', self.client.session)
         good = tf._code(secret, int(time.time() // 30))
-        self.client.post('/login/', {'email': 'e@test.tn', 'password': 'password1', 'code': '000000' if good != '000000' else '111111'})
+        r = self.client.post('/auth/2fa/', {'code': '000000' if good != '000000' else '111111'}, follow=True)
+        self.assertContains(r, 'Code 2FA invalide')  # erreur affichée dans le popup, qui reste ouvert
+        self.assertContains(r, 'id="twofa-dialog"')
         self.assertNotIn('user_id', self.client.session)
-        self.client.post('/login/', {'email': 'e@test.tn', 'password': 'password1', 'code': good})
+        r = self.client.post('/auth/2fa/', {'code': good})
+        self.assertRedirects(r, '/offres/', fetch_redirect_response=False)  # interface du rôle Candidat
         self.assertEqual(self.client.session['user_id'], u.id_utilisateur)
+        # Annuler ferme le popup et oublie la vérification en cours
+        self.client.logout(); self.client.cookies.clear()
+        self.client.post('/login/', {'email': 'e@test.tn', 'password': 'password1'})
+        self.assertNotIn('id="twofa-dialog"', self.client.get('/connexion/?annuler_2fa=1').content.decode())
+        self.assertNotIn('pending_2fa', self.client.session)
+        self.client.post('/login/', {'email': 'e@test.tn', 'password': 'password1'})
+        self.client.post('/auth/2fa/', {'code': good})
         # désactivation depuis les paramètres
         self.client.post('/parametres/', {'action': 'disable_2fa', 'code': tf._code(secret, int(time.time() // 30))})
         u.refresh_from_db()
@@ -279,6 +268,20 @@ class SocialSignupTests(TestCase):
         u = Utilisateur.objects.create(prenom='P', email='new@test.tn', mot_de_passe='', role='Candidat')
         SocialAccount.objects.create(utilisateur=u, provider='google', uid='g-1')
         self.callback(None)  # bouton de la page de connexion
+        self.assertEqual(self.client.session['user_id'], u.id_utilisateur)
+
+    def test_login_with_google_and_2fa_asks_code_in_popup(self):
+        from django.core.cache import cache
+        from accounts import two_factor as tf
+        cache.clear()
+        secret = tf.generate_secret()
+        u = Utilisateur.objects.create(prenom='P', email='new@test.tn', mot_de_passe='', role='Candidat',
+                                       two_factor_enabled=True, two_factor_secret=secret)
+        SocialAccount.objects.create(utilisateur=u, provider='google', uid='g-1')
+        self.assertRedirects(self.callback(None), '/connexion/', fetch_redirect_response=False)
+        self.assertNotIn('user_id', self.client.session)
+        self.assertContains(self.client.get('/connexion/'), 'id="twofa-dialog"')
+        self.client.post('/auth/2fa/', {'code': tf._code(secret, int(time.time() // 30))})
         self.assertEqual(self.client.session['user_id'], u.id_utilisateur)
 
     def test_signup_with_google_linked_account_still_shows_popup(self):

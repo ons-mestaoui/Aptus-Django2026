@@ -1,5 +1,4 @@
 """Fonctions avancées d'authentification : vérification email, reset mot de passe, OAuth Google/GitHub."""
-import hmac
 import json
 import logging
 import secrets
@@ -89,75 +88,6 @@ def send_reset_email(request, user):
 
 def user_from_reset_token(token):
     return Utilisateur.objects.filter(reset_token=token, token_expires__gt=timezone.now()).first()
-
-
-# ── Code de vérification envoyé AVANT l'inscription ──
-SIGNUP_CODE_TTL = 600        # validité du code (s)
-SIGNUP_CODE_TRIES = 5        # essais par code
-SIGNUP_RESEND_DELAY = 60     # délai avant de redemander un code (s)
-SIGNUP_VERIFIED_TTL = 1800   # temps pour finir le formulaire une fois l'email vérifié (s)
-
-
-def send_signup_code(request, email):
-    """Envoie un nouveau code ; au plus un envoi par SIGNUP_RESEND_DELAY et par navigateur (anti-spam)."""
-    # 'signup_code_sent' survit à « Changer d'email » : sinon on contournerait le délai
-    wait = int(SIGNUP_RESEND_DELAY - (time.time() - request.session.get('signup_code_sent', 0)))
-    if wait > 0:
-        messages.error(request, f"Patientez {wait} s avant de redemander un code.")
-        return False
-    code = f"{secrets.randbelow(10 ** 6):06d}"
-    request.session.pop('signup_verified', None)
-    request.session['signup_code'] = {'email': email, 'code': code, 'ts': time.time(), 'tries': 0}
-    html = render_to_string('accounts/emails/signup_code.html', {'code': code, 'minutes': SIGNUP_CODE_TTL // 60})
-    if not _send(request, email, f"Aptus — Votre code de vérification : {code}",
-                 f"Votre code de vérification Aptus : {code}\nIl est valable {SIGNUP_CODE_TTL // 60} minutes.",
-                 html, f"Code email : {code}"):
-        request.session.pop('signup_code')  # échec d'envoi : on reste sur l'étape email
-        return False
-    request.session['signup_code_sent'] = time.time()
-    return True
-
-
-def resend_signup_code(request):
-    p = request.session.get('signup_code')
-    if p and send_signup_code(request, p['email']):
-        messages.success(request, f"Nouveau code envoyé à {p['email']}.")
-
-
-def check_signup_code(request, code):
-    p = request.session.get('signup_code')
-    if not p or time.time() - p['ts'] > SIGNUP_CODE_TTL:
-        request.session.pop('signup_code', None)
-        messages.error(request, "Code expiré : saisissez à nouveau votre email pour en recevoir un nouveau.")
-        return False
-    if p['tries'] >= SIGNUP_CODE_TRIES:
-        messages.error(request, "Trop d'essais : demandez un nouveau code.")
-        return False
-    p['tries'] += 1
-    request.session.modified = True  # dict imbriqué modifié sur place
-    if not hmac.compare_digest(p['code'], (code or '').strip()):
-        messages.error(request, f"Code incorrect ({SIGNUP_CODE_TRIES - p['tries']} essai(s) restant(s)).")
-        return False
-    request.session.pop('signup_code')
-    request.session['signup_verified'] = {'email': p['email'], 'ts': time.time()}
-    return True
-
-
-def get_signup_identity(request):
-    """Email prouvé pour l'inscription : profil Google/GitHub en attente, ou email validé par code."""
-    social = get_pending_social(request)
-    if social:
-        return social
-    v = request.session.get('signup_verified')
-    if v and time.time() - v['ts'] <= SIGNUP_VERIFIED_TTL:
-        return v
-    request.session.pop('signup_verified', None)
-    return None
-
-
-def clear_signup_email(request):
-    request.session.pop('signup_code', None)
-    request.session.pop('signup_verified', None)
 
 
 # ── OAuth ──

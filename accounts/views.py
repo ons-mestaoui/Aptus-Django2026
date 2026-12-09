@@ -2,7 +2,7 @@ from datetime import datetime
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password
-from accounts.auth_helpers import admin_required, check_user_password, logout_user
+from accounts.auth_helpers import admin_required, check_user_password, email_format_error, logout_user
 from .models import Utilisateur, Candidat, Entreprise, Administrateur, Profil
 from .forms import UtilisateurForm, CandidatForm, EntrepriseForm, ProfilForm
 
@@ -105,8 +105,10 @@ def utilisateur_create(request):
                 'is_update': False
             })
 
-        if Utilisateur.objects.filter(email__iexact=email).exists():
-            messages.error(request, f"L'adresse email '{email}' est déjà utilisée par un autre compte.")
+        email_error = email_format_error(email) or (Utilisateur.objects.filter(email__iexact=email).exists()
+                                                    and f"L'adresse email '{email}' est déjà utilisée par un autre compte.")
+        if email_error:
+            messages.error(request, email_error)
             return render(request, 'accounts/utilisateur_form.html', {
                 'form_data': request.POST,
                 'title': 'Créer un Utilisateur',
@@ -210,8 +212,10 @@ def utilisateur_update(request, pk):
                 'is_update': True
             })
 
-        if Utilisateur.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
-            messages.error(request, f"L'adresse email '{email}' est déjà utilisée par un autre compte.")
+        email_error = email_format_error(email) or (Utilisateur.objects.filter(email__iexact=email).exclude(pk=user.pk).exists()
+                                                    and f"L'adresse email '{email}' est déjà utilisée par un autre compte.")
+        if email_error:
+            messages.error(request, email_error)
             return render(request, 'accounts/utilisateur_form.html', {
                 'user_obj': user,
                 'profil': profil,
@@ -475,11 +479,14 @@ def profile_view(request):
     if request.method == 'POST':
         nom = (request.POST.get('nom') or '').strip()
         prenom = (request.POST.get('prenom') or '').strip()
-        email = (request.POST.get('email') or '').strip()
+        email = (request.POST.get('email') or '').strip().lower()
         telephone = (request.POST.get('telephone') or '').strip()
 
+        email_error = email and email_format_error(email)
+        if email_error:
+            messages.error(request, email_error)
         # Check email uniqueness if changed
-        if email and email.lower() != user.email.lower() and Utilisateur.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+        elif email and email != user.email.lower() and Utilisateur.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
             messages.error(request, "Cette adresse email est déjà utilisée par un autre compte.")
         else:
             if nom:

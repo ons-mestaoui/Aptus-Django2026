@@ -72,9 +72,8 @@
 
       <!-- Progress Steps -->
       <div class="steps" id="signup-steps">
-        <span class="step-dot {% if signup_step == 'email' %}active{% else %}completed{% endif %}" data-step="1"></span>
-        <span class="step-dot {% if signup_step == 'code' %}active{% elif signup_step == 'details' %}completed{% endif %}" data-step="2"></span>
-        <span class="step-dot {% if signup_step == 'details' %}active{% endif %}" data-step="3"></span>
+        <span class="step-dot active" data-step="1"></span>
+        <span class="step-dot" data-step="2"></span>
       </div>
 
       {% if messages %}
@@ -87,9 +86,7 @@
 
       <form method="POST" action="{% url 'signup_entreprise' %}" class="auth-form" id="signup-entreprise-form" data-validate>
         {% csrf_token %}
-        {% include 'accounts/_email_code_step.html' with role='Entreprise' %}
-
-        {% if signup_step == 'details' %}
+        {% include 'accounts/_signup_email.html' with role='Entreprise' %}
 
         <div class="form-group">
           <label class="form-label" for="ent-nom">Raison sociale <span class="required-star">*</span></label>
@@ -127,7 +124,6 @@
           <i data-lucide="building-2" style="width:18px;height:18px;"></i>
           Inscrire l'entreprise
         </button>
-        {% endif %}
       </form>
 
       <div class="auth-footer">

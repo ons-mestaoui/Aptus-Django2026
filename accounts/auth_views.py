@@ -40,32 +40,41 @@ def login_code_error(user, code):
 
 
 def complete_login(request, user, remember=None, next_url=None):
-    """Ouvre la session, ou passe par l'étape 2FA si activée. Redirige vers next_url, sinon l'interface du rôle."""
+    """Ouvre la session ; si la 2FA est activée, revient sur la page de connexion où le popup demande le code.
+    Redirige ensuite vers next_url, sinon l'interface du rôle."""
     if user.two_factor_enabled and user.two_factor_secret:
         request.session['pending_2fa'] = {'id': user.id_utilisateur, 'remember': remember, 'ts': time.time(),
-                                          'tries': 0, 'next': next_url}
-        return redirect('auth_two_factor')
+                                          'next': next_url}
+        return redirect('login')
     login_user(request, user, remember=remember)
     return redirect(next_url) if next_url else redirect_for_role(user)
 
 
-def two_factor_verify(request):
+def pending_2fa_user(request):
+    """Utilisateur qui a passé le mot de passe (ou Google/GitHub) et doit saisir son code 2FA, sinon None."""
     p = request.session.get('pending_2fa')
-    user = p and Utilisateur.objects.filter(pk=p['id']).first()
-    if not user or time.time() - p['ts'] > PENDING_2FA_TTL or p['tries'] >= MAX_2FA_ATTEMPTS:
-        request.session.pop('pending_2fa', None)
-        messages.error(request, "Vérification expirée ou trop de tentatives. Reconnectez-vous.")
+    if p and time.time() - p['ts'] <= PENDING_2FA_TTL:
+        return Utilisateur.objects.filter(pk=p['id']).first()
+    request.session.pop('pending_2fa', None)
+    return None
+
+
+@require_POST
+def two_factor_verify(request):
+    """Code saisi dans le popup 2FA de la page de connexion."""
+    user = pending_2fa_user(request)
+    if not user:
+        messages.error(request, "Vérification expirée : reconnectez-vous.")
         return redirect('login')
-    if request.method == 'POST':
-        if verify_code(user.two_factor_secret, request.POST.get('code')):
-            request.session.pop('pending_2fa')
-            login_user(request, user, remember=p['remember'])
-            messages.success(request, f"Connexion réussie ! Bienvenue, {user.prenom}.")
-            return redirect(p['next']) if p.get('next') else redirect_for_role(user)
-        p['tries'] += 1
-        request.session['pending_2fa'] = p
-        messages.error(request, "Code de vérification invalide.")
-    return render(request, 'accounts/two_factor.html')
+    error = login_code_error(user, (request.POST.get('code') or '').strip())  # 5 codes faux -> blocage 5 min
+    if error:
+        messages.error(request, error, extra_tags='twofa')
+        return redirect('login')  # le popup se rouvre tant que la vérification est en cours
+    p = request.session.pop('pending_2fa')
+    adv.link_pending_social(request, user)  # liaison Google/GitHub seulement après le code
+    login_user(request, user, remember=p['remember'])
+    messages.success(request, f"Connexion réussie ! Bienvenue, {user.prenom}.")
+    return redirect(p['next']) if p.get('next') else redirect_for_role(user)
 
 
 def two_factor_setup(request):
@@ -103,7 +112,8 @@ def verify_sent(request):
 @require_POST
 def resend_verification(request):
     user = Utilisateur.objects.filter(email__iexact=(request.POST.get('email') or '').strip(), est_verifie=False).first()
-    if user:
+    # au plus un lien par minute et par compte (anti-spam, quota d'envoi Brevo)
+    if user and cache.add(f'verify_resend:{user.pk}', 1, 60):
         adv.send_verification_email(request, user)
     # Réponse identique dans tous les cas : n'indique pas si l'email existe.
     messages.info(request, "Si un compte non vérifié existe pour cet email, un nouveau lien vient d'être envoyé.")

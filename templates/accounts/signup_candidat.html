@@ -158,14 +158,12 @@
 
       <!-- Progress Steps -->
       <div class="steps" id="signup-steps" aria-label="Progression de l'inscription">
-        <span class="step-dot {% if signup_step == 'email' %}active{% else %}completed{% endif %}" data-step="1"></span>
-        <span class="step-dot {% if signup_step == 'code' %}active{% elif signup_step == 'details' %}completed{% endif %}" data-step="2"></span>
-        <span class="step-dot {% if signup_step == 'details' %}active{% endif %}" data-step="3"></span>
+        <span class="step-dot active" data-step="1"></span>
+        <span class="step-dot" data-step="2"></span>
       </div>
       <div class="auth-step-hint" id="signup-step-labels">
-        <span class="{% if signup_step == 'email' %}active{% else %}completed{% endif %}" data-step="1">1. Email</span>
-        <span class="{% if signup_step == 'code' %}active{% elif signup_step == 'details' %}completed{% endif %}" data-step="2">2. Code reçu</span>
-        <span class="{% if signup_step == 'details' %}active{% endif %}" data-step="3">3. Compte</span>
+        <span class="active" data-step="1">1. Compte</span>
+        <span data-step="2">2. Confirmation par email</span>
       </div>
 
       <!-- Inline Server Messages -->
@@ -180,9 +178,7 @@
       <!-- Signup Form -->
       <form class="auth-form" id="signup-candidat-form" method="POST" action="{% url 'signup_candidat' %}" data-validate>
         {% csrf_token %}
-        {% include 'accounts/_email_code_step.html' with role='Candidat' %}
-
-        {% if signup_step == 'details' %}
+        {% include 'accounts/_signup_email.html' with role='Candidat' %}
 
         <!-- Step 1: Identité & Accès -->
         <div class="auth-form__row" data-step-section="1">
@@ -225,7 +221,6 @@
           <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
           Créer mon compte
         </button>
-        {% endif %}
       </form>
 
       <div class="auth-footer">

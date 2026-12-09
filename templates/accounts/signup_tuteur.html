@@ -80,9 +80,7 @@
 
       <form class="auth-form" id="signup-tuteur-form" method="POST" action="{% url 'signup_tuteur' %}" data-validate>
         {% csrf_token %}
-        {% include 'accounts/_email_code_step.html' with role='Tuteur' %}
-
-        {% if signup_step == 'details' %}
+        {% include 'accounts/_signup_email.html' with role='Tuteur' %}
 
         <div class="auth-form__row">
           <div class="form-group">
@@ -133,7 +131,6 @@
           <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
           Créer mon compte Tuteur
         </button>
-        {% endif %}
       </form>
 
       <div class="auth-footer">

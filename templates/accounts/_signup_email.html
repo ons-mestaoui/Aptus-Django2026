@@ -1,0 +1,14 @@
+{# Haut du formulaire d'inscription : Google/GitHub, puis l'email (fourni par Google/GitHub, sinon saisi et confirmé par lien). Param : role #}
+{% include 'accounts/_social_auth.html' %}
+
+{% if not social %}
+  <div class="form-group">
+    <label class="form-label" for="signup-email">Adresse Email <span class="required-star">*</span></label>
+    <div class="input-icon-wrapper">
+      <i data-lucide="mail" style="width:18px;height:18px;"></i>
+      <input type="email" class="input" id="signup-email" name="email" value="{{ form_data.email|default:'' }}" placeholder="votre@email.com" required autocomplete="email" autofocus>
+    </div>
+    <span class="form-error"></span>
+  </div>
+  <p class="form-hint" style="margin:0 0 var(--space-3);">Un lien de confirmation vous sera envoyé : votre compte sera accessible après le clic.</p>
+{% endif %}
