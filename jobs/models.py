@@ -63,6 +63,24 @@ class Candidature(models.Model):
         verbose_name="CV joint"
     )
     note = models.FloatField(null=True, blank=True)
+    score_cv = models.IntegerField(null=True, blank=True, verbose_name="Score CV (%)")
+    score_questions = models.IntegerField(null=True, blank=True, verbose_name="Score Questions (%)")
+    rapport_avantages = models.JSONField(default=list, blank=True, verbose_name="Points forts (IA)")
+    rapport_limites = models.JSONField(default=list, blank=True, verbose_name="Limites / Points d'attention (IA)")
+    verdict_propose = models.CharField(max_length=120, null=True, blank=True, verbose_name="Verdict proposé (IA)")
+    resume_ia = models.TextField(null=True, blank=True, verbose_name="Synthèse IA")
+    feedback_ia = models.TextField(null=True, blank=True, verbose_name="Feedback Coach IA")
+    formations_recommandees = models.JSONField(default=list, blank=True, verbose_name="Formations recommandées (IA)")
+    statut_ia = models.CharField(
+        max_length=20,
+        choices=[
+            ('en_attente', 'En attente'),
+            ('termine', 'Terminé'),
+            ('erreur', 'Erreur'),
+        ],
+        default='en_attente',
+        verbose_name="Statut analyse IA",
+    )
     statut = models.CharField(max_length=20, choices=STATUT_CHOICES, default='en_attente')
     date_envoi = models.DateField(auto_now_add=True, null=True, blank=True)
     date_entretien = models.DateTimeField(null=True, blank=True, verbose_name="Date et heure de l'entretien")

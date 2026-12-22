@@ -85,6 +85,190 @@
   transform: none !important;
   overflow-y: auto !important;
 }
+/* Modal segmented tabs for clean separation of Dossier & Rapport IA */
+.cand-modal-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.5rem;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color-light);
+}
+.cand-modal-tabs .nav-link {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: all 0.18s ease;
+}
+.cand-modal-tabs .nav-link:hover {
+  color: var(--text-primary);
+  background: rgba(139, 92, 246, 0.08);
+}
+.cand-modal-tabs .nav-link.active {
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.ia-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.ia-loading-overlay.is-active {
+  display: flex;
+  animation: iaOverlayFade 0.2s ease-out;
+}
+@keyframes iaOverlayFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.ia-loading-popup {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  border-radius: 24px;
+  padding: 2rem 2.25rem 1.75rem;
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35), 0 0 40px rgba(139, 92, 246, 0.16);
+}
+.ia-loading-popup::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ec4899, #38bdf8);
+  background-size: 200% 100%;
+  animation: iaShimmer 2s linear infinite;
+}
+@keyframes iaShimmer {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 200% 0%; }
+}
+.ia-orb-wrapper {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ia-orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 3px;
+  background: conic-gradient(from 0deg, #38bdf8, #8b5cf6, #ec4899, transparent 70%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: iaSpin 1.1s linear infinite;
+}
+@keyframes iaSpin {
+  to { transform: rotate(360deg); }
+}
+.ia-orb-core {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+  animation: iaPulse 1.8s ease-in-out infinite;
+}
+@keyframes iaPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.ia-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  padding: 0.24rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.12);
+  color: #8b5cf6;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  margin-bottom: 0.75rem;
+}
+.ia-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color-light);
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  margin-top: 1.1rem;
+  margin-bottom: 1rem;
+}
+.ia-step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.ia-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+  flex-shrink: 0;
+  animation: iaDotBlink 1.5s ease-in-out infinite;
+}
+.ia-step-item:nth-child(2) .ia-step-dot { animation-delay: 0.35s; }
+.ia-step-item:nth-child(3) .ia-step-dot { animation-delay: 0.7s; }
+@keyframes iaDotBlink {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+.ia-progress-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.ia-progress-fill {
+  height: 100%;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #8b5cf6);
+  animation: iaSlideBar 1.4s ease-in-out infinite;
+}
+@keyframes iaSlideBar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
 </style>
 {% endblock %}
 
@@ -146,13 +330,25 @@
           <span class="text-secondary">candidature{{ total_count|pluralize }} reçue{{ total_count|pluralize }} au total</span>
         </div>
 
-        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.25rem; display: inline-flex; align-items: center; gap: 0.25rem;">
-          <button type="button" id="btn-cand-grid" onclick="setCandView('grid')" style="width: 34px; height: 34px; border-radius: 9px; border: none; background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" title="Vue Grille">
-            <i data-lucide="layout-grid" style="width: 16px; height: 16px;"></i>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" onclick="openTop3Comparator()" class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold text-white" style="background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%); border: none; border-radius: 10px; padding: 0.45rem 0.9rem; box-shadow: 0 3px 10px rgba(99, 102, 241, 0.25);">
+            <i data-lucide="trophy" style="width: 14px; height: 14px;"></i>
+            <span>Comparer Top 3 (IA)</span>
           </button>
-          <button type="button" id="btn-cand-list" onclick="setCandView('list')" style="width: 34px; height: 34px; border-radius: 9px; border: none; background: transparent; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" title="Vue Liste">
-            <i data-lucide="list" style="width: 16px; height: 16px;"></i>
-          </button>
+
+          <a href="?{% if current_offre_id %}offre_id={{ current_offre_id }}&{% endif %}{% if current_status %}status={{ current_status }}&{% endif %}{% if query %}q={{ query }}&{% endif %}{% if current_tri != 'score' %}tri=score{% endif %}" class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none" style="background: {% if current_tri == 'score' %}linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); color: #fff; border: none;{% else %}var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color);{% endif %} border-radius: 10px; padding: 0.45rem 0.85rem;">
+            <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i>
+            <span>{% if current_tri == 'score' %}Trié par Score IA{% else %}Trier par Score IA{% endif %}</span>
+          </a>
+
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.25rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+            <button type="button" id="btn-cand-grid" onclick="setCandView('grid')" style="width: 34px; height: 34px; border-radius: 9px; border: none; background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" title="Vue Grille">
+              <i data-lucide="layout-grid" style="width: 16px; height: 16px;"></i>
+            </button>
+            <button type="button" id="btn-cand-list" onclick="setCandView('list')" style="width: 34px; height: 34px; border-radius: 9px; border: none; background: transparent; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" title="Vue Liste">
+              <i data-lucide="list" style="width: 16px; height: 16px;"></i>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -192,10 +388,13 @@
                   <i data-lucide="briefcase" style="width: 13px; height: 13px; flex-shrink: 0;"></i>
                   <span class="text-truncate">{{ cand.offre.titre }}</span>
                 </div>
-                <div class="mb-2">
-                  <span style="display: inline-flex; align-items: center; gap: 0.35rem; background: #ecfdf5; color: #059669; border: 1px solid #34d399; border-radius: 8px; padding: 0.22rem 0.6rem; font-size: 0.78rem; font-weight: 700;">
+                <div class="mb-2 d-flex flex-wrap align-items-center gap-1">
+                  <span id="grid-score-badge-{{ cand.id_candidature }}" style="display: inline-flex; align-items: center; gap: 0.35rem; {% if cand.note >= 75 %}background: #ecfdf5; color: #059669; border: 1px solid #34d399;{% elif cand.note >= 50 %}background: #fffbeb; color: #d97706; border: 1px solid #fbbf24;{% else %}background: #fef2f2; color: #dc2626; border: 1px solid #f87171;{% endif %} border-radius: 8px; padding: 0.22rem 0.6rem; font-size: 0.78rem; font-weight: 700;">
                     <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i>
-                    <span>Score IA: {{ cand.note|default:85|floatformat:0 }}%</span>
+                    <span>Score IA: {{ cand.note|default:0|floatformat:0 }}%</span>
+                  </span>
+                  <span id="grid-verdict-{{ cand.id_candidature }}" style="{% if not cand.verdict_propose %}display: none;{% endif %} font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary); border: 1px solid var(--border-color-light);">
+                    {{ cand.verdict_propose|default:'' }}
                   </span>
                 </div>
                 <div class="text-secondary" style="font-size: 0.78rem;">
@@ -241,10 +440,13 @@
                 <i data-lucide="briefcase" style="width: 13px; height: 13px;"></i>
                 <span>{{ cand.offre.titre }}</span>
               </div>
-              <div class="mb-1">
-                <span style="display: inline-flex; align-items: center; gap: 0.3rem; background: #ecfdf5; color: #059669; border: 1px solid #34d399; border-radius: 8px; padding: 0.18rem 0.55rem; font-size: 0.75rem; font-weight: 700;">
+              <div class="mb-1 d-flex flex-wrap align-items-center gap-1">
+                <span id="list-score-badge-{{ cand.id_candidature }}" style="display: inline-flex; align-items: center; gap: 0.3rem; {% if cand.note >= 75 %}background: #ecfdf5; color: #059669; border: 1px solid #34d399;{% elif cand.note >= 50 %}background: #fffbeb; color: #d97706; border: 1px solid #fbbf24;{% else %}background: #fef2f2; color: #dc2626; border: 1px solid #f87171;{% endif %} border-radius: 8px; padding: 0.18rem 0.55rem; font-size: 0.75rem; font-weight: 700;">
                   <i data-lucide="sparkles" style="width: 12px; height: 12px;"></i>
-                  <span>Score IA: {{ cand.note|default:85|floatformat:0 }}%</span>
+                  <span>Score IA: {{ cand.note|default:0|floatformat:0 }}%</span>
+                </span>
+                <span id="list-verdict-{{ cand.id_candidature }}" style="{% if not cand.verdict_propose %}display: none;{% endif %} font-size: 0.7rem; font-weight: 700; padding: 0.16rem 0.45rem; border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary); border: 1px solid var(--border-color-light);">
+                  {{ cand.verdict_propose|default:'' }}
                 </span>
               </div>
               <div class="text-secondary" style="font-size: 0.76rem;">Déposé le {{ cand.date_envoi|default:cand.offre.date_publication|date:"d/m/Y" }}</div>
@@ -271,7 +473,42 @@
 {% for cand in candidatures %}
 <div class="modal fade cand-detail-modal" id="modalCandDetail{{ cand.id_candidature }}" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-xl" style="margin: 1.75rem auto !important; max-width: 1100px !important; width: 92vw !important;">
-    <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden;">
+    <div class="modal-content" style="position: relative; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden;">
+      <!-- Loading Popup Overlay for AJAX IA Analysis -->
+      <div class="ia-loading-overlay" id="ia-loading-overlay-{{ cand.id_candidature }}">
+        <div class="ia-loading-popup">
+          <div class="ia-orb-wrapper">
+            <div class="ia-orb-ring"></div>
+            <div class="ia-orb-core">
+              <i data-lucide="sparkles" style="width: 24px; height: 24px;"></i>
+            </div>
+          </div>
+          <div class="ia-pill-tag">
+            <span>Smart Grading · Aptus IA</span>
+          </div>
+          <h5 class="fw-bold mb-1" style="color: var(--text-primary); font-size: 1.1rem;">Génération du rapport en cours</h5>
+          <p class="small text-secondary mb-0">Analyse sémantique du profil et de l'adéquation au poste…</p>
+
+          <div class="ia-steps-list">
+            <div class="ia-step-item">
+              <span class="ia-step-dot"></span>
+              <span>Extraction et lecture du CV PDF</span>
+            </div>
+            <div class="ia-step-item">
+              <span class="ia-step-dot"></span>
+              <span>Évaluation des réponses aux questions</span>
+            </div>
+            <div class="ia-step-item">
+              <span class="ia-step-dot"></span>
+              <span>Synthèse des avantages, limites &amp; verdict</span>
+            </div>
+          </div>
+
+          <div class="ia-progress-track">
+            <div class="ia-progress-fill"></div>
+          </div>
+        </div>
+      </div>
       <!-- Header -->
       <div class="modal-header border-bottom px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-3" style="border-color: var(--border-color-light) !important;">
         <div>
@@ -303,10 +540,10 @@
               <span>Refuser</span>
             </button>
           </form>
-          <span class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold text-white" style="background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); border: none; border-radius: 10px; padding: 0.45rem 0.9rem;">
+          <button type="button" id="btn-analyze-ia-{{ cand.id_candidature }}" onclick="analyzeCandidatureIA('{{ cand.id_candidature }}', '{% url 'jobs:entreprise_candidature_analyser_ia' cand.id_candidature %}')" class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold text-white" style="background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); border: none; border-radius: 10px; padding: 0.45rem 0.9rem;">
             <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i>
-            <span>Rapport IA</span>
-          </span>
+            <span class="btn-analyze-label">{% if cand.statut_ia == 'termine' %}Actualiser Rapport IA{% else %}Analyser avec IA{% endif %}</span>
+          </button>
           <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
       </div>
@@ -345,53 +582,179 @@
         </form>
       </div>
 
-      <!-- Body: 2 columns -->
+      <!-- Segmented Tabs: Dossier & CV | Rapport IA -->
+      <ul class="nav cand-modal-tabs" id="candTabList{{ cand.id_candidature }}" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="tab-dossier-btn-{{ cand.id_candidature }}" data-bs-toggle="tab" data-bs-target="#tab-dossier-{{ cand.id_candidature }}" type="button" role="tab" aria-selected="true">
+            <i data-lucide="folder-open" style="width: 15px; height: 15px; color: var(--accent-primary);"></i>
+            <span>Dossier &amp; CV</span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tab-ia-btn-{{ cand.id_candidature }}" data-bs-toggle="tab" data-bs-target="#tab-ia-{{ cand.id_candidature }}" type="button" role="tab" aria-selected="false">
+            <i data-lucide="sparkles" style="width: 15px; height: 15px; color: #8b5cf6;"></i>
+            <span>Rapport IA</span>
+            <span id="tab-ia-badge-{{ cand.id_candidature }}" style="{% if cand.statut_ia != 'termine' and cand.statut_ia != 'erreur' %}display: none;{% endif %} font-size: 0.72rem; font-weight: 800; padding: 0.12rem 0.48rem; border-radius: 999px; {% if cand.statut_ia == 'erreur' %}background: #fef2f2; color: #dc2626;{% elif cand.note >= 75 %}background: #ecfdf5; color: #059669;{% elif cand.note >= 50 %}background: #fffbeb; color: #d97706;{% else %}background: #fef2f2; color: #dc2626;{% endif %}">
+              {% if cand.statut_ia == 'erreur' %}Erreur{% else %}{{ cand.note|default:0|floatformat:0 }}%{% endif %}
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      <!-- Body: Tabbed Content -->
       <div class="modal-body p-4">
-        <div class="row g-4">
-          <!-- Left Column: Offre & Motivations -->
-          <div class="col-lg-5 d-flex flex-column gap-3">
-            <div class="p-3 rounded-4 d-flex align-items-center gap-3" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
-              <div style="width: 42px; height: 42px; border-radius: 12px; background: var(--accent-primary-light, #ede9fe); color: var(--accent-primary, #7c3aed); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                <i data-lucide="briefcase" style="width: 20px; height: 20px;"></i>
+        <div class="tab-content">
+          <!-- TAB 1: Dossier & CV (Clean 2-column view) -->
+          <div class="tab-pane fade show active" id="tab-dossier-{{ cand.id_candidature }}" role="tabpanel">
+            <div class="row g-4">
+              <!-- Left Column: Offre & Motivations -->
+              <div class="col-lg-5 d-flex flex-column gap-3">
+                <div class="p-3 rounded-4 d-flex align-items-center gap-3" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
+                  <div style="width: 42px; height: 42px; border-radius: 12px; background: var(--accent-primary-light, #ede9fe); color: var(--accent-primary, #7c3aed); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="briefcase" style="width: 20px; height: 20px;"></i>
+                  </div>
+                  <div>
+                    <div class="text-secondary fw-bold" style="font-size: 0.7rem; letter-spacing: 0.6px; text-transform: uppercase;">OFFRE CONCERNÉE</div>
+                    <div class="fw-bold" style="color: var(--text-primary); font-size: 0.95rem;">{{ cand.offre.titre }}</div>
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 fw-bold mt-1" style="color: var(--text-primary); font-size: 0.92rem;">
+                  <i data-lucide="message-square" style="width: 16px; height: 16px; color: var(--accent-primary);"></i>
+                  <span>Motivations &amp; Réponses</span>
+                </div>
+
+                <div class="p-3 rounded-3" style="background: var(--accent-primary-light, #f5f3ff); border-left: 3px solid var(--accent-primary, #7c3aed); color: var(--text-primary); font-style: italic; font-weight: 600; font-size: 0.88rem;">
+                  {{ cand.offre.question|default:'Motivation pour ce poste ?' }}
+                </div>
+
+                <div class="p-3 rounded-4 flex-grow-1" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light); color: var(--text-primary); font-size: 0.9rem; line-height: 1.6; min-height: 240px; white-space: pre-wrap;">{{ cand.reponses_ques|default:'Aucune réponse fournie.' }}</div>
               </div>
-              <div>
-                <div class="text-secondary fw-bold" style="font-size: 0.7rem; letter-spacing: 0.6px; text-transform: uppercase;">OFFRE CONCERNÉE</div>
-                <div class="fw-bold" style="color: var(--text-primary); font-size: 0.95rem;">{{ cand.offre.titre }}</div>
+
+              <!-- Right Column: Curriculum Vitae Viewer -->
+              <div class="col-lg-7 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <div class="d-flex align-items-center gap-2 fw-bold" style="color: var(--text-primary); font-size: 0.92rem;">
+                    <i data-lucide="file-text" style="width: 16px; height: 16px; color: var(--accent-primary);"></i>
+                    <span>Curriculum Vitae</span>
+                  </div>
+                  {% if cand.cv_cand %}
+                  <a href="{{ cand.cv_cand.url }}" target="_blank" class="small text-decoration-none fw-semibold" style="color: var(--accent-primary);">
+                    Ouvrir dans un nouvel onglet &nearr;
+                  </a>
+                  {% endif %}
+                </div>
+
+                {% if cand.cv_cand %}
+                  <iframe src="{{ cand.cv_cand.url }}" style="width: 100%; height: 500px; border-radius: 14px; border: 1px solid var(--border-color); background: #fff;"></iframe>
+                {% else %}
+                  <div class="d-flex flex-column align-items-center justify-content-center p-5 rounded-4 text-secondary" style="height: 500px; background: var(--bg-secondary); border: 1px dashed var(--border-color);">
+                    <i data-lucide="file-x" style="width: 40px; height: 40px; opacity: 0.5; margin-bottom: 0.75rem;"></i>
+                    <div class="fw-semibold">Aucun fichier CV joint</div>
+                  </div>
+                {% endif %}
               </div>
             </div>
-
-            <div class="d-flex align-items-center gap-2 fw-bold mt-1" style="color: var(--text-primary); font-size: 0.92rem;">
-              <i data-lucide="message-square" style="width: 16px; height: 16px; color: var(--accent-primary);"></i>
-              <span>Motivations &amp; Réponses</span>
-            </div>
-
-            <div class="p-3 rounded-3" style="background: var(--accent-primary-light, #f5f3ff); border-left: 3px solid var(--accent-primary, #7c3aed); color: var(--text-primary); font-style: italic; font-weight: 600; font-size: 0.88rem;">
-              {{ cand.offre.question|default:'Motivation pour ce poste ?' }}
-            </div>
-
-            <div class="p-3 rounded-4 flex-grow-1" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light); color: var(--text-primary); font-size: 0.9rem; line-height: 1.6; min-height: 220px; white-space: pre-wrap;">{{ cand.reponses_ques|default:'Aucune réponse fournie.' }}</div>
           </div>
 
-          <!-- Right Column: Curriculum Vitae Viewer -->
-          <div class="col-lg-7 d-flex flex-column">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <div class="d-flex align-items-center gap-2 fw-bold" style="color: var(--text-primary); font-size: 0.92rem;">
-                <i data-lucide="file-text" style="width: 16px; height: 16px; color: var(--accent-primary);"></i>
-                <span>Curriculum Vitae</span>
+          <!-- TAB 2: Rapport Smart Grading (IA) -->
+          <div class="tab-pane fade" id="tab-ia-{{ cand.id_candidature }}" role="tabpanel">
+            {% if cand.statut_ia == 'termine' %}
+              <!-- Top Summary Hero -->
+              <div class="p-4 rounded-4 mb-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(139, 92, 246, 0.08)); border: 1px solid rgba(139, 92, 246, 0.22);">
+                <div class="d-flex align-items-center gap-3">
+                  <div style="width: 64px; height: 64px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; {% if cand.note >= 75 %}background: #ecfdf5; color: #059669; border: 2px solid #34d399;{% elif cand.note >= 50 %}background: #fffbeb; color: #d97706; border: 2px solid #fbbf24;{% else %}background: #fef2f2; color: #dc2626; border: 2px solid #f87171;{% endif %}">
+                    <span style="font-size: 1.25rem; line-height: 1;">{{ cand.note|default:0|floatformat:0 }}%</span>
+                    <span style="font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.85;">Score</span>
+                  </div>
+                  <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                      <span class="fw-bold" style="color: var(--text-primary); font-size: 1rem;">Verdict proposé :</span>
+                      <span style="font-size: 0.82rem; font-weight: 700; padding: 0.25rem 0.7rem; border-radius: 999px; {% if cand.note >= 75 %}background: #ecfdf5; color: #059669; border: 1px solid #34d399;{% elif cand.note >= 50 %}background: #fffbeb; color: #d97706; border: 1px solid #fbbf24;{% else %}background: #fef2f2; color: #dc2626; border: 1px solid #f87171;{% endif %}">
+                        {{ cand.verdict_propose|default:"À considérer" }}
+                      </span>
+                    </div>
+                    {% if cand.resume_ia %}
+                      <p class="small mb-0" style="color: var(--text-secondary); line-height: 1.55;">{{ cand.resume_ia }}</p>
+                    {% endif %}
+                  </div>
+                </div>
               </div>
-              {% if cand.cv_cand %}
-              <a href="{{ cand.cv_cand.url }}" target="_blank" class="small text-decoration-none fw-semibold" style="color: var(--accent-primary);">
-                Ouvrir dans un nouvel onglet &nearr;
-              </a>
-              {% endif %}
-            </div>
 
-            {% if cand.cv_cand %}
-              <iframe src="{{ cand.cv_cand.url }}" style="width: 100%; height: 480px; border-radius: 14px; border: 1px solid var(--border-color); background: #fff;"></iframe>
+              <!-- Sub-scores Row -->
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <div class="p-3 rounded-4" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="small fw-bold" style="color: var(--text-primary);">Adéquation du CV</span>
+                      <span class="fw-bold small" style="color: #38bdf8;">{{ cand.score_cv|default:0 }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px; border-radius: 999px; background: var(--bg-card);">
+                      <div class="progress-bar" role="progressbar" style="width: {{ cand.score_cv|default:0 }}%; background: linear-gradient(90deg, #38bdf8, #6366f1); border-radius: 999px;"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="p-3 rounded-4" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="small fw-bold" style="color: var(--text-primary);">Pertinence des réponses</span>
+                      <span class="fw-bold small" style="color: #8b5cf6;">{{ cand.score_questions|default:0 }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px; border-radius: 999px; background: var(--bg-card);">
+                      <div class="progress-bar" role="progressbar" style="width: {{ cand.score_questions|default:0 }}%; background: linear-gradient(90deg, #8b5cf6, #ec4899); border-radius: 999px;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Strengths & Limits -->
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="p-3 rounded-4 h-100" style="background: rgba(16, 185, 129, 0.07); border: 1px solid rgba(16, 185, 129, 0.25);">
+                    <div class="fw-bold small mb-2 d-flex align-items-center gap-1" style="color: #10b981;">
+                      <i data-lucide="check-circle-2" style="width: 15px; height: 15px;"></i>
+                      <span>Points forts (Avantages)</span>
+                    </div>
+                    <ul class="small mb-0 ps-3" style="color: var(--text-primary); line-height: 1.65;">
+                      {% for item in cand.rapport_avantages %}
+                        <li class="mb-1">{{ item }}</li>
+                      {% empty %}
+                        <li class="text-secondary">Aucun point fort listé.</li>
+                      {% endfor %}
+                    </ul>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="p-3 rounded-4 h-100" style="background: rgba(245, 158, 11, 0.07); border: 1px solid rgba(245, 158, 11, 0.25);">
+                    <div class="fw-bold small mb-2 d-flex align-items-center gap-1" style="color: #f59e0b;">
+                      <i data-lucide="alert-triangle" style="width: 15px; height: 15px;"></i>
+                      <span>Limites / Points d'attention</span>
+                    </div>
+                    <ul class="small mb-0 ps-3" style="color: var(--text-primary); line-height: 1.65;">
+                      {% for item in cand.rapport_limites %}
+                        <li class="mb-1">{{ item }}</li>
+                      {% empty %}
+                        <li class="text-secondary">Aucune limite majeure détectée.</li>
+                      {% endfor %}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            {% elif cand.statut_ia == 'erreur' %}
+              <div class="p-4 rounded-4 text-center" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25);">
+                <i data-lucide="alert-circle" style="width: 36px; height: 36px; color: #ef4444; margin-bottom: 0.5rem;"></i>
+                <div class="fw-bold mb-1" style="color: var(--text-primary);">L'analyse IA n'a pas pu aboutir</div>
+                <p class="small text-secondary mb-0">Vérifiez vos clés Groq dans <code>.env</code> puis cliquez sur « Analyser avec IA » en haut à droite.</p>
+              </div>
             {% else %}
-              <div class="d-flex flex-column align-items-center justify-content-center p-5 rounded-4 text-secondary" style="height: 480px; background: var(--bg-secondary); border: 1px dashed var(--border-color);">
-                <i data-lucide="file-x" style="width: 40px; height: 40px; opacity: 0.5; margin-bottom: 0.75rem;"></i>
-                <div class="fw-semibold">Aucun fichier CV joint</div>
+              <div class="p-5 rounded-4 text-center" style="background: var(--bg-secondary); border: 1px dashed var(--border-color);">
+                <i data-lucide="sparkles" style="width: 36px; height: 36px; color: #8b5cf6; margin-bottom: 0.6rem;"></i>
+                <div class="fw-bold mb-1" style="color: var(--text-primary);">Rapport IA non encore généré</div>
+                <p class="small text-secondary mb-3">Le score de compatibilité initial est calculé. Cliquez ci-dessous pour générer le rapport détaillé (points forts, limites et verdict).</p>
+                <button type="button" onclick="analyzeCandidatureIA('{{ cand.id_candidature }}', '{% url 'jobs:entreprise_candidature_analyser_ia' cand.id_candidature %}')" class="btn btn-sm d-inline-flex align-items-center gap-2 fw-semibold text-white" style="background: linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%); border: none; border-radius: 10px; padding: 0.55rem 1.2rem;">
+                  <i data-lucide="sparkles" style="width: 15px; height: 15px;"></i>
+                  <span>Lancer l'analyse IA</span>
+                </button>
               </div>
             {% endif %}
           </div>
@@ -401,6 +764,64 @@
   </div>
 </div>
 {% endfor %}
+
+<!-- Modal Comparateur IA (Top 3 Candidats d'une offre) -->
+<div class="modal fade cand-detail-modal" id="modalTop3Compare" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl" style="margin: 1.75rem auto !important; max-width: 1050px !important; width: 92vw !important;">
+    <div class="modal-content" style="position: relative; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 22px; overflow: hidden;">
+      <div class="ia-loading-overlay" id="top3-loading-overlay">
+        <div class="ia-loading-popup">
+          <div class="ia-orb-wrapper">
+            <div class="ia-orb-ring"></div>
+            <div class="ia-orb-core">
+              <i data-lucide="trophy" style="width: 24px; height: 24px;"></i>
+            </div>
+          </div>
+          <div class="ia-pill-tag"><span>Comparateur IA · Top 3</span></div>
+          <h5 class="fw-bold mb-1" style="color: var(--text-primary); font-size: 1.08rem;">Comparaison des meilleurs profils</h5>
+          <p class="small text-secondary mb-3">Classement comparatif et recommandation de priorité…</p>
+          <div class="ia-progress-track"><div class="ia-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between gap-3" style="border-color: var(--border-color-light) !important;">
+        <div class="d-flex align-items-center gap-2">
+          <div style="width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="trophy" style="width: 19px; height: 19px;"></i>
+          </div>
+          <div>
+            <h4 class="fw-bold mb-0" style="color: var(--text-primary); font-size: 1.15rem;">Comparateur IA — Top 3 Candidats</h4>
+            <div class="text-secondary small">Sélectionnez une offre pour comparer ses 3 meilleurs profils</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-4 p-3 rounded-4" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
+          <label for="top3-offre-select" class="small fw-bold text-secondary mb-0 text-nowrap">Offre à comparer :</label>
+          <select id="top3-offre-select" class="form-select form-select-sm" style="border-radius: 10px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">
+            <option value="">-- Choisir une offre --</option>
+            {% for o in mes_offres %}
+              <option value="{{ o.id_offre }}" data-compare-url="{% url 'jobs:entreprise_comparer_top3' o.id_offre %}" {% if current_offre_id == o.id_offre|stringformat:"s" %}selected{% endif %}>{{ o.titre }}</option>
+            {% endfor %}
+          </select>
+          <button type="button" onclick="runTop3Comparison()" class="btn btn-sm fw-semibold text-white text-nowrap d-inline-flex align-items-center gap-1" style="background: linear-gradient(135deg, #38bdf8, #8b5cf6); border: none; border-radius: 10px; padding: 0.45rem 1rem;">
+            <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i>
+            <span>Lancer la comparaison</span>
+          </button>
+        </div>
+
+        <div id="top3-compare-result">
+          <div class="p-5 rounded-4 text-center text-secondary" style="background: var(--bg-secondary); border: 1px dashed var(--border-color);">
+            <i data-lucide="users" style="width: 34px; height: 34px; opacity: 0.5; margin-bottom: 0.5rem;"></i>
+            <div class="fw-semibold">Choisissez une offre puis cliquez sur « Lancer la comparaison »</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -508,6 +929,307 @@
         dateInput.value = dateInput.min;
       }
       if (window.lucide) lucide.createIcons();
+    }
+  };
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function scoreColors(score) {
+    if (score >= 75) return { bg: '#ecfdf5', text: '#059669', border: '#34d399' };
+    if (score >= 50) return { bg: '#fffbeb', text: '#d97706', border: '#fbbf24' };
+    return { bg: '#fef2f2', text: '#dc2626', border: '#f87171' };
+  }
+
+  window.analyzeCandidatureIA = async function(candId, url) {
+    const overlay = document.getElementById('ia-loading-overlay-' + candId);
+    const btn = document.getElementById('btn-analyze-ia-' + candId);
+    const tabPane = document.getElementById('tab-ia-' + candId);
+    const tabBtn = document.getElementById('tab-ia-btn-' + candId);
+    const tabBadge = document.getElementById('tab-ia-badge-' + candId);
+    const csrfInput = document.querySelector('#form-statut-' + candId + ' input[name="csrfmiddlewaretoken"]')
+      || document.querySelector('input[name="csrfmiddlewaretoken"]');
+
+    if (overlay) overlay.classList.add('is-active');
+    if (btn) btn.disabled = true;
+
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfInput ? csrfInput.value : '',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      const data = await resp.json();
+
+      if (!resp.ok || !data.ok) {
+        const errText = escapeHtml((data && data.error) || 'Erreur lors de l’analyse IA.');
+        if (tabPane) {
+          tabPane.innerHTML = `
+            <div class="p-4 rounded-4 text-center" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25);">
+              <i data-lucide="alert-circle" style="width: 36px; height: 36px; color: #ef4444; margin-bottom: 0.5rem;"></i>
+              <div class="fw-bold mb-1" style="color: var(--text-primary);">L'analyse IA n'a pas pu aboutir</div>
+              <p class="small text-secondary mb-0">${errText}</p>
+            </div>`;
+        }
+        if (tabBadge) {
+          tabBadge.style.display = 'inline-block';
+          tabBadge.style.background = '#fef2f2';
+          tabBadge.style.color = '#dc2626';
+          tabBadge.textContent = 'Erreur';
+        }
+        if (tabBtn && window.bootstrap) new bootstrap.Tab(tabBtn).show();
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const c = scoreColors(data.note);
+      const avantagesHtml = (data.rapport_avantages && data.rapport_avantages.length)
+        ? data.rapport_avantages.map(item => `<li class="mb-1">${escapeHtml(item)}</li>`).join('')
+        : '<li class="text-secondary">Aucun point fort listé.</li>';
+      const limitesHtml = (data.rapport_limites && data.rapport_limites.length)
+        ? data.rapport_limites.map(item => `<li class="mb-1">${escapeHtml(item)}</li>`).join('')
+        : '<li class="text-secondary">Aucune limite majeure détectée.</li>';
+
+      if (tabPane) {
+        tabPane.innerHTML = `
+          <div class="p-4 rounded-4 mb-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(139, 92, 246, 0.08)); border: 1px solid rgba(139, 92, 246, 0.22);">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width: 64px; height: 64px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; background: ${c.bg}; color: ${c.text}; border: 2px solid ${c.border};">
+                <span style="font-size: 1.25rem; line-height: 1;">${data.note}%</span>
+                <span style="font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.85;">Score</span>
+              </div>
+              <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                  <span class="fw-bold" style="color: var(--text-primary); font-size: 1rem;">Verdict proposé :</span>
+                  <span style="font-size: 0.82rem; font-weight: 700; padding: 0.25rem 0.7rem; border-radius: 999px; background: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border};">
+                    ${escapeHtml(data.verdict_propose || 'À considérer')}
+                  </span>
+                </div>
+                ${data.resume_ia ? `<p class="small mb-0" style="color: var(--text-secondary); line-height: 1.55;">${escapeHtml(data.resume_ia)}</p>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <div class="p-3 rounded-4" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="small fw-bold" style="color: var(--text-primary);">Adéquation du CV</span>
+                  <span class="fw-bold small" style="color: #38bdf8;">${data.score_cv}%</span>
+                </div>
+                <div class="progress" style="height: 8px; border-radius: 999px; background: var(--bg-card);">
+                  <div class="progress-bar" role="progressbar" style="width: ${data.score_cv}%; background: linear-gradient(90deg, #38bdf8, #6366f1); border-radius: 999px;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-4" style="background: var(--bg-secondary); border: 1px solid var(--border-color-light);">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="small fw-bold" style="color: var(--text-primary);">Pertinence des réponses</span>
+                  <span class="fw-bold small" style="color: #8b5cf6;">${data.score_questions}%</span>
+                </div>
+                <div class="progress" style="height: 8px; border-radius: 999px; background: var(--bg-card);">
+                  <div class="progress-bar" role="progressbar" style="width: ${data.score_questions}%; background: linear-gradient(90deg, #8b5cf6, #ec4899); border-radius: 999px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="p-3 rounded-4 h-100" style="background: rgba(16, 185, 129, 0.07); border: 1px solid rgba(16, 185, 129, 0.25);">
+                <div class="fw-bold small mb-2 d-flex align-items-center gap-1" style="color: #10b981;">
+                  <i data-lucide="check-circle-2" style="width: 15px; height: 15px;"></i>
+                  <span>Points forts (Avantages)</span>
+                </div>
+                <ul class="small mb-0 ps-3" style="color: var(--text-primary); line-height: 1.65;">${avantagesHtml}</ul>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-4 h-100" style="background: rgba(245, 158, 11, 0.07); border: 1px solid rgba(245, 158, 11, 0.25);">
+                <div class="fw-bold small mb-2 d-flex align-items-center gap-1" style="color: #f59e0b;">
+                  <i data-lucide="alert-triangle" style="width: 15px; height: 15px;"></i>
+                  <span>Limites / Points d'attention</span>
+                </div>
+                <ul class="small mb-0 ps-3" style="color: var(--text-primary); line-height: 1.65;">${limitesHtml}</ul>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      if (tabBadge) {
+        tabBadge.style.display = 'inline-block';
+        tabBadge.style.background = c.bg;
+        tabBadge.style.color = c.text;
+        tabBadge.textContent = data.note + '%';
+      }
+
+      // Update grid & list badges in background without page reload
+      ['grid', 'list'].forEach(prefix => {
+        const badgeEl = document.getElementById(prefix + '-score-badge-' + candId);
+        if (badgeEl) {
+          badgeEl.style.background = c.bg;
+          badgeEl.style.color = c.text;
+          badgeEl.style.borderColor = c.border;
+          const span = badgeEl.querySelector('span');
+          if (span) span.textContent = 'Score IA: ' + data.note + '%';
+        }
+        const verdictEl = document.getElementById(prefix + '-verdict-' + candId);
+        if (verdictEl && data.verdict_propose) {
+          verdictEl.style.display = 'inline-block';
+          verdictEl.textContent = data.verdict_propose;
+        }
+      });
+
+      if (btn) {
+        const lbl = btn.querySelector('.btn-analyze-label');
+        if (lbl) lbl.textContent = 'Actualiser Rapport IA';
+      }
+
+      // Switch directly to Rapport IA tab inside the open modal
+      if (tabBtn && window.bootstrap) {
+        new bootstrap.Tab(tabBtn).show();
+      }
+      if (window.lucide) lucide.createIcons();
+    } catch (err) {
+      console.error(err);
+      if (tabPane) {
+        tabPane.innerHTML = `
+          <div class="p-4 rounded-4 text-center" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25);">
+            <div class="fw-bold mb-1" style="color: var(--text-primary);">Erreur réseau lors de l'analyse IA</div>
+            <p class="small text-secondary mb-0">Veuillez réessayer dans un instant.</p>
+          </div>`;
+      }
+      if (tabBtn && window.bootstrap) new bootstrap.Tab(tabBtn).show();
+    } finally {
+      if (overlay) overlay.classList.remove('is-active');
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  // Auto-open candidate modal when clicking a notification link (?open_cand=ID)
+  (function() {
+    const params = new URLSearchParams(window.location.search);
+    const openCand = params.get('open_cand');
+    if (openCand && window.bootstrap) {
+      const modalEl = document.getElementById('modalCandDetail' + openCand);
+      if (modalEl) {
+        new bootstrap.Modal(modalEl).show();
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+  })();
+
+  window.openTop3Comparator = function() {
+    const modalEl = document.getElementById('modalTop3Compare');
+    if (!modalEl || !window.bootstrap) return;
+    new bootstrap.Modal(modalEl).show();
+    const sel = document.getElementById('top3-offre-select');
+    if (sel && sel.value) {
+      runTop3Comparison();
+    }
+  };
+
+  window.openCandFromCompare = function(candId) {
+    const top3El = document.getElementById('modalTop3Compare');
+    const candEl = document.getElementById('modalCandDetail' + candId);
+    if (!candEl || !window.bootstrap) return;
+    if (top3El) {
+      const inst = bootstrap.Modal.getInstance(top3El);
+      if (inst) inst.hide();
+    }
+    setTimeout(() => {
+      new bootstrap.Modal(candEl).show();
+    }, 220);
+  };
+
+  window.runTop3Comparison = async function() {
+    const sel = document.getElementById('top3-offre-select');
+    const resultBox = document.getElementById('top3-compare-result');
+    const overlay = document.getElementById('top3-loading-overlay');
+    if (!sel || !sel.value) {
+      if (resultBox) {
+        resultBox.innerHTML = '<div class="alert alert-warning rounded-4 mb-0">Veuillez sélectionner une offre d\'emploi.</div>';
+      }
+      return;
+    }
+
+    const selectedOpt = sel.options[sel.selectedIndex];
+    const url = (selectedOpt && selectedOpt.dataset.compareUrl) || `/offres/entreprise/offres/${sel.value}/comparer-ia/`;
+    const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+
+    if (overlay) overlay.classList.add('is-active');
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfInput ? csrfInput.value : '',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      const data = await resp.json();
+
+      if (!resp.ok || !data.ok) {
+        const msg = escapeHtml((data && data.error) || 'Impossible de comparer les candidatures.');
+        resultBox.innerHTML = `<div class="p-4 rounded-4 text-center" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); color: var(--text-primary);">${msg}</div>`;
+        return;
+      }
+
+      const rankBadges = {
+        1: { label: '#1 Prioritaire', bg: 'linear-gradient(135deg, #f59e0b, #d97706)', border: '#f59e0b' },
+        2: { label: '#2 Solide', bg: 'linear-gradient(135deg, #64748b, #475569)', border: '#94a3b8' },
+        3: { label: '#3 Optionnel', bg: 'linear-gradient(135deg, #b45309, #92400e)', border: '#d97706' }
+      };
+
+      const cardsHtml = (data.classement || []).map(item => {
+        const rb = rankBadges[item.rang] || rankBadges[3];
+        const c = scoreColors(item.score);
+        return `
+          <div class="col-md-4">
+            <div class="p-3 rounded-4 h-100 d-flex flex-column" style="background: var(--bg-secondary); border: 1px solid ${item.rang === 1 ? rb.border : 'var(--border-color-light)'};">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <span class="badge text-white fw-bold" style="background: ${rb.bg}; border-radius: 999px; padding: 0.3rem 0.7rem;">${rb.label}</span>
+                <span class="fw-bold small" style="background: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border}; border-radius: 8px; padding: 0.15rem 0.5rem;">${item.score}%</span>
+              </div>
+              <h5 class="fw-bold mb-1" style="color: var(--text-primary); font-size: 1rem;">${escapeHtml(item.nom)}</h5>
+              <div class="text-secondary small mb-3">${escapeHtml(item.statut)}</div>
+
+              <div class="small mb-2" style="color: var(--text-primary);">
+                <strong style="color: #10b981;">Atout clé :</strong> ${escapeHtml(item.atout_cle)}
+              </div>
+              <div class="small mb-3" style="color: var(--text-primary);">
+                <strong style="color: #f59e0b;">Vigilance :</strong> ${escapeHtml(item.point_vigilance)}
+              </div>
+
+              <button type="button" onclick="openCandFromCompare('${item.id_candidature}')" class="btn btn-sm mt-auto w-100 fw-semibold" style="background: var(--bg-card); color: var(--accent-primary); border: 1px solid var(--border-color); border-radius: 10px;">
+                Voir le dossier
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+
+      resultBox.innerHTML = `
+        <div class="p-4 rounded-4 mb-3" style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.09), rgba(139, 92, 246, 0.09)); border: 1px solid rgba(139, 92, 246, 0.25);">
+          <div class="fw-bold small text-uppercase mb-1" style="color: #8b5cf6; letter-spacing: 0.6px;">Recommandation IA · ${escapeHtml(data.offre_titre)}</div>
+          <p class="fw-semibold mb-2" style="color: var(--text-primary); line-height: 1.55;">${escapeHtml(data.recommandation_principale)}</p>
+          <p class="small text-secondary mb-0" style="line-height: 1.55;">${escapeHtml(data.synthese_comparative)}</p>
+        </div>
+        <div class="row g-3">${cardsHtml}</div>`;
+
+      if (window.lucide) lucide.createIcons();
+    } catch (err) {
+      console.error(err);
+      resultBox.innerHTML = '<div class="alert alert-danger rounded-4 mb-0">Erreur réseau lors de la comparaison IA.</div>';
+    } finally {
+      if (overlay) overlay.classList.remove('is-active');
     }
   };
 </script>

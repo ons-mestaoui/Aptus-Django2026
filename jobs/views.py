@@ -170,7 +170,29 @@ def offre_postuler(request, pk):
 
         # Validation stricte (règles PHP apply.php : texte non vide et au moins 10 caractères + CV obligatoire)
         import re
+        import unicodedata
         plain_reponses = re.sub(r'<[^>]+>', '', reponses_ques).replace('&nbsp;', ' ').strip()
+        norm_text = unicodedata.normalize('NFD', plain_reponses.lower())
+        norm_text = ''.join(ch for ch in norm_text if unicodedata.category(ch) != 'Mn')
+        tokens = set(re.findall(r'[a-z0-9-]+', norm_text))
+        bad_words_server = {
+            'merde', 'putain', 'pute', 'connard', 'connasse', 'salope', 'salaud',
+            'encule', 'enculer', 'fdp', 'ntm', 'batard', 'enfoire', 'bordel',
+            'nique', 'niquer', 'petasse', 'abruti', 'debile', 'cretin', 'ordure',
+            'fumier', 'couillon', 'branleur', 'foutre', 'chier',
+            'fuck', 'fucking', 'fucker', 'shit', 'bullshit', 'bitch', 'asshole',
+            'bastard', 'dick', 'cock', 'pussy', 'cunt', 'whore', 'slut',
+            'motherfucker', 'stfu', 'dumbass', 'jackass', 'idiot', 'moron',
+            'retard', 'retarded', 'wanker', 'twat', 'douchebag', 'scumbag',
+        }
+        if tokens & bad_words_server:
+            messages.error(request, "Votre réponse contient un langage inapproprié. Veuillez la reformuler.")
+            return render(request, 'jobs/apply.html', {
+                'offre': offre,
+                'candidat': candidat,
+                'current_user': user,
+                'user_obj': user,
+            })
         if not plain_reponses or len(plain_reponses) < 10:
             messages.error(request, "Votre réponse à la question de motivation est obligatoire et doit comporter au moins 10 caractères.")
             return render(request, 'jobs/apply.html', {
@@ -202,10 +224,25 @@ def offre_postuler(request, pk):
             reponses_ques=plain_reponses,
             cv_cand=cv_cand,
             note=score,
-            statut='en_attente'
+            statut='en_attente',
+            statut_ia='en_attente',
         )
-        messages.success(request, f"Félicitations ! Votre candidature pour '{offre.titre}' a été transmise à l'entreprise.")
+        from .services.grading import compute_compatibility_score
+        compute_compatibility_score(candidature)
+
         from django.urls import reverse
+        score_pct = int(round(candidature.note or 0))
+        cand_full_name = f"{user.prenom} {user.nom or ''}".strip()
+        Notification.objects.create(
+            utilisateur=offre.entreprise.utilisateur,
+            titre="📩 NOUVELLE CANDIDATURE REÇUE",
+            message=(
+                f"{cand_full_name} a postulé au poste \"{offre.titre}\" "
+            ),
+            lien=f"{reverse('jobs:entreprise_candidatures')}?open_cand={candidature.pk}",
+        )
+
+        messages.success(request, f"Félicitations ! Votre candidature pour '{offre.titre}' a été transmise à l'entreprise.")
         return redirect(f"{reverse('jobs:offre_list')}?applied=1")
 
     return render(request, 'jobs/apply.html', {
@@ -346,6 +383,28 @@ def entreprise_candidatures(request):
         defaults={'raison_sociale': user.nom or user.prenom}
     )
 
+    # Traitement de la ré-analyse IA (Smart Grading Groq)
+    if request.method == 'POST' and 'reanalyze_ia' in request.POST:
+        id_cand = request.POST.get('id_candidature')
+        cand = get_object_or_404(Candidature, pk=id_cand)
+        if cand.offre.entreprise != entreprise:
+            messages.error(request, "Action interdite : vous ne pouvez analyser que les candidatures sur vos propres offres.")
+            return redirect('jobs:entreprise_candidatures')
+        from .services.grading import evaluate_candidature
+        ok, err_msg = evaluate_candidature(cand)
+        if ok:
+            messages.success(
+                request,
+                f"Rapport IA généré pour {cand.candidat.utilisateur.prenom} : {int(cand.note or 0)}% ({cand.verdict_propose})."
+            )
+        else:
+            messages.error(
+                request,
+                f"Impossible de générer le rapport IA : {err_msg}"
+            )
+        from django.urls import reverse
+        return redirect(f"{reverse('jobs:entreprise_candidatures')}?open_cand={cand.pk}&tab=ia")
+
     # Traitement de la suppression directe d'une candidature
     if request.method == 'POST' and 'delete_candidature' in request.POST:
         id_cand = request.POST.get('id_candidature')
@@ -425,17 +484,20 @@ def entreprise_candidatures(request):
             )
         elif new_statut == 'refuse':
             from django.urls import reverse
+            from .services.grading import generate_candidate_feedback
+            feedback, recs = generate_candidate_feedback(cand)
+            rec_note = " Des formations recommandées vous attendent dans Mes Candidatures." if recs else " Consultez les conseils du Coach IA dans Mes Candidatures."
             Notification.objects.create(
                 utilisateur=cand.candidat.utilisateur,
                 titre="💼 CANDIDATURE NON RETENUE",
                 message=(
                     f"Bonjour {cand.candidat.utilisateur.prenom} {cand.candidat.utilisateur.nom or ''}, "
                     f"nous vous remercions pour votre intérêt pour le poste \"{cand.offre.titre}\". "
-                    f"Malheureusement, votre candidature n'a pas été retenue pour cette opportunité."
+                    f"Votre candidature n'a pas été retenue.{rec_note}"
                 ).replace("  ", " "),
                 lien=reverse('jobs:candidature_list'),
             )
-            messages.success(request, f"Statut de la candidature de {cand.candidat.utilisateur.prenom} mis à jour : {cand.get_statut_display()}.")
+            messages.success(request, f"Candidature de {cand.candidat.utilisateur.prenom} refusée. Feedback Coach IA envoyé au candidat.")
         else:
             messages.success(request, f"Statut de la candidature de {cand.candidat.utilisateur.prenom} mis à jour : {cand.get_statut_display()}.")
         return redirect('jobs:entreprise_candidatures')
@@ -466,7 +528,11 @@ def entreprise_candidatures(request):
             Q(candidat__utilisateur__prenom__istartswith=q)
         )
 
-    candidatures = candidatures.order_by('-id_candidature')
+    tri = (request.GET.get('tri') or '').strip()
+    if tri == 'score':
+        candidatures = candidatures.order_by('-note', '-id_candidature')
+    else:
+        candidatures = candidatures.order_by('-id_candidature')
 
     from datetime import timedelta
     tomorrow_date = (date.today() + timedelta(days=1)).strftime('%Y-%m-%d')
@@ -476,10 +542,78 @@ def entreprise_candidatures(request):
         'mes_offres': mes_offres,
         'current_offre_id': offre_id,
         'current_status': status_filter,
+        'current_tri': tri,
         'query': q,
         'total_count': candidatures.count(),
         'tomorrow_date': tomorrow_date,
     })
+
+
+def entreprise_candidature_analyser_ia(request, pk):
+    """Endpoint AJAX pour analyser/actualiser le rapport IA sans fermer la fenêtre ni recharger la page."""
+    from django.http import JsonResponse
+
+    user = get_current_user(request)
+    if not user:
+        return JsonResponse({'ok': False, 'error': 'Authentification requise.'}, status=401)
+    if user.role != 'Entreprise':
+        return JsonResponse({'ok': False, 'error': 'Accès réservé aux entreprises.'}, status=403)
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Méthode POST requise.'}, status=405)
+
+    entreprise = Entreprise.objects.filter(utilisateur=user).first()
+    cand = get_object_or_404(Candidature.objects.select_related('offre'), pk=pk)
+    if not entreprise or cand.offre.entreprise != entreprise:
+        return JsonResponse({'ok': False, 'error': 'Action interdite sur cette candidature.'}, status=403)
+
+    from .services.grading import evaluate_candidature
+    ok, err_msg = evaluate_candidature(cand)
+    if not ok:
+        return JsonResponse({'ok': False, 'error': err_msg or 'Échec de l’analyse IA.'}, status=500)
+
+    return JsonResponse({
+        'ok': True,
+        'id_candidature': cand.pk,
+        'note': int(round(cand.note or 0)),
+        'score_cv': cand.score_cv or 0,
+        'score_questions': cand.score_questions or 0,
+        'verdict_propose': cand.verdict_propose or '',
+        'resume_ia': cand.resume_ia or '',
+        'rapport_avantages': cand.rapport_avantages or [],
+        'rapport_limites': cand.rapport_limites or [],
+        'statut_ia': cand.statut_ia,
+    })
+
+
+def entreprise_comparer_top3(request, offre_id):
+    """Endpoint AJAX pour comparer les Top 3 candidats d'une offre via Groq."""
+    from django.http import JsonResponse
+
+    user = get_current_user(request)
+    if not user:
+        return JsonResponse({'ok': False, 'error': 'Authentification requise.'}, status=401)
+    if user.role != 'Entreprise':
+        return JsonResponse({'ok': False, 'error': 'Accès réservé aux entreprises.'}, status=403)
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Méthode POST requise.'}, status=405)
+
+    entreprise = Entreprise.objects.filter(utilisateur=user).first()
+    offre = get_object_or_404(OffreEmploi, pk=offre_id)
+    if not entreprise or offre.entreprise != entreprise:
+        return JsonResponse({'ok': False, 'error': 'Offre introuvable ou non autorisée.'}, status=403)
+
+    top3 = list(
+        Candidature.objects.filter(offre=offre)
+        .select_related('candidat__utilisateur')
+        .order_by('-note', '-id_candidature')[:3]
+    )
+
+    from .services.grading import compare_top_candidates
+    ok, payload = compare_top_candidates(offre, top3)
+    if not ok:
+        return JsonResponse({'ok': False, 'error': payload}, status=400)
+
+    return JsonResponse({'ok': True, **payload})
 
 
 # ── Administration / CRUD (Dual View: Front pour Entreprise, Back pour Admin) ──

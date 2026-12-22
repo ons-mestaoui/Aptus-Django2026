@@ -112,6 +112,7 @@ def _load_env_file(path):
                 os.environ.setdefault(k.strip(), v.strip().strip('"\''))
 
 _load_env_file(BASE_DIR / '.env')
+_load_env_file(BASE_DIR / 'training' / '.env')
 
 # Public https base of the dev server for the phone AR QR code (VS Code port forwarding...); optional
 AR_PUBLIC_URL = os.environ.get('AR_PUBLIC_URL', '').rstrip('/')
@@ -136,3 +137,14 @@ GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
 GITHUB_CLIENT_ID = os.environ.get('GITHUB_CLIENT_ID', '')
 GITHUB_CLIENT_SECRET = os.environ.get('GITHUB_CLIENT_SECRET', '')
+
+# Groq AI (3-key rotation / fallback on rate limit)
+GROQ_API_KEYS = [
+    k for k in [
+        os.environ.get('GROQ_API_KEY_1', '').strip(),
+        os.environ.get('GROQ_API_KEY_2', '').strip(),
+        os.environ.get('GROQ_API_KEY_3', '').strip(),
+        os.environ.get('GROQ_API_KEY', '').strip(),
+    ] if k
+]
+GROQ_MODEL = os.environ.get('GROQ_MODEL', 'llama-3.3-70b-versatile')

@@ -16,6 +16,8 @@ urlpatterns = [
     # Espace Entreprise (Portail RH authentique de hr_posts.php et hr_candidatures.php)
     path('entreprise/postes/', views.entreprise_posts, name='entreprise_posts'),
     path('entreprise/candidatures/', views.entreprise_candidatures, name='entreprise_candidatures'),
+    path('entreprise/candidatures/<int:pk>/analyser-ia/', views.entreprise_candidature_analyser_ia, name='entreprise_candidature_analyser_ia'),
+    path('entreprise/offres/<int:offre_id>/comparer-ia/', views.entreprise_comparer_top3, name='entreprise_comparer_top3'),
 
     # Espace Candidat : Candidatures
     path('candidatures/', views.candidature_list, name='candidature_list'),
