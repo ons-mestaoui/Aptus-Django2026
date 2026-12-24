@@ -70,6 +70,17 @@ def formation_list(request):
         formations = formations.filter(niveau__iexact=niveau)
     if query:
         formations = formations.filter(Q(titre__icontains=query) | Q(description__icontains=query))
+
+    # Filtrage intelligent par compétences suggérées depuis l'Audit IA / CV Sur Mesure
+    suggested_mode = request.GET.get('suggested') == '1'
+    competences_param = (request.GET.get('competences') or '').strip()
+    suggested_skills = [c.strip() for c in competences_param.split(',') if c.strip()]
+    if suggested_skills:
+        skill_q = Q()
+        for sk in suggested_skills:
+            skill_q |= Q(titre__icontains=sk) | Q(description__icontains=sk) | Q(domaine__nom__icontains=sk)
+        formations = formations.filter(skill_q).distinct()
+
     fmt = (request.GET.get('format') or '').strip()
     if fmt == 'online':
         formations = formations.filter(is_online=True)
@@ -118,6 +129,8 @@ def formation_list(request):
         'total_count': total_count,
         'enrolled_ids': enrolled_ids,
         'querystring': params.urlencode(),
+        'suggested_mode': suggested_mode and bool(suggested_skills),
+        'suggested_skills': suggested_skills,
     })
 
 

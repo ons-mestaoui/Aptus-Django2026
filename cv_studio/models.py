@@ -43,6 +43,11 @@ class CV(models.Model):
     date_mise_a_jour = models.DateTimeField(auto_now=True, db_column='dateMiseAJour')
     ai_analysis = models.TextField(null=True, blank=True)
     is_tailored = models.BooleanField(default=False)
+    parent_cv = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True,
+        db_column='parent_cv_id', related_name='clones'
+    )
+    target_job_json = models.TextField(null=True, blank=True)
     target_job_url = models.TextField(null=True, blank=True)
     tailoring_report = models.TextField(null=True, blank=True)
     job_url = models.CharField(max_length=512, null=True, blank=True)
@@ -92,3 +97,55 @@ class GuideRecrutement(models.Model):
 
     def __str__(self):
         return f"Guide: {self.titre_poste or 'Général'} ({self.cv.nom_document})"
+
+
+class CVAudit(models.Model):
+    cv = models.ForeignKey(CV, on_delete=models.CASCADE, related_name='audits')
+    score_ats = models.IntegerField(default=0)
+    sub_scores_json = models.TextField(null=True, blank=True)
+    deterministic_signals_json = models.TextField(null=True, blank=True)
+    market_positioning_json = models.TextField(null=True, blank=True)
+    score_explanation = models.TextField(null=True, blank=True)
+    strengths_json = models.TextField(null=True, blank=True)
+    weaknesses_json = models.TextField(null=True, blank=True)
+    recommendations_json = models.TextField(null=True, blank=True)
+    keywords_json = models.TextField(null=True, blank=True)
+    missing_skills_json = models.TextField(null=True, blank=True)
+    training_domains_json = models.TextField(null=True, blank=True)
+    six_second_scan_json = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'cv_audits'
+        ordering = ['-created_at']
+        verbose_name = 'Audit IA de CV'
+        verbose_name_plural = 'Audits IA de CV'
+
+    def __str__(self):
+        return f"Audit CV #{self.cv_id} — {self.score_ats}/100"
+
+
+class CVTailorGuide(models.Model):
+    cv = models.ForeignKey(CV, on_delete=models.CASCADE, related_name='tailor_guides')
+    source_cv = models.ForeignKey(
+        CV, on_delete=models.SET_NULL, null=True, blank=True, related_name='derived_tailor_guides'
+    )
+    job_data_json = models.TextField(null=True, blank=True)
+    qa_answers_json = models.TextField(null=True, blank=True)
+    diff_json = models.TextField(null=True, blank=True)
+    match_score_before = models.IntegerField(default=0)
+    match_score_after = models.IntegerField(default=0)
+    heatmap_json = models.TextField(null=True, blank=True)
+    cover_letter_json = models.TextField(null=True, blank=True)
+    linkedin_dm_json = models.TextField(null=True, blank=True)
+    guide_json = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'cv_tailor_guides'
+        ordering = ['-created_at']
+        verbose_name = 'Guide CV Sur Mesure'
+        verbose_name_plural = 'Guides CV Sur Mesure'
+
+    def __str__(self):
+        return f"Tailor Guide #{self.pk} (CV #{self.cv_id}: {self.match_score_before}% → {self.match_score_after}%)"

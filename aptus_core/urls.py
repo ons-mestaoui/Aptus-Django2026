@@ -13,7 +13,11 @@ from accounts.views import (
 )
 
 from cv_studio.views import (
-    template_list_admin, template_create, template_update, template_delete
+    template_list_admin, template_create, template_update, template_delete,
+    api_ai_polish, api_ai_roi, api_ai_suggest_skills, api_ai_translate,
+    api_ai_analyze, api_ai_autofix, api_ai_six_second_scan,
+    api_analyze_job, api_tailor_questions, api_tailor_cv,
+    api_save_tailored_clone, api_generate_outreach, api_generate_salary_script,
 )
 
 from jobs.views import (
@@ -335,6 +339,22 @@ urlpatterns = [
     path('cv-studio/', include('cv_studio.urls')),
     path('formations/', include('training.urls')),
     path('marche/', include('market.urls')),
+
+    # ── AI CV Builder API Endpoints (canonical /api/cv/* paths) ──
+    path('api/cv/ai-polish', api_ai_polish, name='api_cv_ai_polish'),
+    path('api/cv/ai-roi', api_ai_roi, name='api_cv_ai_roi'),
+    path('api/cv/ai-suggest-skills', api_ai_suggest_skills, name='api_cv_ai_suggest_skills'),
+    path('api/cv/ai-translate', api_ai_translate, name='api_cv_ai_translate'),
+    # ── Module 1 & Module 2 AI Suite Endpoints ──
+    path('api/cv/ai-analyze', api_ai_analyze, name='api_cv_ai_analyze'),
+    path('api/cv/ai-autofix', api_ai_autofix, name='api_cv_ai_autofix'),
+    path('api/cv/ai-six-second-scan', api_ai_six_second_scan, name='api_cv_ai_six_second_scan'),
+    path('api/cv/analyze-job', api_analyze_job, name='api_cv_analyze_job'),
+    path('api/cv/tailor-questions', api_tailor_questions, name='api_cv_tailor_questions'),
+    path('api/cv/tailor', api_tailor_cv, name='api_cv_tailor'),
+    path('api/cv/save-clone', api_save_tailored_clone, name='api_cv_save_clone'),
+    path('api/cv/generate-outreach', api_generate_outreach, name='api_cv_generate_outreach'),
+    path('api/cv/generate-salary-script', api_generate_salary_script, name='api_cv_generate_salary_script'),
 ]
 
 if settings.DEBUG:

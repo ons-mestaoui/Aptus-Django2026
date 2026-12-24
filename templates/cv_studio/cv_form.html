@@ -4,7 +4,8 @@
 {% block title %}{{ title }} — CV Studio Aptus{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/cv_premium.css' %}?v=20261207b">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/cv_premium.css' %}?v=20261223b">
 <style>
   .studio-shell {
     max-width: 1520px;
@@ -182,10 +183,16 @@
       <i data-lucide="file-badge" style="width:20px;height:20px;color:var(--accent-primary);"></i>
       <span>{{ title }}</span>
     </h1>
-    <a href="{% url 'cv_studio:template_list' %}" class="btn btn-sm btn-outline-secondary" style="border-radius:999px;">
-      <i data-lucide="layout-template" style="width:14px;height:14px;"></i>
-      <span>Changer de modèle</span>
-    </a>
+    <div style="display:flex; align-items:center; gap:0.65rem;">
+      <button type="button" id="btn-undo-ai" class="btn-undo-ai" onclick="undoLastAI()" title="Annuler la dernière modification IA">
+        <i data-lucide="undo-2" style="width:14px;height:14px;"></i>
+        <span>Annuler IA</span>
+      </button>
+      <a href="{% url 'cv_studio:template_list' %}" class="btn btn-sm btn-outline-secondary" style="border-radius:999px;">
+        <i data-lucide="layout-template" style="width:14px;height:14px;"></i>
+        <span>Changer de modèle</span>
+      </a>
+    </div>
   </div>
 
   <form method="POST" id="cv-studio-form" novalidate>
@@ -425,7 +432,13 @@
 
           <div class="form-group">
             <label for="input-summary">Votre Résumé Professionnel</label>
-            {{ form.resume }}
+            <div class="ai-editor-wrap" id="summary-editor-wrap">
+              {{ form.resume }}
+              <button type="button" class="btn-ai-premium ai-floating-btn" id="btn-polish-summary" onclick="openPolishModal('summary')">
+                <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+                <span>Polish via IA</span>
+              </button>
+            </div>
             <div class="summary-counter"><span id="summary-char-count">0</span> / 1000 caractères</div>
           </div>
 
@@ -463,15 +476,33 @@
 
           <div style="display: flex; flex-direction: column; gap: 24px;">
             <div style="background: rgba(107, 52, 163, 0.03); padding: 18px; border-radius: 16px; border: 1px solid rgba(107, 52, 163, 0.12);">
-              <h3 style="font-size:1rem; margin:0 0 12px; display:flex; align-items:center; gap:8px;">
-                <i data-lucide="cpu" style="color:var(--accent-primary); width:18px;"></i> Compétences Techniques
-              </h3>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                <h3 style="font-size:1rem; margin:0; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="cpu" style="color:var(--accent-primary); width:18px;"></i> Compétences Techniques
+                </h3>
+                <button type="button" class="btn-ai-premium" id="btn-suggest-skills" style="border-radius:8px; padding:6px 12px; font-size:0.78rem;" onclick="fetchAiSkillSuggestions()">
+                  <i data-lucide="sparkles" style="width:13px;height:13px;"></i>
+                  <span>Suggérer avec IA</span>
+                </button>
+              </div>
               <div class="skill-add-row">
                 <div class="input-icon-group" style="flex:1; position:relative;">
                   <i data-lucide="search"></i>
                   <input type="text" id="input-skill-search" class="form-control" placeholder="ex: Python, Django, React, SQL..." autocomplete="off" onkeydown="if(event.key==='Enter'){ event.preventDefault(); addSkillFromInput(null, 'hard'); }">
                 </div>
                 <button type="button" class="skill-add-btn" onclick="addSkillFromInput(null, 'hard')">Ajouter</button>
+              </div>
+              <div id="ai-skill-suggestions" class="ai-skill-suggestions-box" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                  <span style="font-size:0.78rem; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
+                    <i data-lucide="sparkles" style="width:14px;height:14px;color:var(--accent-primary);"></i>
+                    Suggestions IA (basées sur ESCO &amp; votre profil)
+                  </span>
+                  <button type="button" class="btn-secondary-cv" style="padding:4px 10px; font-size:0.72rem; border-radius:99px;" onclick="addAllHighPrioritySkills()">
+                    + Ajouter tout (haute priorité)
+                  </button>
+                </div>
+                <div id="ai-skills-categorized"></div>
               </div>
             </div>
 
@@ -555,6 +586,40 @@
             <i data-lucide="plus-circle" style="width:16px;height:16px;"></i> Ajouter une langue
           </button>
 
+          <!-- Feature E : Traduction Polyglotte IA -->
+          <div class="translation-container">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <label style="margin:0; font-size:0.88rem; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:7px;">
+                <i data-lucide="globe" style="width:16px;height:16px;color:var(--accent-primary);"></i>
+                Traduction Polyglotte IA
+              </label>
+              <span style="font-size:0.72rem; color:var(--text-tertiary);">Préserve emails, noms propres, termes tech &amp; RTL arabe</span>
+            </div>
+            <div class="translation-controls">
+              <div class="premium-select-wrapper" id="translate-lang-dropdown">
+                <div class="premium-select-box" onclick="toggleLangDropdown(event)">
+                  <span id="translate-lang-display">🇬🇧 Anglais</span>
+                  <i data-lucide="chevron-down" style="width:16px;height:16px;color:var(--text-secondary);"></i>
+                </div>
+                <div class="premium-options-list">
+                  <div class="premium-option-item selected" data-value="Anglais" onclick="selectTranslateLang('Anglais', '🇬🇧 Anglais')">🇬🇧 Anglais</div>
+                  <div class="premium-option-item" data-value="Espagnol" onclick="selectTranslateLang('Espagnol', '🇪🇸 Espagnol')">🇪🇸 Espagnol</div>
+                  <div class="premium-option-item" data-value="Allemand" onclick="selectTranslateLang('Allemand', '🇩🇪 Allemand')">🇩🇪 Allemand</div>
+                  <div class="premium-option-item" data-value="Italien" onclick="selectTranslateLang('Italien', '🇮🇹 Italien')">🇮🇹 Italien</div>
+                  <div class="premium-option-item" data-value="Arabe" onclick="selectTranslateLang('Arabe', '🇹🇳 Arabe (RTL)')">🇹🇳 Arabe (RTL)</div>
+                  <div class="premium-option-item" data-value="Français" onclick="selectTranslateLang('Français', '🇫🇷 Français')">🇫🇷 Français</div>
+                </div>
+              </div>
+              <button type="button" class="btn-ai-premium" id="btn-translate-cv" style="height:45px; border-radius:12px; padding:0 18px; justify-content:center;" onclick="confirmTranslateCV()">
+                <i data-lucide="refresh-cw" id="translate-icon" style="width:15px;height:15px;"></i>
+                <span>Traduire Tout</span>
+              </button>
+            </div>
+            <button type="button" id="btn-undo-translation" class="btn-secondary-cv" style="display:none; margin-top:10px; width:100%; justify-content:center; font-size:0.8rem;" onclick="undoLastAI()">
+              <i data-lucide="undo-2" style="width:14px;height:14px;"></i> Annuler la traduction
+            </button>
+          </div>
+
           <div class="form-group color-panel" style="margin-top:26px; border-top:1px solid var(--border-color); padding-top:20px;">
             <label>Couleur du thème <small style="font-weight:500;color:var(--text-tertiary);">— appliquée en direct sur l'aperçu</small></label>
 
@@ -632,6 +697,124 @@
       </aside>
     </div>
   </form>
+</div>
+
+<!-- ═══ MODAL A/B : OPTIMISATION IA (POLISH + AVANT/APRÈS) ═══ -->
+<div class="aptus-modal-overlay" id="ai-polish-modal">
+  <div class="aptus-modal-content modal-polish">
+    <div id="polish-step-choose">
+      <div class="modal-icon-circle icon-purple">
+        <i data-lucide="sparkles" style="width:32px;height:32px;"></i>
+      </div>
+      <h3 class="aptus-modal-title">Optimisation IA</h3>
+      <p class="aptus-modal-text">Comment souhaitez-vous améliorer votre texte ?</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="btn-modal-confirm" id="btn-mode-correct" onclick="runPolishMode('correct')" style="display:flex; align-items:center; justify-content:center; gap:8px;">
+          <i data-lucide="languages" style="width:17px;height:17px;"></i>
+          <span>Correction Linguistique</span>
+        </button>
+        <button type="button" class="btn-modal-confirm" id="btn-mode-polish" onclick="runPolishMode('polish')" style="background:var(--gradient-primary); display:flex; align-items:center; justify-content:center; gap:8px;">
+          <i data-lucide="sparkles" style="width:17px;height:17px;"></i>
+          <span>Reformuler Professionnellement</span>
+        </button>
+        <button type="button" class="btn-secondary-cv" style="border:none; justify-content:center; margin-top:4px;" onclick="closePolishModal()">
+          Annuler
+        </button>
+      </div>
+    </div>
+
+    <div id="polish-step-diff" style="display:none;">
+      <div class="modal-icon-circle icon-emerald" style="width:64px;height:64px;margin-bottom:1rem;">
+        <i data-lucide="git-compare" style="width:28px;height:28px;"></i>
+      </div>
+      <h3 class="aptus-modal-title" style="font-size:1.25rem; margin-bottom:0.25rem;">Avant / Après</h3>
+      <p id="polish-provider-note" style="font-size:0.75rem; color:var(--text-tertiary); margin:0;"></p>
+      <div id="polish-diff-summary" class="ai-diff-summary" style="display:none;"></div>
+      <div class="ai-diff-grid">
+        <div>
+          <div class="ai-diff-label before-lbl">Avant (Original)</div>
+          <div class="ai-diff-box diff-before" id="polish-diff-before"></div>
+        </div>
+        <div>
+          <div class="ai-diff-label after-lbl"><i data-lucide="sparkles" style="width:12px;height:12px;"></i> Après (Proposition IA)</div>
+          <div class="ai-diff-box diff-after" id="polish-diff-after"></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-modal-confirm" style="background:#10b981; flex:2;" onclick="acceptPolishResult()">Accepter</button>
+        <button type="button" class="btn-secondary-cv" style="flex:1; justify-content:center;" onclick="retryPolishMode()">Réessayer</button>
+        <button type="button" class="btn-secondary-cv" style="flex:1; justify-content:center; border:none;" onclick="closePolishModal()">Rejeter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL C : CALCULATEUR D'IMPACT ROI ═══ -->
+<div class="aptus-modal-overlay" id="ai-roi-modal">
+  <div class="aptus-modal-content modal-roi">
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px;">
+      <div class="modal-icon-circle icon-emerald" style="width:56px;height:56px;margin:0;flex-shrink:0;">
+        <i data-lucide="trending-up" style="width:28px;height:28px;"></i>
+      </div>
+      <div>
+        <h3 class="aptus-modal-title" style="font-size:1.25rem; margin:0; text-align:left;">Calculateur d'Impact (ROI)</h3>
+        <p style="font-size:0.82rem; color:var(--text-secondary); margin:2px 0 0;">Chiffrez votre réalisation sans invention de données.</p>
+      </div>
+    </div>
+
+    <div id="roi-step-1">
+      <div class="roi-metric-grid">
+        <button type="button" class="roi-metric-btn active" data-metric="Productivité / Temps" onclick="selectRoiMetric(this)">⏱️ Temps / Prod</button>
+        <button type="button" class="roi-metric-btn" data-metric="Argent / Chiffre d'affaires" onclick="selectRoiMetric(this)">💰 Argent / CA</button>
+        <button type="button" class="roi-metric-btn" data-metric="Qualité / Satisfaction" onclick="selectRoiMetric(this)">⭐ Qualité / CSAT</button>
+        <button type="button" class="roi-metric-btn" data-metric="Volume / Quantité" onclick="selectRoiMetric(this)">📦 Volume / Qté</button>
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label for="roi-user-value" style="font-size:0.82rem;">Valeur exacte obtenue *</label>
+        <input type="text" id="roi-user-value" class="form-control" placeholder="Ex: 20%, 50k€, 30 personnes...">
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn-modal-confirm" id="btn-roi-generate" style="width:100%; background:#10b981;" onclick="generateRoiImpact()">
+          Générer l'Impact ✨
+        </button>
+        <button type="button" class="btn-secondary-cv" style="width:100%; border:none; justify-content:center;" onclick="closeRoiModal()">Annuler</button>
+      </div>
+    </div>
+
+    <div id="roi-step-2" style="display:none;">
+      <p style="font-size:0.82rem; color:var(--text-secondary); margin:0 0 8px;">Sélectionnez la formulation la plus adaptée :</p>
+      <div class="roi-options-list" id="roi-options-list"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-modal-confirm" style="flex:2; background:#10b981;" onclick="applySelectedRoi()">Appliquer au CV</button>
+        <button type="button" class="btn-secondary-cv" style="flex:1; justify-content:center;" onclick="resetRoiStep()">Recommencer</button>
+        <button type="button" class="btn-secondary-cv" style="border:none; justify-content:center;" onclick="closeRoiModal()">Annuler</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL CONFIRMATION PREMIUM (TRADUCTION) ═══ -->
+<div class="aptus-modal-overlay" id="aptus-confirm-modal">
+  <div class="aptus-modal-content modal-polish">
+    <div class="modal-icon-circle icon-cyan">
+      <i data-lucide="globe" style="width:32px;height:32px;"></i>
+    </div>
+    <h3 class="aptus-modal-title" id="aptus-confirm-title">Traduire le CV ?</h3>
+    <p class="aptus-modal-text" id="aptus-confirm-text">Votre CV sera traduit intégralement. Une sauvegarde automatique permet d'annuler en 1 clic.</p>
+    <div class="aptus-modal-footer">
+      <button type="button" class="btn-modal-cancel" onclick="closePremiumConfirm()">Annuler</button>
+      <button type="button" class="btn-modal-confirm" id="aptus-confirm-ok" style="background:var(--gradient-primary);">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST NOTIFICATION (NON-BLOQUANTE + UNDO) ═══ -->
+<div id="aptus-toast" class="toast-notification" role="status" aria-live="polite">
+  <i data-lucide="check-circle" id="toast-icon" style="width:18px;height:18px;color:#10b981;"></i>
+  <span id="toast-message">Prêt</span>
+  <button type="button" id="toast-undo-btn" class="toast-undo-btn" style="display:none;" onclick="undoLastAI()">
+    <i data-lucide="undo-2" style="width:12px;height:12px;"></i> Annuler
+  </button>
 </div>
 {% endblock %}
 
@@ -756,15 +939,65 @@ const RECEIVER_INJECT_HTML = `
       node.parentNode.replaceChild(frag, node);
     });
   }
+  /* ── Universal section finder (works for templates with OR without #preview-* / data-cv-zone) ── */
+  const SECTION_KEYWORDS = {
+    resume: ['résumé', 'summary', 'profil', 'propos', 'about', 'نبذة'],
+    experience: ['expérience', 'experience', 'parcours', 'work', 'emploi', 'الخبرة'],
+    formation: ['formation', 'education', 'scolaire', 'academic', 'études', 'diplômes', 'التعليم', 'التكوين'],
+    competences: ['compétence', 'skills', 'aptitudes', 'technique', 'outils', 'المهارات'],
+    langues: ['langue', 'language', 'linguistique', 'languages', 'اللغات']
+  };
+  function resolveZoneContainer(zone, explicitSel) {
+    // 1. Always prefer explicit template hooks if present
+    const explicit = Array.from(document.querySelectorAll(explicitSel)).filter(el => {
+      // Avoid writing skills into a .skills-list that actually belongs to the Langues section
+      if (zone === 'competences' && el.closest('section, .cv-section, .section')) {
+        const h = el.closest('section, .cv-section, .section').querySelector('h1,h2,h3,h4,.section-title,.cv-section-title');
+        if (h && SECTION_KEYWORDS.langues.some(k => h.textContent.toLowerCase().includes(k))) return false;
+      }
+      return true;
+    });
+    if (explicit.length) return explicit;
+
+    // 2. Fallback: find section by heading text and create/reuse a single clean body container
+    const kws = SECTION_KEYWORDS[zone] || [];
+    const headings = document.querySelectorAll('h1,h2,h3,h4,h5,.section-title,.cv-section-title');
+    for (const h of headings) {
+      const txt = (h.textContent || '').trim().toLowerCase();
+      if (!txt || txt.length > 52) continue;
+      if (!kws.some(k => txt.includes(k))) continue;
+      const sec = h.closest('.cv-section, .section, section');
+      if (!sec) continue;
+      let bodyBox = sec.querySelector('[data-aptus-body="' + zone + '"]');
+      if (!bodyBox) {
+        // Remove template sample elements after heading so placeholders never remain
+        Array.from(sec.children).forEach(ch => {
+          if (ch !== h && !ch.contains(h)) ch.remove();
+        });
+        bodyBox = document.createElement('div');
+        bodyBox.setAttribute('data-aptus-body', zone);
+        bodyBox.style.marginTop = '4px';
+        sec.appendChild(bodyBox);
+      }
+      return [bodyBox];
+    }
+    return [];
+  }
+
   /* ── Un modèle fraîchement choisi doit être vide : on retire son texte d'exemple ── */
-  const SAMPLE_ZONES = '#preview-resume, [data-cv-zone="resume"], .summary-text, .cv-summary, .summary,'
-    + '#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list,'
-    + '#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list,'
-    + '#preview-competences, [data-cv-zone="competences"], .cv-competences, .cv-skills, .skills-list, .skills-grid,'
-    + '#preview-langues, [data-cv-zone="langues"], .cv-langues, .cv-languages, .languages-list,'
-    + '#preview-infoContact, [data-cv-zone="contact"], .contact-info, .cv-contact, .contact-details';
+  const ZONE_SELECTORS = {
+    resume: '#preview-resume, [data-cv-zone="resume"], .summary-text, .cv-summary, .summary',
+    experience: '#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list',
+    formation: '#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list',
+    competences: '#preview-competences, [data-cv-zone="competences"], .cv-competences, .cv-skills, .skills-list, .skills-grid',
+    langues: '#preview-langues, [data-cv-zone="langues"], .cv-langues, .cv-languages, .languages-list'
+  };
   function clearSamples() {
-    document.querySelectorAll(SAMPLE_ZONES).forEach(el => { el.innerHTML = ''; });
+    Object.entries(ZONE_SELECTORS).forEach(([zone, sel]) => {
+      resolveZoneContainer(zone, sel).forEach(el => { el.innerHTML = ''; });
+    });
+    document.querySelectorAll('#preview-infoContact, [data-cv-zone="contact"], .contact-info, .cv-contact, .contact-details')
+      .forEach(el => { el.innerHTML = ''; });
   }
   clearSamples();
   window.addEventListener('message', function(e) {
@@ -785,7 +1018,7 @@ const RECEIVER_INJECT_HTML = `
           el.innerText = d.value || 'Votre Nom';
         });
       } else if (d.field === 'titrePoste') {
-        setEls('#preview-titrePoste, [data-cv-zone="titrePoste"], .cv-title, .preview-titre, .cv-role, .header-info h2, .cv-header h2', el => {
+        setEls('#preview-titrePoste, [data-cv-zone="titrePoste"], .cv-title, .job-title, .preview-titre, .cv-role, .header-info h2, .cv-header h2', el => {
           el.innerText = d.value || 'Titre du Poste';
         });
       } else if (d.field === 'infoContact') {
@@ -794,46 +1027,40 @@ const RECEIVER_INJECT_HTML = `
           el.innerHTML = clean;
         });
       } else if (d.field === 'resume') {
-        setEls('#preview-resume, [data-cv-zone="resume"], .summary-text, .cv-summary, .summary', el => {
+        resolveZoneContainer('resume', ZONE_SELECTORS.resume).forEach(el => {
           el.innerHTML = escHtml(d.value || '').replace(/\\n/g, '<br>');
         });
       } else if (d.field === 'experience') {
-        setEls('#preview-experience, [data-cv-zone="experience"], .cv-experience, .cv-exp, .experience-list', el => {
-          {
-            const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(r => r.role || r.company).map(r => {
-              const lis = (r.achievements || []).filter(a => a.text && a.text.trim()).map(a =>
-                '<li>' + escHtml(a.text) + '</li>'
-              ).join('');
-              return '<div class="item"><div class="item-header"><span class="item-title">' + escHtml(r.role) + '</span><span class="item-date">' + escHtml(r.dates) + '</span></div>'
-                + (r.company ? '<p class="item-company">' + escHtml(r.company) + '</p>' : '')
-                + (lis ? '<ul class="item-desc">' + lis + '</ul>' : '') + '</div>';
-            }).join('');
-            el.innerHTML = html;
-          }
+        resolveZoneContainer('experience', ZONE_SELECTORS.experience).forEach(el => {
+          const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(r => r.role || r.company).map(r => {
+            const lis = (r.achievements || []).filter(a => a.text && a.text.trim()).map(a =>
+              '<li>' + escHtml(a.text) + '</li>'
+            ).join('');
+            return '<div class="item"><div class="item-header"><span class="item-title">' + escHtml(r.role) + '</span><span class="item-date">' + escHtml(r.dates) + '</span></div>'
+              + (r.company ? '<p class="item-company">' + escHtml(r.company) + '</p>' : '')
+              + (lis ? '<ul class="item-desc">' + lis + '</ul>' : '') + '</div>';
+          }).join('');
+          el.innerHTML = html;
         });
       } else if (d.field === 'competences') {
-        setEls('#preview-competences, [data-cv-zone="competences"], .cv-competences, .cv-skills, .skills-list, .skills-grid', el => {
+        resolveZoneContainer('competences', ZONE_SELECTORS.competences).forEach(el => {
           const skills = Array.isArray(d.rawData) ? d.rawData : [];
           el.innerHTML = skills.map(s => '<span class="skill-pill">' + escHtml(s) + '</span>').join('');
         });
       } else if (d.field === 'formation') {
-        setEls('#preview-formation, [data-cv-zone="formation"], .cv-formation, .cv-edu, .education-list', el => {
-          {
-            const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(f => f.degree || f.school).map(f =>
-              '<div class="item"><div class="item-header"><span class="item-title">' + escHtml(f.degree) + (f.honors ? ' ★' : '') + '</span><span class="item-date">' + escHtml(f.dates) + '</span></div>'
-              + (f.school ? '<p class="item-company">' + escHtml(f.school) + '</p>' : '') + '</div>'
-            ).join('');
-            el.innerHTML = html;
-          }
+        resolveZoneContainer('formation', ZONE_SELECTORS.formation).forEach(el => {
+          const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(f => f.degree || f.school).map(f =>
+            '<div class="item"><div class="item-header"><span class="item-title">' + escHtml(f.degree) + (f.honors ? ' ★' : '') + '</span><span class="item-date">' + escHtml(f.dates) + '</span></div>'
+            + (f.school ? '<p class="item-company">' + escHtml(f.school) + '</p>' : '') + '</div>'
+          ).join('');
+          el.innerHTML = html;
         });
       } else if (d.field === 'langues') {
-        setEls('#preview-langues, [data-cv-zone="langues"], .cv-langues, .cv-languages, .languages-list', el => {
-          {
-            const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(l => l.lang && l.lang.trim()).map(l =>
-              '<div class="lang-row"><strong>' + escHtml(l.lang) + '</strong><span class="lang-level">' + escHtml(l.level) + '</span></div>'
-            ).join('');
-            el.innerHTML = html;
-          }
+        resolveZoneContainer('langues', ZONE_SELECTORS.langues).forEach(el => {
+          const html = (Array.isArray(d.rawData) ? d.rawData : []).filter(l => l.lang && l.lang.trim()).map(l =>
+            '<div class="lang-row"><strong>' + escHtml(l.lang) + '</strong><span class="lang-level">' + escHtml(l.level) + '</span></div>'
+          ).join('');
+          el.innerHTML = html;
         });
       } else if (d.field === 'photo') {
         const imgs = document.querySelectorAll('#preview-photo, .cv-photo img, .profile-img, #profile-pic, .photo-wrapper img, [data-cv-zone="photo"] img, img.cv-photo');
@@ -866,6 +1093,46 @@ const RECEIVER_INJECT_HTML = `
       document.documentElement.style.setProperty('--cv-accent', d.color);
       document.documentElement.style.setProperty('--primary', d.color);
       if (window.aptusRecolor) window.aptusRecolor(document.documentElement, d.color);
+    } else if (d.type === 'set-rtl') {
+      const enabled = !!d.enabled;
+      document.documentElement.setAttribute('dir', enabled ? 'rtl' : 'ltr');
+      document.body.setAttribute('dir', enabled ? 'rtl' : 'ltr');
+      let rtlStyle = document.getElementById('arabic-rtl-style-iframe');
+      if (enabled && !rtlStyle) {
+        rtlStyle = document.createElement('style');
+        rtlStyle.id = 'arabic-rtl-style-iframe';
+        rtlStyle.innerHTML = "@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap');"
+          + " *, *::before, *::after { box-sizing: border-box !important; }"
+          + " body, body * { font-family: 'Cairo', 'Tajawal', 'Inter', sans-serif !important; }"
+          + " .cv-main, .main-content, .right-column, .cv-content, .cv-section, .section { padding-right: 22px !important; padding-left: 20px !important; max-width: 100% !important; overflow-wrap: break-word !important; }"
+          + " .item, .cv-section, .cv-header { text-align: right !important; }"
+          + " .cv-section-title, .section-title { border-left: none !important; border-right: 4px solid var(--cv-accent, #6B34A3) !important; padding-left: 0 !important; padding-right: 10px !important; }"
+          + " .item-desc { margin: 4px 18px 0 0 !important; padding: 0 !important; }";
+        document.head.appendChild(rtlStyle);
+      } else if (!enabled && rtlStyle) {
+        rtlStyle.remove();
+      }
+    } else if (d.type === 'set-section-labels' && d.labels) {
+      const kwMap = {
+        contact: ['contact', 'coordonnées', 'details', 'contacto', 'kontakt', 'contatti', 'التواصل', 'معلومات التواصل'],
+        summary: ['résumé professionnel', 'résumé', 'summary', 'professional summary', 'profil', 'propos', 'about', 'resumen', 'profilo', 'zusammenfassung', 'نبذة مهنية', 'ملخص مهني'],
+        experience: ['expérience professionnelle', 'expérience', 'experience', 'work experience', 'parcours', 'emploi', 'experiencia', 'berufserfahrung', 'esperienza', 'الخبرة المهنية'],
+        skills: ['compétences', 'skills', 'aptitudes', 'habilidades', 'competencias', 'kenntnisse', 'competenze', 'المهارات'],
+        education: ['formation', 'diplômes', 'education', 'études', 'academic', 'formación', 'ausbildung', 'formazione', 'التعليم', 'التكوين'],
+        languages: ['langues', 'languages', 'idiomas', 'sprachen', 'lingue', 'اللغات']
+      };
+      const headings = document.querySelectorAll('h1,h2,h3,h4,h5,.section-title,.cv-section-title,.sidebar-title,.block-title,.side-title');
+      headings.forEach(h => {
+        const raw = (h.textContent || '').trim();
+        const low = raw.toLowerCase();
+        if (!low || low.length > 48) return;
+        for (const [key, kws] of Object.entries(kwMap)) {
+          if (d.labels[key] && kws.some(k => low === k || low.includes(k))) {
+            h.textContent = d.labels[key];
+            break;
+          }
+        }
+      });
     } else if (d.type === 'toggle-bionic') {
       isBionic = !!d.enabled;
       applyBionic();
@@ -1226,7 +1493,19 @@ function renderRoles() {
           <span class="achievement-cat">Mission / Réalisation</span>
           <button type="button" class="text-danger" style="background:none;border:none;cursor:pointer;font-size:1rem;" onclick="currentRoles[${i}].achievements.splice(${j},1); renderRoles(); syncExperience();">&times;</button>
         </div>
-        <textarea class="achievement-text" placeholder="Décrivez votre mission ou résultat..." oninput="currentRoles[${i}].achievements[${j}].text=this.value; syncExperience();" style="width:100%; min-height:60px;">${escAttr(a.text)}</textarea>
+        <div class="ai-editor-wrap">
+          <textarea id="exp-desc-${i}-${j}" class="achievement-text" placeholder="Décrivez votre mission ou résultat..." oninput="currentRoles[${i}].achievements[${j}].text=this.value; syncExperience();" style="width:100%; min-height:80px; padding-bottom:35px;">${escAttr(a.text)}</textarea>
+          <div class="ai-mission-actions">
+            <button type="button" class="btn-ai-premium btn-ai-roi" onclick="openRoiModal(${i}, ${j})" title="Calculateur d'Impact ROI">
+              <i data-lucide="trending-up" style="width:10px;height:10px;"></i>
+              <span>Impact ROI</span>
+            </button>
+            <button type="button" class="btn-ai-premium" onclick="openPolishModal('experience', ${i}, ${j})" title="Améliorer cette mission avec l'IA">
+              <i data-lucide="sparkles" style="width:10px;height:10px;"></i>
+              <span>Polish</span>
+            </button>
+          </div>
+        </div>
       </div>
     `).join('');
     d.innerHTML = `
@@ -1854,5 +2133,757 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (window.lucide) lucide.createIcons();
 });
+
+/* ══════════════════════════════════════════════════
+   AI CV BUILDER SUITE — CLIENT ORCHESTRATION
+   (Security: X-CSRF-Token | History: Undo x10 | RTL)
+   ══════════════════════════════════════════════════ */
+const AI_ENDPOINTS = {
+  polish: '/api/cv/ai-polish',
+  roi: '/api/cv/ai-roi',
+  skills: '/api/cv/ai-suggest-skills',
+  translate: '/api/cv/ai-translate'
+};
+
+let aiHistoryStack = [];
+let toastTimer = null;
+let pendingConfirmFn = null;
+let isCurrentRtl = false;
+
+// Polish modal state
+let polishState = { section: 'summary', roleIdx: -1, achIdx: -1, originalText: '', mode: 'polish', resultText: '' };
+
+// ROI modal state
+let roiState = { roleIdx: -1, achIdx: -1, metric: 'Productivité / Temps', selectedKey: 'balanced', suggestions: null };
+
+// Translate state
+let selectedTargetLang = 'Anglais';
+let currentCvLang = 'Français';
+
+const CV_SECTION_LABELS = {
+  'Français': {
+    contact: 'Contact',
+    summary: 'Résumé Professionnel',
+    experience: 'Expérience Professionnelle',
+    skills: 'Compétences',
+    education: 'Formation',
+    languages: 'Langues'
+  },
+  'Anglais': {
+    contact: 'Contact',
+    summary: 'Professional Summary',
+    experience: 'Work Experience',
+    skills: 'Skills',
+    education: 'Education',
+    languages: 'Languages'
+  },
+  'Espagnol': {
+    contact: 'Contacto',
+    summary: 'Resumen Profesional',
+    experience: 'Experiencia Laboral',
+    skills: 'Competencias',
+    education: 'Formación',
+    languages: 'Idiomas'
+  },
+  'Allemand': {
+    contact: 'Kontakt',
+    summary: 'Berufsprofil',
+    experience: 'Berufserfahrung',
+    skills: 'Kenntnisse',
+    education: 'Ausbildung',
+    languages: 'Sprachen'
+  },
+  'Italien': {
+    contact: 'Contatti',
+    summary: 'Profilo Professionale',
+    experience: 'Esperienza Lavorativa',
+    skills: 'Competenze',
+    education: 'Formazione',
+    languages: 'Lingue'
+  },
+  'Arabe': {
+    contact: 'معلومات التواصل',
+    summary: 'نبذة مهنية',
+    experience: 'الخبرة المهنية',
+    skills: 'المهارات',
+    education: 'التعليم',
+    languages: 'اللغات'
+  }
+};
+
+/* ── Word-Level Visual Diff (LCS) for Avant / Après ── */
+function tokenizeWords(text) {
+  return String(text || '').match(/(\s+|[^\s]+)/g) || [];
+}
+
+function renderVisualWordDiff(beforeEl, afterEl, summaryEl, beforeText, afterText) {
+  const a = tokenizeWords(beforeText);
+  const b = tokenizeWords(afterText);
+  const n = a.length, m = b.length;
+
+  // LCS DP table
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+      else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+    }
+  }
+
+  beforeEl.innerHTML = '';
+  afterEl.innerHTML = '';
+  let i = 0, j = 0, changes = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) {
+      beforeEl.appendChild(document.createTextNode(a[i]));
+      afterEl.appendChild(document.createTextNode(b[j]));
+      i++; j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      const tok = a[i++];
+      if (tok.trim()) {
+        const sp = document.createElement('span');
+        sp.className = 'diff-del';
+        sp.textContent = tok;
+        beforeEl.appendChild(sp);
+        changes++;
+      } else {
+        beforeEl.appendChild(document.createTextNode(tok));
+      }
+    } else {
+      const tok = b[j++];
+      if (tok.trim()) {
+        const sp = document.createElement('span');
+        sp.className = 'diff-ins';
+        sp.textContent = tok;
+        afterEl.appendChild(sp);
+        changes++;
+      } else {
+        afterEl.appendChild(document.createTextNode(tok));
+      }
+    }
+  }
+  while (i < n) {
+    const tok = a[i++];
+    if (tok.trim()) {
+      const sp = document.createElement('span');
+      sp.className = 'diff-del';
+      sp.textContent = tok;
+      beforeEl.appendChild(sp);
+      changes++;
+    } else {
+      beforeEl.appendChild(document.createTextNode(tok));
+    }
+  }
+  while (j < m) {
+    const tok = b[j++];
+    if (tok.trim()) {
+      const sp = document.createElement('span');
+      sp.className = 'diff-ins';
+      sp.textContent = tok;
+      afterEl.appendChild(sp);
+      changes++;
+    } else {
+      afterEl.appendChild(document.createTextNode(tok));
+    }
+  }
+
+  if (summaryEl) {
+    summaryEl.style.display = 'inline-flex';
+    if (changes === 0) {
+      summaryEl.className = 'ai-diff-summary no-change';
+      summaryEl.textContent = 'Aucune faute détectée';
+    } else {
+      const approxPairs = Math.max(1, Math.round(changes / 2));
+      summaryEl.className = 'ai-diff-summary';
+      summaryEl.textContent = `${approxPairs} correction${approxPairs > 1 ? 's' : ''} détectée${approxPairs > 1 ? 's' : ''}`;
+    }
+  }
+}
+
+// Skills state
+let lastAiSkillSuggestions = { core_skills: [], tools: [], soft_skills: [] };
+
+function getCsrfToken() {
+  const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+  if (input && input.value) return input.value;
+  const m = document.cookie.match(/csrftoken=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+async function postAiJson(url, payload) {
+  const token = getCsrfToken();
+  const res = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': token,
+      'X-CSRFToken': token
+    },
+    body: JSON.stringify(payload)
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) {
+    throw new Error((data && data.error) || `Erreur serveur (${res.status}).`);
+  }
+  return data || { success: false, error: 'Réponse vide.' };
+}
+
+function showToast(message, icon = 'check-circle', showUndo = false) {
+  const el = document.getElementById('aptus-toast');
+  const msg = document.getElementById('toast-message');
+  const ic = document.getElementById('toast-icon');
+  const undoBtn = document.getElementById('toast-undo-btn');
+  if (!el || !msg) return;
+  msg.textContent = message;
+  if (ic) {
+    ic.setAttribute('data-lucide', icon);
+    ic.style.color = icon === 'alert-triangle' || icon === 'x-circle' ? '#ef4444' : '#10b981';
+  }
+  if (undoBtn) undoBtn.style.display = (showUndo && aiHistoryStack.length > 0) ? 'inline-flex' : 'none';
+  if (window.lucide) lucide.createIcons();
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.remove('show'); }, showUndo ? 6000 : 3500);
+}
+
+function flashEmerald(el) {
+  if (!el) return;
+  el.classList.remove('emerald-flash');
+  void el.offsetWidth;
+  el.classList.add('emerald-flash');
+  setTimeout(() => el.classList.remove('emerald-flash'), 1600);
+}
+
+function captureCvSnapshot() {
+  return {
+    nomComplet: document.getElementById('input-name')?.value || '',
+    titrePoste: document.getElementById('input-title')?.value || '',
+    resume: document.getElementById('input-summary')?.value || '',
+    experience: JSON.parse(JSON.stringify(currentRoles)),
+    competences: JSON.parse(JSON.stringify(currentSkills)),
+    formation: JSON.parse(JSON.stringify(currentDegrees)),
+    langues: JSON.parse(JSON.stringify(currentLangs)),
+    labels: getStepLabels(),
+    isRtl: isCurrentRtl,
+    cvLang: currentCvLang
+  };
+}
+
+function getStepLabels() {
+  return {
+    step1: document.getElementById('label-step-1')?.textContent || 'Informations Personnelles',
+    step2: document.getElementById('label-step-2')?.textContent || 'Résumé Professionnel',
+    step3: document.getElementById('label-step-3')?.textContent || 'Expérience Professionnelle',
+    step4: document.getElementById('label-step-4')?.textContent || 'Vos Compétences',
+    step5: document.getElementById('label-step-5')?.textContent || 'Formation & Diplômes',
+    step6: document.getElementById('label-step-6')?.textContent || 'Langues & Couleur du Thème',
+    contact: document.getElementById('label-contact')?.textContent || 'Contact'
+  };
+}
+
+function applyStepLabels(labels) {
+  if (!labels || typeof labels !== 'object') return;
+  const map = {
+    step1: 'label-step-1',
+    step2: 'label-step-2',
+    step3: 'label-step-3',
+    step4: 'label-step-4',
+    step5: 'label-step-5',
+    step6: 'label-step-6',
+    contact: 'label-contact'
+  };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el && typeof labels[k] === 'string' && labels[k].trim()) el.textContent = labels[k];
+  });
+}
+
+function updateUndoVisibility() {
+  const topUndo = document.getElementById('btn-undo-ai');
+  if (topUndo) topUndo.classList.toggle('visible', aiHistoryStack.length > 0);
+  const trUndo = document.getElementById('btn-undo-translation');
+  if (trUndo) trUndo.style.display = aiHistoryStack.some(s => s.isTranslation) ? 'inline-flex' : 'none';
+}
+
+function pushAiSnapshot(reason = 'ai', isTranslation = false) {
+  const snap = captureCvSnapshot();
+  snap.reason = reason;
+  snap.isTranslation = !!isTranslation;
+  aiHistoryStack.push(snap);
+  if (aiHistoryStack.length > 10) aiHistoryStack.shift();
+  updateUndoVisibility();
+}
+
+function applyPreviewRtl(enabled, langName = null) {
+  isCurrentRtl = !!enabled;
+  if (langName) currentCvLang = langName;
+  const formArea = document.getElementById('form-container');
+  if (formArea) formArea.classList.toggle('cv-rtl', isCurrentRtl);
+  postToPreview({ type: 'set-rtl', enabled: isCurrentRtl });
+  if (CV_SECTION_LABELS[currentCvLang]) {
+    postToPreview({ type: 'set-section-labels', labels: CV_SECTION_LABELS[currentCvLang] });
+  }
+}
+
+function populateFormWithJSON(data, forceRtl = null) {
+  if (!data || typeof data !== 'object') return;
+  if (typeof data.nomComplet === 'string') {
+    const el = document.getElementById('input-name');
+    if (el) el.value = data.nomComplet;
+    postToPreview({ type: 'cv-update', field: 'nomComplet', value: data.nomComplet });
+  }
+  if (typeof data.titrePoste === 'string') {
+    const el = document.getElementById('input-title');
+    if (el) el.value = data.titrePoste;
+    postToPreview({ type: 'cv-update', field: 'titrePoste', value: data.titrePoste });
+  }
+  if (typeof data.resume === 'string') {
+    const el = document.getElementById('input-summary');
+    if (el) { el.value = data.resume; updateSummaryCounter(); }
+    postToPreview({ type: 'cv-update', field: 'resume', value: data.resume });
+  }
+  if (Array.isArray(data.experience)) {
+    currentRoles = data.experience;
+    renderRoles();
+    syncExperience(false);
+  }
+  if (Array.isArray(data.competences)) {
+    currentSkills = data.competences.map(s => typeof s === 'string' ? { name: s, type: 'hard' } : s);
+    renderTags(false);
+  }
+  if (Array.isArray(data.formation)) {
+    currentDegrees = data.formation;
+    renderDegrees();
+    syncEducation(false);
+  }
+  if (Array.isArray(data.langues)) {
+    currentLangs = data.langues;
+    renderLanguages();
+    syncLangs(false);
+  }
+  if (data.labels) applyStepLabels(data.labels);
+  const langToApply = data.cvLang || null;
+  if (forceRtl !== null) applyPreviewRtl(forceRtl, langToApply);
+  else if (typeof data.isRtl === 'boolean') applyPreviewRtl(data.isRtl, langToApply);
+  updateProgress();
+}
+
+function undoLastAI() {
+  if (!aiHistoryStack.length) {
+    showToast('Aucune modification IA à annuler.', 'info');
+    return;
+  }
+  const snap = aiHistoryStack.pop();
+  populateFormWithJSON(snap, snap.isRtl);
+  updateUndoVisibility();
+  showToast('Modification IA annulée !', 'undo-2');
+}
+
+function showPremiumConfirm(title, text, onConfirm) {
+  const modal = document.getElementById('aptus-confirm-modal');
+  if (!modal) return;
+  document.getElementById('aptus-confirm-title').textContent = title;
+  document.getElementById('aptus-confirm-text').textContent = text;
+  pendingConfirmFn = onConfirm;
+  const okBtn = document.getElementById('aptus-confirm-ok');
+  okBtn.onclick = () => {
+    const fn = pendingConfirmFn;
+    closePremiumConfirm();
+    if (typeof fn === 'function') fn();
+  };
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function closePremiumConfirm() {
+  document.getElementById('aptus-confirm-modal')?.classList.remove('active');
+  pendingConfirmFn = null;
+}
+
+/* ── Feature A & B: AI Polish Modal + Avant / Après ── */
+function openPolishModal(section, roleIdx = -1, achIdx = -1) {
+  let text = '';
+  if (section === 'summary') {
+    text = (document.getElementById('input-summary')?.value || '').trim();
+  } else {
+    text = (currentRoles[roleIdx]?.achievements?.[achIdx]?.text || '').trim();
+  }
+  if (!text) {
+    showToast('Écrivez d’abord un texte avant de lancer le Polish IA.', 'alert-triangle');
+    return;
+  }
+  polishState = { section, roleIdx, achIdx, originalText: text, mode: 'polish', resultText: '' };
+  document.getElementById('polish-step-choose').style.display = 'block';
+  document.getElementById('polish-step-diff').style.display = 'none';
+  document.getElementById('ai-polish-modal')?.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function closePolishModal() {
+  document.getElementById('ai-polish-modal')?.classList.remove('active');
+}
+
+async function runPolishMode(mode) {
+  polishState.mode = mode;
+  const btn = document.getElementById(mode === 'correct' ? 'btn-mode-correct' : 'btn-mode-polish');
+  if (btn) {
+    btn.classList.add('ai-loading');
+    btn.disabled = true;
+  }
+  const jobTitle = (document.getElementById('input-title')?.value || '').trim();
+  const context = polishState.section === 'summary' ? `summary_as_${currentPersona}` : 'experience';
+  try {
+    const res = await postAiJson(AI_ENDPOINTS.polish, {
+      text: polishState.originalText,
+      context,
+      section: polishState.section,
+      gender: currentGender,
+      mode,
+      jobTitle
+    });
+    if (!res.success || !res.polished_text) {
+      throw new Error(res.error || 'Échec de la génération.');
+    }
+    polishState.resultText = res.polished_text;
+    renderVisualWordDiff(
+      document.getElementById('polish-diff-before'),
+      document.getElementById('polish-diff-after'),
+      document.getElementById('polish-diff-summary'),
+      polishState.originalText,
+      res.polished_text
+    );
+    document.getElementById('polish-provider-note').textContent =
+      `Fournisseur : ${(res.provider_used || 'IA').toUpperCase()} • Langue : ${(res.detected_language || 'auto').toUpperCase()}`;
+    document.getElementById('polish-step-choose').style.display = 'none';
+    document.getElementById('polish-step-diff').style.display = 'block';
+    if (window.lucide) lucide.createIcons();
+  } catch (err) {
+    showToast(err.message || 'Erreur lors du Polish IA.', 'alert-triangle');
+  } finally {
+    if (btn) {
+      btn.classList.remove('ai-loading');
+      btn.disabled = false;
+    }
+  }
+}
+
+function retryPolishMode() {
+  runPolishMode(polishState.mode || 'polish');
+}
+
+function acceptPolishResult() {
+  if (!polishState.resultText) return;
+  pushAiSnapshot('polish');
+  let targetEl = null;
+  if (polishState.section === 'summary') {
+    targetEl = document.getElementById('input-summary');
+    if (targetEl) {
+      targetEl.value = polishState.resultText.slice(0, 1000);
+      updateSummaryCounter();
+      postToPreview({ type: 'cv-update', field: 'resume', value: targetEl.value });
+      updateProgress();
+    }
+  } else {
+    const { roleIdx, achIdx } = polishState;
+    if (currentRoles[roleIdx] && currentRoles[roleIdx].achievements[achIdx]) {
+      currentRoles[roleIdx].achievements[achIdx].text = polishState.resultText;
+      renderRoles();
+      syncExperience();
+      targetEl = document.getElementById(`exp-desc-${roleIdx}-${achIdx}`);
+    }
+  }
+  closePolishModal();
+  flashEmerald(targetEl);
+  showToast(polishState.mode === 'correct' ? 'Texte corrigé !' : 'Texte optimisé !', 'sparkles', true);
+}
+
+/* ── Feature C: ROI Impact Calculator ── */
+function openRoiModal(roleIdx, achIdx) {
+  const txt = (currentRoles[roleIdx]?.achievements?.[achIdx]?.text || '').trim();
+  if (!txt) {
+    showToast('Décrivez d’abord la mission avant de calculer son impact ROI.', 'alert-triangle');
+    return;
+  }
+  roiState = { roleIdx, achIdx, metric: 'Productivité / Temps', selectedKey: 'balanced', suggestions: null };
+  document.getElementById('roi-user-value').value = '';
+  document.querySelectorAll('.roi-metric-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.getElementById('roi-step-1').style.display = 'block';
+  document.getElementById('roi-step-2').style.display = 'none';
+  document.getElementById('ai-roi-modal')?.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeRoiModal() {
+  document.getElementById('ai-roi-modal')?.classList.remove('active');
+}
+
+function selectRoiMetric(btn) {
+  document.querySelectorAll('.roi-metric-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  roiState.metric = btn.dataset.metric || 'Productivité / Temps';
+}
+
+function resetRoiStep() {
+  document.getElementById('roi-step-1').style.display = 'block';
+  document.getElementById('roi-step-2').style.display = 'none';
+}
+
+async function generateRoiImpact() {
+  const value = (document.getElementById('roi-user-value')?.value || '').trim();
+  if (!value) {
+    showToast('Veuillez saisir une valeur (ex: 20%, 50k€, 30 personnes).', 'alert-triangle');
+    document.getElementById('roi-user-value')?.focus();
+    return;
+  }
+  const roleObj = currentRoles[roiState.roleIdx] || {};
+  const text = (roleObj.achievements?.[roiState.achIdx]?.text || '').trim();
+  const btn = document.getElementById('btn-roi-generate');
+  if (btn) { btn.classList.add('ai-loading'); btn.disabled = true; btn.textContent = 'Génération en cours...'; }
+  try {
+    const res = await postAiJson(AI_ENDPOINTS.roi, {
+      text,
+      value,
+      metric: roiState.metric,
+      role: roleObj.role || '',
+      company: roleObj.company || '',
+      language: 'auto'
+    });
+    if (!res.success || !res.suggestions) throw new Error(res.error || 'Aucune suggestion générée.');
+    roiState.suggestions = res.suggestions;
+    roiState.selectedKey = 'balanced';
+    renderRoiOptions(res.suggestions);
+    document.getElementById('roi-step-1').style.display = 'none';
+    document.getElementById('roi-step-2').style.display = 'block';
+    if (window.lucide) lucide.createIcons();
+  } catch (err) {
+    showToast(err.message || 'Erreur lors du calcul ROI.', 'alert-triangle');
+  } finally {
+    if (btn) { btn.classList.remove('ai-loading'); btn.disabled = false; btn.textContent = "Générer l'Impact ✨"; }
+  }
+}
+
+function renderRoiOptions(suggestions) {
+  const container = document.getElementById('roi-options-list');
+  if (!container) return;
+  const meta = [
+    { key: 'conservative', label: 'Conservateur', badgeCls: 'roi-badge-conservative', rec: false },
+    { key: 'balanced', label: 'Équilibré • Recommandé', badgeCls: 'roi-badge-balanced', rec: true },
+    { key: 'punchy', label: 'Percutant', badgeCls: 'roi-badge-punchy', rec: false }
+  ];
+  container.innerHTML = '';
+  meta.forEach(m => {
+    const text = suggestions[m.key] || '';
+    if (!text) return;
+    const card = document.createElement('div');
+    card.className = `roi-option-card ${m.rec ? 'recommended' : ''} ${roiState.selectedKey === m.key ? 'selected' : ''}`;
+    card.onclick = () => {
+      roiState.selectedKey = m.key;
+      container.querySelectorAll('.roi-option-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+    };
+    const badge = document.createElement('span');
+    badge.className = `roi-option-badge ${m.badgeCls}`;
+    badge.textContent = m.label;
+    const p = document.createElement('p');
+    p.className = 'roi-option-text';
+    p.textContent = text;
+    card.appendChild(badge);
+    card.appendChild(p);
+    container.appendChild(card);
+  });
+}
+
+function applySelectedRoi() {
+  const chosen = roiState.suggestions && roiState.suggestions[roiState.selectedKey];
+  if (!chosen) return;
+  pushAiSnapshot('roi');
+  const { roleIdx, achIdx } = roiState;
+  if (currentRoles[roleIdx] && currentRoles[roleIdx].achievements[achIdx]) {
+    currentRoles[roleIdx].achievements[achIdx].text = chosen;
+    renderRoles();
+    syncExperience();
+    flashEmerald(document.getElementById(`exp-desc-${roleIdx}-${achIdx}`));
+  }
+  closeRoiModal();
+  showToast('Impact ROI appliqué au CV !', 'trending-up', true);
+}
+
+/* ── Feature D: ESCO-Grounded Skill Suggestions ── */
+async function fetchAiSkillSuggestions() {
+  const jobTitle = (document.getElementById('input-title')?.value || '').trim();
+  if (!jobTitle) {
+    showToast('Renseignez d’abord le titre du poste (Étape 1).', 'alert-triangle');
+    return;
+  }
+  const btn = document.getElementById('btn-suggest-skills');
+  if (btn) btn.classList.add('ai-loading');
+  const expContext = [
+    (document.getElementById('input-summary')?.value || '').trim(),
+    ...currentRoles.map(r => [r.role, ...(r.achievements || []).map(a => a.text)].filter(Boolean).join(' '))
+  ].filter(Boolean).join(' | ').slice(0, 1000);
+
+  try {
+    const res = await postAiJson(AI_ENDPOINTS.skills, {
+      jobTitle,
+      existingSkills: currentSkills.map(s => s.name),
+      experienceContext: expContext,
+      language: 'fr'
+    });
+    if (!res.success) throw new Error(res.error || 'Aucune suggestion disponible.');
+    lastAiSkillSuggestions = {
+      core_skills: Array.isArray(res.core_skills) ? res.core_skills : [],
+      tools: Array.isArray(res.tools) ? res.tools : [],
+      soft_skills: Array.isArray(res.soft_skills) ? res.soft_skills : []
+    };
+    renderAiSkillSuggestions();
+    const note = res.cached ? ' (cache)' : (res.esco_count ? ` • ESCO: ${res.esco_count}` : '');
+    showToast(`Suggestions IA prêtes${note} !`, 'sparkles');
+  } catch (err) {
+    showToast(err.message || 'Erreur lors des suggestions IA.', 'alert-triangle');
+  } finally {
+    if (btn) btn.classList.remove('ai-loading');
+  }
+}
+
+function renderAiSkillSuggestions() {
+  const box = document.getElementById('ai-skill-suggestions');
+  const container = document.getElementById('ai-skills-categorized');
+  if (!box || !container) return;
+  const groups = [
+    { key: 'core_skills', title: 'Compétences Clés', icon: 'cpu', chipCls: 'hard-chip', skillType: 'hard' },
+    { key: 'tools', title: 'Outils & Technologies', icon: 'wrench', chipCls: 'tool-chip', skillType: 'hard' },
+    { key: 'soft_skills', title: 'Soft Skills', icon: 'sparkles', chipCls: 'soft-chip', skillType: 'soft' }
+  ];
+  container.innerHTML = '';
+  let totalRemaining = 0;
+  groups.forEach(g => {
+    const items = (lastAiSkillSuggestions[g.key] || []).filter(
+      it => !currentSkills.some(s => s.name.toLowerCase() === (it.name || '').toLowerCase())
+    );
+    lastAiSkillSuggestions[g.key] = items;
+    if (!items.length) return;
+    totalRemaining += items.length;
+    const h = document.createElement('div');
+    h.className = 'ai-skill-cat-title';
+    h.innerHTML = `<i data-lucide="${g.icon}" style="width:12px;height:12px;"></i><span>${g.title}</span>`;
+    container.appendChild(h);
+    const wrap = document.createElement('div');
+    wrap.className = 'chip-container';
+    items.forEach(it => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `skill-chip ${g.chipCls}`;
+      chip.innerHTML = `<i data-lucide="${g.icon}" style="width:10px;height:10px;"></i>`
+        + `<span>${escAttr(it.name)}</span>`
+        + (it.priority === 'high' ? '<span class="priority-dot" title="Haute priorité"></span>' : '');
+      chip.onclick = () => addAiSkillChip(g.key, it.name, g.skillType);
+      wrap.appendChild(chip);
+    });
+    container.appendChild(wrap);
+  });
+  box.style.display = totalRemaining > 0 ? 'block' : 'none';
+  if (window.lucide) lucide.createIcons();
+}
+
+function addAiSkillChip(groupKey, skillName, skillType) {
+  if (!currentSkills.some(s => s.name.toLowerCase() === skillName.toLowerCase())) {
+    currentSkills.push({ name: skillName, type: skillType });
+    renderTags();
+  }
+  lastAiSkillSuggestions[groupKey] = (lastAiSkillSuggestions[groupKey] || []).filter(
+    it => it.name.toLowerCase() !== skillName.toLowerCase()
+  );
+  renderAiSkillSuggestions();
+}
+
+function addAllHighPrioritySkills() {
+  let added = 0;
+  [['core_skills', 'hard'], ['tools', 'hard'], ['soft_skills', 'soft']].forEach(([key, type]) => {
+    const items = lastAiSkillSuggestions[key] || [];
+    items.forEach(it => {
+      if (it.priority === 'high' && !currentSkills.some(s => s.name.toLowerCase() === it.name.toLowerCase())) {
+        currentSkills.push({ name: it.name, type });
+        added++;
+      }
+    });
+    lastAiSkillSuggestions[key] = items.filter(it => it.priority !== 'high');
+  });
+  if (added > 0) {
+    renderTags();
+    renderAiSkillSuggestions();
+    showToast(`${added} compétence(s) haute priorité ajoutée(s) !`, 'check-circle');
+  } else {
+    showToast('Aucune compétence haute priorité restante.', 'info');
+  }
+}
+
+/* ── Feature E: Polyglot Translation + Custom Dropdown + Arabic RTL ── */
+function toggleLangDropdown(e) {
+  e.stopPropagation();
+  const wrapper = document.getElementById('translate-lang-dropdown');
+  if (wrapper) wrapper.classList.toggle('open');
+}
+
+function selectTranslateLang(val, display) {
+  selectedTargetLang = val;
+  const disp = document.getElementById('translate-lang-display');
+  if (disp) disp.textContent = display;
+  document.querySelectorAll('#translate-lang-dropdown .premium-option-item').forEach(item => {
+    item.classList.toggle('selected', item.dataset.value === val);
+  });
+  document.getElementById('translate-lang-dropdown')?.classList.remove('open');
+}
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('.premium-select-wrapper.open').forEach(w => w.classList.remove('open'));
+});
+
+function confirmTranslateCV() {
+  showPremiumConfirm(
+    'Traduire le CV ?',
+    `Tout votre CV sera traduit en ${selectedTargetLang}. Les emails, noms propres, termes techniques et chiffres seront préservés. Une sauvegarde automatique permet d'annuler en 1 clic.`,
+    runTranslateCV
+  );
+}
+
+async function runTranslateCV() {
+  const btn = document.getElementById('btn-translate-cv');
+  if (btn) { btn.classList.add('ai-loading'); btn.disabled = true; }
+  const iconStart = document.getElementById('translate-icon');
+  if (iconStart) iconStart.classList.add('animate-spin');
+
+  const snapshot = captureCvSnapshot();
+  try {
+    const res = await postAiJson(AI_ENDPOINTS.translate, {
+      targetLang: selectedTargetLang,
+      cvData: {
+        nomComplet: snapshot.nomComplet,
+        titrePoste: snapshot.titrePoste,
+        resume: snapshot.resume,
+        experience: snapshot.experience,
+        competences: snapshot.competences,
+        formation: snapshot.formation,
+        langues: snapshot.langues,
+        labels: snapshot.labels
+      }
+    });
+    if (!res.success || !res.data) throw new Error(res.error || 'Traduction invalide.');
+    pushAiSnapshot('translate', true);
+    res.data.cvLang = selectedTargetLang;
+    populateFormWithJSON(res.data, !!res.is_rtl || selectedTargetLang === 'Arabe');
+    updateUndoVisibility();
+    showToast(`CV traduit en ${selectedTargetLang} !`, 'globe', true);
+  } catch (err) {
+    showToast(err.message || 'Erreur lors de la traduction.', 'alert-triangle');
+  } finally {
+    if (btn) { btn.classList.remove('ai-loading'); btn.disabled = false; }
+    // Re-query #translate-icon because Lucide replaces <i> with <svg>
+    const iconEnd = document.getElementById('translate-icon');
+    if (iconEnd) iconEnd.classList.remove('animate-spin');
+    if (window.lucide) lucide.createIcons();
+  }
+}
 </script>
 {% endblock %}

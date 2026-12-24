@@ -1,0 +1,970 @@
+{% extends 'layout_front.html' %}
+{% load static %}
+
+{% block title %}CV Sur Mesure — {{ cv.nom_document }} | Aptus{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cv_premium.css' %}?v=20261223e">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1340px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <a href="{% url 'cv_studio:cv_list' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none; font-weight:600;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Retour à Mes CVs
+    </a>
+    <a href="{% url 'cv_studio:cv_audit' cv.pk %}" class="btn-secondary-cv" style="text-decoration:none; border-radius:99px; padding:7px 15px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
+      <i data-lucide="shield-check" style="width:15px;height:15px;color:#10b981;"></i> Audit IA du CV
+    </a>
+  </div>
+
+  <!-- ═══ GUIDED 3-STEP STEPPER ═══ -->
+  <div class="tailor-stepper-bar">
+    <div class="tailor-step-pill active" id="st-pill-1"><span class="tailor-step-num">1</span> Choisir le CV Master</div>
+    <div class="tailor-step-pill" id="st-pill-2"><span class="tailor-step-num">2</span> Offre d'emploi</div>
+    <div class="tailor-step-pill" id="st-pill-3"><span class="tailor-step-num">3</span> Précisions &amp; Optimisation</div>
+  </div>
+
+  <!-- ═══ ÉTAPE 1 : VRAIE GRILLE VISUELLE DES CVs (visible seule au départ) ═══ -->
+  <section class="aptus-glass-hero" id="step-1-cv-picker">
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+      <div>
+        <span class="small fw-bold text-uppercase" style="color:var(--accent-primary); letter-spacing:0.06em;">Étape 1 — Choisir le CV Master</span>
+        <h1 class="h3 fw-bold mt-1 mb-1" style="color:var(--text-primary);">Sélectionnez visuellement le CV à adapter</h1>
+        <p class="small text-secondary mb-0">Même si deux CVs portent le même nom, leur aperçu et date de mise à jour permettent de les distinguer instantanément.</p>
+      </div>
+      <button type="button" id="btn-confirm-master-cv" class="btn-primary-cv" style="display:inline-flex; align-items:center; gap:8px;" onclick="confirmMasterCv()">
+        <span>Confirmer ce CV</span>
+        <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+      </button>
+    </div>
+
+    <div class="master-cv-select-grid" id="master-cv-grid">
+      {% for card in user_cv_cards %}
+      {% with ucv=card.cv %}
+      <div class="master-cv-card {% if ucv.pk == cv.pk %}selected{% endif %}" data-cv-id="{{ ucv.pk }}" data-cv-name="{{ ucv.nom_document }}" onclick="selectMasterCvCard({{ ucv.pk }}, '{{ ucv.nom_document|escapejs }}', this)">
+        <div class="master-cv-check"><i data-lucide="check" style="width:15px;height:15px;"></i></div>
+        <div class="master-cv-thumb">
+          <iframe srcdoc="{{ card.preview_srcdoc|escape }}" title="{{ ucv.nom_document }}" loading="lazy"></iframe>
+        </div>
+        <div class="fw-bold small text-truncate" style="color:var(--text-primary);">{{ ucv.nom_document }}</div>
+        <div class="d-flex justify-content-between align-items-center mt-1" style="font-size:0.72rem; color:var(--text-secondary);">
+          <span class="text-truncate">{{ ucv.template.nom|default:'Standard' }}</span>
+          {% if card.ats_score != None %}
+            <span class="badge rounded-pill" style="background:rgba(16,185,129,0.16); color:#059669; font-weight:800;">ATS {{ card.ats_score }}%</span>
+          {% endif %}
+        </div>
+        <div style="font-size:0.7rem; color:var(--text-tertiary); margin-top:2px;">Mis à jour le {{ ucv.date_mise_a_jour|date:"d/m/Y" }}</div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ═══ ÉTAPE 2 : OFFRE D'EMPLOI (masquée tant que l'Étape 1 n'est pas confirmée) ═══ -->
+  <section class="aptus-glass-hero" id="step-2-jd-input" style="display:none;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+      <div>
+        <button type="button" class="btn btn-link p-0 small fw-semibold mb-1 text-decoration-none d-inline-flex align-items-center gap-1" style="color:var(--accent-primary);" onclick="backToStep1()">
+          <i data-lucide="arrow-left" style="width:14px;height:14px;"></i> Changer de CV (<span id="selected-cv-label">{{ cv.nom_document }}</span>)
+        </button>
+        <h2 class="h4 fw-bold mb-0" style="color:var(--text-primary);">Étape 2 — Fournir l'offre d'emploi cible</h2>
+      </div>
+      <div class="aptus-tabs">
+        <button type="button" class="aptus-tab-btn active" id="tab-paste-btn" onclick="switchJdTab('paste')"><i data-lucide="clipboard-paste" style="width:14px;height:14px;"></i> Coller l'offre</button>
+        <button type="button" class="aptus-tab-btn" id="tab-url-btn" onclick="switchJdTab('url')"><i data-lucide="link" style="width:14px;height:14px;"></i> Lien de l'offre</button>
+      </div>
+    </div>
+
+    <div id="jd-tab-paste">
+      <textarea id="jd-paste-text" class="form-control" rows="6" placeholder="Collez ici la description complète de l'offre (LinkedIn, Indeed, Tanitjobs, etc.)..." style="border-radius:16px;"></textarea>
+    </div>
+    <div id="jd-tab-url" style="display:none;">
+      <input type="url" id="jd-url-input" class="form-control mb-2" placeholder="https://... ou lien interne /offres/12" style="border-radius:12px;">
+      {% if internal_jobs %}
+        <select id="internal-job-select" class="form-control" style="border-radius:12px;" onchange="if(this.value) document.getElementById('jd-url-input').value = '/offres/' + this.value;">
+          <option value="">— Ou choisir une offre Aptus interne —</option>
+          {% for j in internal_jobs %}
+            <option value="{{ j.id_offre }}">{{ j.titre }} — {{ j.entreprise.raison_sociale|default:'Entreprise' }} ({{ j.country|default:'Tunisie' }})</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+    </div>
+
+    <div class="d-flex justify-content-end mt-3">
+      <button type="button" id="btn-analyze-job" class="btn-ai-premium" onclick="analyzeJobAndAskQuestions()">
+        <i data-lucide="sparkles" style="width:15px;height:15px;"></i>
+        <span>Analyser l'offre &amp; Continuer</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ═══ ÉTAPE 3 : PRÉCISIONS RAPIDES (Q&A ANTI-HALLUCINATION) ═══ -->
+  <section class="aptus-glass-card mb-4" id="qa-section" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <span class="badge rounded-pill" style="background:var(--accent-primary-light); color:var(--accent-primary); font-weight:700;">Étape 3 — Précisions rapides</span>
+        <h2 class="h5 fw-bold mt-2 mb-0" style="color:var(--text-primary);">Vérifions vos expériences réelles</h2>
+      </div>
+      <div id="analyzed-job-badge" class="small fw-bold" style="color:var(--text-secondary);"></div>
+    </div>
+    <div id="qa-questions-container" class="d-flex flex-column gap-3 mb-3"></div>
+    <div class="d-flex justify-content-end gap-2 flex-wrap">
+      <button type="button" class="btn-secondary-cv" onclick="runTailoring(true)">Passer et optimiser</button>
+      <button type="button" id="btn-run-tailor" class="btn-ai-premium" onclick="runTailoring(false)">
+        <i data-lucide="wand-2" style="width:15px;height:15px;"></i> Générer le CV Sur Mesure
+      </button>
+    </div>
+  </section>
+
+  <!-- ═══ RÉSULTATS STRUCTURÉS & INTERACTIFS ═══ -->
+  <div id="tailor-results" style="display:none;">
+    <!-- Hero Match Score Banner (CLEAN — sans heatmap checkbox) -->
+    <div class="aptus-glass-hero py-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+          <span class="small fw-bold text-uppercase" style="color:var(--accent-primary); letter-spacing:0.06em;">Score de Compatibilité ATS</span>
+          <div class="d-flex align-items-center gap-3 mt-1 flex-wrap">
+            <h2 class="h2 fw-bold mb-0" id="match-score-banner" style="color:var(--text-primary);">--% → --%</h2>
+            <span id="match-delta-pill" class="audit-delta-badge up"></span>
+          </div>
+          <div class="small text-secondary mt-1" id="job-market-summary"></div>
+        </div>
+        <button type="button" id="btn-save-clone" class="btn-primary-cv" style="display:inline-flex; align-items:center; gap:8px;" onclick="saveTailoredClone()">
+          <i data-lucide="copy-plus" style="width:16px;height:16px;"></i> Sauvegarder en Clone CV
+        </button>
+      </div>
+      <div class="row g-3 mt-3">
+        <div class="col-md-4"><div class="p-3 rounded-4 h-100" style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28);"><div class="small fw-bold mb-2" style="color:#059669;">✓ Compétences Alignées</div><div id="bucket-matched" class="d-flex flex-wrap gap-1"></div></div></div>
+        <div class="col-md-4"><div class="p-3 rounded-4 h-100" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3);"><div class="small fw-bold mb-2" style="color:#b45309;">↔ Transférables</div><div id="bucket-transferable" class="d-flex flex-wrap gap-1"></div></div></div>
+        <div class="col-md-4"><div class="p-3 rounded-4 h-100" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28);"><div class="small fw-bold mb-2" style="color:#dc2626;">⚠ Manquantes (non ajoutées)</div><div id="bucket-missing" class="d-flex flex-wrap gap-1"></div></div></div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="d-flex justify-content-center mb-4">
+      <div class="aptus-tabs flex-wrap justify-content-center">
+        <button type="button" class="aptus-tab-btn active" data-rtab="diff" onclick="switchResultTab('diff', this)"><i data-lucide="git-compare" style="width:14px;height:14px;"></i> Ancien vs Nouveau CV</button>
+        <button type="button" class="aptus-tab-btn" data-rtab="immersion" onclick="switchResultTab('immersion', this)"><i data-lucide="sparkles" style="width:14px;height:14px;"></i> Immersion Entreprise</button>
+        <button type="button" class="aptus-tab-btn" data-rtab="quiz" onclick="switchResultTab('quiz', this)"><i data-lucide="brain" style="width:14px;height:14px;"></i> Quiz 30s</button>
+        <button type="button" class="aptus-tab-btn" data-rtab="strategy" onclick="switchResultTab('strategy', this)"><i data-lucide="banknote" style="width:14px;height:14px;"></i> Salaire &amp; Culture Fit</button>
+        <button type="button" class="aptus-tab-btn" data-rtab="outreach" onclick="switchResultTab('outreach', this)"><i data-lucide="send" style="width:14px;height:14px;"></i> Lettre &amp; DM LinkedIn</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: PARALLEL DIFF + HEATMAP SWITCH INSIDE PREVIEW HEADER -->
+    <div id="rtab-diff" class="rtab-panel">
+      <div id="tailor-diff-container"></div>
+      <div class="aptus-glass-card mt-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <h3 class="h6 fw-bold mb-0" style="color:var(--text-primary);">Aperçu combiné du Nouveau CV</h3>
+          <div class="d-flex align-items-center gap-2">
+            <span class="small fw-semibold" style="color:var(--text-secondary);">Heatmap Mots-Clés</span>
+            <label class="aptus-switch" style="margin:0;">
+              <input type="checkbox" id="toggle-heatmap" onchange="renderHeatmapPreview()">
+              <span class="aptus-slider round"></span>
+            </label>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 small mb-2" style="font-size:0.74rem; color:var(--text-secondary);">
+          <span class="hm-matched">● Aligné</span>
+          <span class="hm-weak">● À renforcer</span>
+          <span class="hm-missing">◌ Manquant critique</span>
+        </div>
+        <div id="heatmap-preview-box" class="p-3 rounded-3 small" style="background:var(--bg-secondary); border:1px solid var(--border-color); white-space:pre-line; line-height:1.65;"></div>
+        <div id="heatmap-legend" class="heatmap-legend-bar" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: IMMERSION ENTREPRISE (5 blocs captivants, SANS "Pourquoi modifié") -->
+    <div id="rtab-immersion" class="rtab-panel" style="display:none;">
+      <!-- 1. L'Entreprise en 30 secondes (3 flip/accordion cards) -->
+      <div class="aptus-glass-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+            <i data-lucide="zap" style="width:20px;height:20px;color:var(--accent-primary);"></i> L'Entreprise en 30 secondes
+          </h3>
+          <span class="badge rounded-pill" style="background:var(--accent-primary-light); color:var(--accent-primary); font-weight:700;">Cliquez pour révéler</span>
+        </div>
+        <div class="pitch-cards-grid" id="elevator-pitch-cards"></div>
+      </div>
+
+      <!-- 2. La phrase qui fait mouche (Icebreaker) -->
+      <div class="icebreaker-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <span class="small fw-bold text-uppercase" style="color:#ffffff !important; opacity:0.95; letter-spacing:0.06em;">💬 La phrase qui fait mouche en entretien</span>
+          <button type="button" class="btn btn-sm btn-light fw-bold" style="border-radius:99px; font-size:0.76rem; color:#1f2937;" onclick="copyRawText(document.getElementById('icebreaker-text').textContent)">
+            <i data-lucide="copy" style="width:12px;height:12px;"></i> Copier
+          </button>
+        </div>
+        <p id="icebreaker-text" class="mb-0 fs-6 fw-semibold" style="color:#ffffff !important; line-height:1.6;"></p>
+      </div>
+
+      <!-- 3. Questions AU recruteur + Questions PAR le recruteur -->
+      <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+          <div class="aptus-glass-card h-100">
+            <h3 class="h5 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+              <i data-lucide="message-circle-question" style="width:20px;height:20px;color:var(--accent-primary);"></i> 3 Questions intelligentes à poser AU recruteur
+            </h3>
+            <div id="questions-to-ask-list" class="d-flex flex-column gap-3"></div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="aptus-glass-card h-100">
+            <h3 class="h5 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+              <i data-lucide="user-check" style="width:20px;height:20px;color:#00A3DA;"></i> 3 Questions intelligentes posées PAR le recruteur
+            </h3>
+            <div id="questions-by-recruiter-list" class="d-flex flex-column gap-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Plan de Montée en Compétences -->
+      <div class="aptus-glass-card">
+        <h3 class="h5 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+          <i data-lucide="graduation-cap" style="width:20px;height:20px;color:#10b981;"></i> Plan de Montée en Compétences
+        </h3>
+        <div id="upskilling-plan-list" class="d-flex flex-column gap-3"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: QUIZ INTERACTIF 30s (CERCLE SVG + SONS 5 DERNIÈRES SECONDES) -->
+    <div id="rtab-quiz" class="rtab-panel" style="display:none;">
+      <div class="aptus-glass-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+            <i data-lucide="brain" style="width:20px;height:20px;color:var(--accent-primary);"></i> Quiz Interactif d'Entraînement
+          </h3>
+          <button type="button" id="btn-quiz-mute" class="btn-secondary-cv" style="border-radius:99px; padding:6px 12px; font-size:0.8rem;" onclick="toggleQuizMute()" title="Activer / couper le son des 5 dernières secondes">
+            <i data-lucide="volume-2" id="quiz-sound-icon" style="width:15px;height:15px;"></i>
+            <span id="quiz-sound-label">Son activé</span>
+          </button>
+        </div>
+
+        <div id="quiz-intro" class="quiz-rules-box">
+          <h4 class="h4 fw-bold mb-3" style="color:var(--text-primary);">Règles de l'Entraînement</h4>
+          <div class="d-flex flex-column gap-2 small text-secondary mb-4 align-items-center">
+            <span class="d-inline-flex align-items-center gap-2"><i data-lucide="timer" style="width:16px;height:16px;color:var(--accent-primary);"></i> 30 secondes par question (cercle animé + alerte sonore les 5 dernières secondes).</span>
+            <span class="d-inline-flex align-items-center gap-2"><i data-lucide="zap" style="width:16px;height:16px;color:var(--accent-primary);"></i> Passage automatique à la fin du temps.</span>
+            <span class="d-inline-flex align-items-center gap-2"><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--accent-primary);"></i> Bilan complet de vos réponses à la fin.</span>
+          </div>
+          <button type="button" class="btn-primary-cv" style="padding:0.8rem 2rem;" onclick="startQuiz()">Démarrer l'Entraînement</button>
+        </div>
+
+        <div id="quiz-active" style="display:none; max-width:740px; margin:0 auto;">
+          <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+            <div>
+              <span id="quiz-progress-label" class="badge rounded-pill" style="background:var(--accent-primary-light); color:var(--accent-primary); font-weight:800;">Question 1/3</span>
+              <h4 id="quiz-question-text" class="h5 fw-bold mt-2 mb-0" style="color:var(--text-primary);"></h4>
+            </div>
+            <div class="quiz-ring-wrap" id="quiz-ring-wrap">
+              <svg viewBox="0 0 84 84">
+                <circle class="quiz-ring-bg" cx="42" cy="42" r="35"></circle>
+                <circle class="quiz-ring-fg" id="quiz-ring-fg" cx="42" cy="42" r="35" stroke-dasharray="219.91" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="quiz-ring-num" id="quiz-timer-label">30</div>
+            </div>
+          </div>
+          <div id="quiz-options-box" class="d-flex flex-column gap-2 mb-3"></div>
+          <div class="text-end"><button type="button" class="btn-primary-cv" onclick="nextQuizQuestion()">Question suivante →</button></div>
+        </div>
+
+        <div id="quiz-summary" style="display:none; max-width:740px; margin:0 auto;">
+          <div class="text-center mb-3"><span class="audit-delta-badge up" id="quiz-final-score" style="font-size:1rem; padding:8px 18px;"></span></div>
+          <div id="quiz-review-list" class="d-flex flex-column gap-2 mb-3"></div>
+          <div class="text-center"><button type="button" class="btn-secondary-cv" onclick="startQuiz()">Recommencer le quiz</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SALAIRE (SLIDER + SCRIPT + QUESTION PIÈGE) & CULTURE FIT -->
+    <div id="rtab-strategy" class="rtab-panel" style="display:none;">
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="aptus-glass-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <h3 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+                <i data-lucide="banknote" style="width:20px;height:20px;color:#f59e0b;"></i> Simulateur &amp; Stratégie Salariale
+              </h3>
+              <div class="aptus-tabs">
+                <button type="button" class="aptus-tab-btn active" id="sal-btn-annual" onclick="setSalaryPeriod('annual')">Annuel</button>
+                <button type="button" class="aptus-tab-btn" id="sal-btn-monthly" onclick="setSalaryPeriod('monthly')">Mensuel</button>
+              </div>
+            </div>
+
+            <!-- Dynamic Salary Slider -->
+            <div class="p-3 rounded-4 mb-3" style="background:var(--bg-secondary); border:1px solid var(--border-color);">
+              <div class="d-flex justify-content-between align-items-baseline mb-1 flex-wrap gap-2">
+                <span class="small fw-bold text-uppercase text-secondary">Votre objectif salarial cible</span>
+                <span id="sal-target-display" class="h3 fw-bold mb-0" style="color:var(--accent-primary);">--</span>
+              </div>
+              <input type="range" id="salary-slider" class="salary-slider my-2" min="20000" max="60000" step="500" value="40000" oninput="onSalarySliderChange()">
+              <div class="d-flex justify-content-between small text-secondary fw-semibold">
+                <span id="sal-min-label">Min : --</span>
+                <span id="sal-max-label">Max : --</span>
+              </div>
+            </div>
+
+            <!-- One-click Negotiation Script Generator -->
+            <button type="button" id="btn-gen-salary-script" class="btn-ai-premium w-100 justify-content-center mb-3" onclick="generateSalaryScript()">
+              <i data-lucide="sparkles" style="width:15px;height:15px;"></i>
+              <span>Générer mon Script de Négociation (pour ce montant)</span>
+            </button>
+
+            <div id="salary-script-result" style="display:none;" class="mb-4">
+              <div class="aptus-tabs mb-2">
+                <button type="button" class="aptus-tab-btn active" id="sc-tab-oral" onclick="switchScriptTab('oral')">Dialogue oral</button>
+                <button type="button" class="aptus-tab-btn" id="sc-tab-email" onclick="switchScriptTab('email')">Email de contre-offre</button>
+              </div>
+              <div id="sc-panel-oral">
+                <textarea id="sc-oral-text" class="form-control mb-2" rows="5" style="border-radius:12px;"></textarea>
+                <button type="button" class="btn-secondary-cv" onclick="copyText('sc-oral-text')"><i data-lucide="copy" style="width:13px;height:13px;"></i> Copier le dialogue</button>
+              </div>
+              <div id="sc-panel-email" style="display:none;">
+                <input type="text" id="sc-email-subject" class="form-control mb-2" placeholder="Objet..." style="border-radius:10px;">
+                <textarea id="sc-email-body" class="form-control mb-2" rows="6" style="border-radius:12px;"></textarea>
+                <button type="button" class="btn-secondary-cv" onclick="copyText('sc-email-body')"><i data-lucide="copy" style="width:13px;height:13px;"></i> Copier l'email</button>
+              </div>
+            </div>
+
+            <!-- Simulateur Question Piège Salaire -->
+            <div class="p-3 rounded-4" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.32);">
+              <div class="small fw-bold text-uppercase mb-1" style="color:#d97706;">🎯 Simulateur de Question Piège</div>
+              <div class="fw-bold small mb-2" style="color:var(--text-primary);">« Quelles sont vos prétentions salariales ? »</div>
+              <div class="d-flex gap-2 flex-wrap mb-2">
+                <button type="button" class="btn-secondary-cv trick-btn active" data-trick="cautious" style="padding:5px 12px; font-size:0.76rem; border-radius:99px;" onclick="selectTrickMode('cautious', this)">Prudente</button>
+                <button type="button" class="btn-secondary-cv trick-btn" data-trick="balanced" style="padding:5px 12px; font-size:0.76rem; border-radius:99px;" onclick="selectTrickMode('balanced', this)">Équilibrée ★</button>
+                <button type="button" class="btn-secondary-cv trick-btn" data-trick="ambitious" style="padding:5px 12px; font-size:0.76rem; border-radius:99px;" onclick="selectTrickMode('ambitious', this)">Ambitieuse</button>
+              </div>
+              <p id="trick-answer-text" class="small fst-italic mb-2" style="color:var(--text-primary);"></p>
+              <button type="button" class="btn-secondary-cv" style="padding:4px 10px; font-size:0.72rem;" onclick="copyRawText(document.getElementById('trick-answer-text').textContent)"><i data-lucide="copy" style="width:12px;height:12px;"></i> Copier cette réponse</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="aptus-glass-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <h3 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+                <i data-lucide="brain" style="width:20px;height:20px;color:var(--accent-primary);"></i> Psychologie &amp; Réussite
+              </h3>
+              <span class="badge rounded-pill" style="background:var(--accent-primary-light); color:var(--accent-primary); font-weight:800; font-size:0.68rem;">CULTURE FIT</span>
+            </div>
+            <div class="p-3 rounded-4 d-flex align-items-center gap-3 mb-3" style="background:var(--bg-secondary);">
+              <div class="culture-fit-ring" id="fit-ring" style="--fit: 88;"><span id="fit-score-val">88%</span></div>
+              <div>
+                <div class="small fw-bold text-uppercase text-secondary" style="font-size:0.68rem;">Culture Fit Index</div>
+                <div id="fit-label" class="fw-bold" style="color:var(--text-primary);">Excellente Compatibilité</div>
+                <div id="fit-explanation" class="small text-secondary"></div>
+              </div>
+            </div>
+            <div class="p-3 rounded-4 mb-3" style="background:var(--bg-secondary);">
+              <div class="small fw-bold text-uppercase text-secondary" style="font-size:0.68rem;">Puissance de Négociation</div>
+              <div class="negotiation-gauge-track"><div class="negotiation-gauge-fill" id="neg-gauge-fill" style="width:70%;"></div></div>
+              <div class="d-flex justify-content-between small fw-bold" style="font-size:0.68rem;"><span class="text-secondary">FAIBLE</span><span style="color:#10b981;">DOMINANTE</span></div>
+              <div id="neg-match-sub" class="small text-secondary mt-2" style="font-size:0.72rem;"></div>
+            </div>
+            <div class="p-3 rounded-4 mb-3" style="background:var(--accent-primary-light);">
+              <div class="fw-bold small" style="color:var(--accent-primary);">Intelligence Émotionnelle</div>
+              <div id="fit-ei" class="small text-secondary mt-1"></div>
+            </div>
+            <div class="justification-item mb-0">
+              <div class="small fw-bold text-uppercase mb-1" style="color:var(--accent-primary); font-size:0.7rem;">Conseil de Posture Experte</div>
+              <div id="fit-posture-advice" class="small fst-italic" style="color:var(--text-primary);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: OUTREACH AVEC DROPDOWN PREMIUM APTUS (remplace <select> natif) -->
+    <div id="rtab-outreach" class="rtab-panel" style="display:none;">
+      <div class="aptus-glass-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);"><i data-lucide="send" style="width:18px;height:18px;color:var(--accent-primary);"></i> Lettre de motivation &amp; Message LinkedIn</h3>
+          <div class="d-flex gap-2 align-items-center flex-wrap">
+            <div class="premium-select-wrapper" id="tone-dropdown" style="min-width:190px;">
+              <div class="premium-select-box" onclick="toggleToneDropdown(event)" style="height:40px; padding:0.4rem 0.9rem;">
+                <span id="tone-display" class="d-inline-flex align-items-center gap-2"><i data-lucide="zap" style="width:14px;height:14px;color:#f59e0b;"></i> Ton : Direct</span>
+                <i data-lucide="chevron-down" style="width:15px;height:15px;color:var(--text-secondary);"></i>
+              </div>
+              <div class="premium-options-list">
+                <div class="premium-option-item selected" onclick="selectTone('direct', 'Ton : Direct', 'zap', '#f59e0b')"><i data-lucide="zap" style="width:14px;height:14px;color:#f59e0b;"></i> Ton : Direct</div>
+                <div class="premium-option-item" onclick="selectTone('warm', 'Ton : Chaleureux', 'heart', '#10b981')"><i data-lucide="heart" style="width:14px;height:14px;color:#10b981;"></i> Ton : Chaleureux</div>
+                <div class="premium-option-item" onclick="selectTone('executive', 'Ton : Exécutif', 'crown', '#6B34A3')"><i data-lucide="crown" style="width:14px;height:14px;color:#6B34A3;"></i> Ton : Exécutif</div>
+              </div>
+            </div>
+            <button type="button" id="btn-gen-outreach" class="btn-ai-premium" style="padding:8px 16px; font-size:0.82rem;" onclick="generateOutreach()"><i data-lucide="sparkles" style="width:13px;height:13px;"></i> Générer</button>
+          </div>
+        </div>
+        <div class="aptus-tabs mb-3">
+          <button type="button" class="aptus-tab-btn active" id="outreach-tab-cl" onclick="switchOutreachTab('cl')">Lettre de motivation</button>
+          <button type="button" class="aptus-tab-btn" id="outreach-tab-dm" onclick="switchOutreachTab('dm')">Message LinkedIn</button>
+        </div>
+        <div id="outreach-cl-panel">
+          <input type="text" id="cl-subject" class="form-control mb-2" placeholder="Objet de la lettre..." style="border-radius:10px;">
+          <textarea id="cl-body" class="form-control" rows="8" placeholder="Cliquez sur « Générer » pour créer une lettre ultra-ciblée sans clichés..." style="border-radius:12px;"></textarea>
+          <button type="button" class="btn-secondary-cv mt-2" onclick="copyText('cl-body')"><i data-lucide="copy" style="width:14px;height:14px;"></i> Copier la lettre</button>
+        </div>
+        <div id="outreach-dm-panel" style="display:none;">
+          <textarea id="dm-body" class="form-control" rows="5" placeholder="Message LinkedIn recruteur (3 phrases, impact concret, CTA léger)..." style="border-radius:12px;"></textarea>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <button type="button" class="btn-secondary-cv" onclick="copyText('dm-body')"><i data-lucide="copy" style="width:14px;height:14px;"></i> Copier le DM</button>
+            <span class="small text-secondary" id="dm-char-count">0 caractères</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="aptus-toast" class="toast-notification" role="status"><i data-lucide="check-circle" id="toast-icon" style="width:18px;height:18px;color:#10b981;"></i><span id="toast-message">Prêt</span></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedCvId = {{ cv.pk }};
+const INITIAL_CV_ID = {{ cv.pk }};
+const CSRF_TOKEN = '{{ csrf_token }}';
+const MASTER_CV = {{ cv_payload_json|safe }};
+const MASTER_CV_TEXT = {{ cv_text_json|safe }};
+
+let analyzedJobData = null;
+let tailorResult = null;
+let acceptedSections = { title: true, summary: true, experience: true, skills: true };
+let currentGuideId = null;
+let selectedTone = 'direct';
+
+// Salary simulator state
+let salMinAnnual = 30000;
+let salMaxAnnual = 50000;
+let salCurrency = 'TND';
+let salPeriod = 'annual';
+let trickMode = 'balanced';
+
+// Quiz + Audio state
+let quizData = [];
+let quizIdx = 0;
+let quizAnswers = [];
+let quizTimerInt = null;
+let quizTimeLeft = 30;
+let quizMuted = localStorage.getItem('aptus_quiz_muted') === '1';
+const RING_CIRCUMFERENCE = 219.91;
+
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function scalePickerThumbs() {
+  document.querySelectorAll('.master-cv-thumb').forEach(box => {
+    const ifr = box.querySelector('iframe');
+    if (ifr && box.clientWidth > 0) ifr.style.transform = `scale(${box.clientWidth / 794})`;
+  });
+}
+
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN, 'X-CSRFToken': CSRF_TOKEN },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erreur (${res.status})`);
+  return data;
+}
+
+function showToast(msg, icon = 'check-circle') {
+  const el = document.getElementById('aptus-toast');
+  document.getElementById('toast-message').textContent = msg;
+  const ic = document.getElementById('toast-icon');
+  ic.setAttribute('data-lucide', icon);
+  ic.style.color = icon === 'alert-triangle' ? '#ef4444' : '#10b981';
+  if (window.lucide) lucide.createIcons();
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3600);
+}
+
+/* ── Step 1 -> Step 2 Guided CV Selection ── */
+function selectMasterCvCard(cvId, cvName, el) {
+  selectedCvId = cvId;
+  document.querySelectorAll('.master-cv-card').forEach(c => c.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  document.getElementById('selected-cv-label').textContent = cvName;
+}
+
+function confirmMasterCv() {
+  if (selectedCvId !== INITIAL_CV_ID) {
+    window.location.href = `/cv-studio/${selectedCvId}/sur-mesure/?step=2`;
+    return;
+  }
+  document.getElementById('step-1-cv-picker').style.display = 'none';
+  document.getElementById('step-2-jd-input').style.display = 'block';
+  document.getElementById('st-pill-1').classList.add('done');
+  document.getElementById('st-pill-2').classList.add('active');
+}
+
+function backToStep1() {
+  document.getElementById('step-2-jd-input').style.display = 'none';
+  document.getElementById('step-1-cv-picker').style.display = 'block';
+  scalePickerThumbs();
+}
+
+function switchJdTab(tab) {
+  document.getElementById('tab-paste-btn').classList.toggle('active', tab === 'paste');
+  document.getElementById('tab-url-btn').classList.toggle('active', tab === 'url');
+  document.getElementById('jd-tab-paste').style.display = tab === 'paste' ? 'block' : 'none';
+  document.getElementById('jd-tab-url').style.display = tab === 'url' ? 'block' : 'none';
+}
+
+function switchResultTab(key, btn) {
+  document.querySelectorAll('.rtab-panel').forEach(p => p.style.display = 'none');
+  document.getElementById('rtab-' + key).style.display = 'block';
+  document.querySelectorAll('[data-rtab]').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function switchOutreachTab(tab) {
+  document.getElementById('outreach-tab-cl').classList.toggle('active', tab === 'cl');
+  document.getElementById('outreach-tab-dm').classList.toggle('active', tab === 'dm');
+  document.getElementById('outreach-cl-panel').style.display = tab === 'cl' ? 'block' : 'none';
+  document.getElementById('outreach-dm-panel').style.display = tab === 'dm' ? 'block' : 'none';
+}
+
+function switchScriptTab(tab) {
+  document.getElementById('sc-tab-oral').classList.toggle('active', tab === 'oral');
+  document.getElementById('sc-tab-email').classList.toggle('active', tab === 'email');
+  document.getElementById('sc-panel-oral').style.display = tab === 'oral' ? 'block' : 'none';
+  document.getElementById('sc-panel-email').style.display = tab === 'email' ? 'block' : 'none';
+}
+
+/* ── Premium Tone Dropdown ── */
+function toggleToneDropdown(e) {
+  e.stopPropagation();
+  document.getElementById('tone-dropdown')?.classList.toggle('open');
+}
+function selectTone(val, label, icon, color) {
+  selectedTone = val;
+  document.getElementById('tone-display').innerHTML = `<i data-lucide="${icon}" style="width:14px;height:14px;color:${color};"></i> ${label}`;
+  document.querySelectorAll('#tone-dropdown .premium-option-item').forEach(it => it.classList.remove('selected'));
+  if (event && event.currentTarget) event.currentTarget.classList.add('selected');
+  document.getElementById('tone-dropdown')?.classList.remove('open');
+  if (window.lucide) lucide.createIcons();
+}
+document.addEventListener('click', () => document.querySelectorAll('.premium-select-wrapper.open').forEach(w => w.classList.remove('open')));
+
+/* ── Step 2 -> Step 3 Analysis ── */
+async function analyzeJobAndAskQuestions() {
+  const btn = document.getElementById('btn-analyze-job');
+  btn.classList.add('ai-loading'); btn.disabled = true;
+  try {
+    const res = await postJson('/api/cv/analyze-job', {
+      jobText: document.getElementById('jd-paste-text').value.trim(),
+      jobUrl: document.getElementById('jd-url-input').value.trim()
+    });
+    analyzedJobData = res.jobData;
+    document.getElementById('st-pill-2').classList.add('done');
+    document.getElementById('st-pill-3').classList.add('active');
+    document.getElementById('analyzed-job-badge').textContent = `${analyzedJobData.title} @ ${analyzedJobData.company || '—'} • ${analyzedJobData.country} (${analyzedJobData.currency})`;
+
+    const qRes = await postJson('/api/cv/tailor-questions', { id_cv: selectedCvId, cvText: MASTER_CV_TEXT, jobData: analyzedJobData }).catch(() => ({ questions: [] }));
+    const qs = qRes.questions || [];
+    document.getElementById('qa-questions-container').innerHTML = qs.map((q, i) => `
+      <div class="p-3 rounded-4" style="background:var(--bg-secondary); border:1px solid var(--border-color);" data-qid="${esc(q.id)}" data-topic="${esc(q.skill_or_topic)}">
+        <div class="fw-bold small mb-2">${i+1}. ${esc(q.question)}</div>
+        <div class="d-flex gap-3 mb-2 small"><label><input type="radio" name="qa_${i}" value="Oui" checked> Oui</label><label><input type="radio" name="qa_${i}" value="Non"> Non</label></div>
+        <input type="text" class="form-control qa-detail-input" placeholder="${esc(q.placeholder || 'Précisez brièvement...')}" style="border-radius:10px;">
+      </div>
+    `).join('') || '<p class="small text-secondary mb-0">Aucune question complémentaire nécessaire.</p>';
+
+    document.getElementById('qa-section').style.display = 'block';
+    document.getElementById('qa-section').scrollIntoView({ behavior: 'smooth' });
+    showToast('Offre analysée !');
+  } catch (e) { showToast(e.message, 'alert-triangle'); }
+  finally { btn.classList.remove('ai-loading'); btn.disabled = false; }
+}
+
+async function runTailoring(skipQa) {
+  const btn = document.getElementById('btn-run-tailor');
+  btn.classList.add('ai-loading'); btn.disabled = true;
+  const qaAnswers = [];
+  if (!skipQa) {
+    document.querySelectorAll('#qa-questions-container [data-qid]').forEach((el, i) => {
+      const checked = el.querySelector(`input[name="qa_${i}"]:checked`);
+      qaAnswers.push({ id: el.dataset.qid, topic: el.dataset.topic, answer: checked ? checked.value : 'Non', detail: el.querySelector('.qa-detail-input')?.value.trim() || '' });
+    });
+  }
+  try {
+    const res = await postJson('/api/cv/tailor', { id_cv: selectedCvId, cvData: MASTER_CV, jobData: analyzedJobData, qaAnswers });
+    tailorResult = res;
+    currentGuideId = res.guide_id || null;
+    acceptedSections = { title: true, summary: true, experience: true, skills: true };
+    renderTailorResults();
+    document.getElementById('st-pill-3').classList.add('done');
+    document.getElementById('tailor-results').style.display = 'block';
+    document.getElementById('tailor-results').scrollIntoView({ behavior: 'smooth' });
+    showToast('CV Sur Mesure généré !');
+  } catch (e) { showToast(e.message, 'alert-triangle'); }
+  finally { btn.classList.remove('ai-loading'); btn.disabled = false; }
+}
+
+function renderTailorResults() {
+  const r = tailorResult;
+  const diffPts = r.match_score_after - r.match_score_before;
+  document.getElementById('match-score-banner').textContent = `Match ATS : ${r.match_score_before}% → ${r.match_score_after}%`;
+  document.getElementById('match-delta-pill').textContent = `${diffPts >= 0 ? '+' : ''}${diffPts} pts`;
+  document.getElementById('job-market-summary').textContent = `${analyzedJobData.title} • ${analyzedJobData.company || ''} • ${analyzedJobData.country} (${analyzedJobData.currency})`;
+
+  document.getElementById('bucket-matched').innerHTML = (r.matched_skills || []).map(s => `<span class="hm-matched small">${esc(s)}</span>`).join('');
+  document.getElementById('bucket-transferable').innerHTML = (r.transferable_skills || []).map(s => `<span class="hm-weak small">${esc(s)}</span>`).join('');
+  document.getElementById('bucket-missing').innerHTML = (r.missing_skills || []).map(s => `<span class="hm-missing">${esc(s)}</span>`).join('');
+
+  // Parallel Diff
+  const labels = { title: 'Titre du Poste', summary: 'Résumé Professionnel', experience: 'Expérience', skills: 'Compétences' };
+  document.getElementById('tailor-diff-container').innerHTML = Object.entries(labels).map(([key, label]) => {
+    const item = (r.diff || {})[key];
+    if (!item) return '';
+    return `
+      <div class="tailor-diff-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <strong style="color:var(--text-primary);">${label}</strong>
+          <label class="small fw-bold d-inline-flex align-items-center gap-1" style="cursor:pointer; color:#10b981;">
+            <input type="checkbox" checked onchange="acceptedSections['${key}']=this.checked; renderHeatmapPreview();"> Accepter
+          </label>
+        </div>
+        <div class="tailor-diff-cols">
+          <div class="ai-diff-box diff-before"><div class="ai-diff-label before-lbl">Ancien CV (Master)</div>${esc(item.before || '')}</div>
+          <div class="ai-diff-box diff-after"><div class="ai-diff-label after-lbl">Nouveau CV (Sur Mesure)</div>${esc(item.after || '')}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Tab 2: Immersion Entreprise (5 captivating items)
+  const g = r.guide || {};
+  const cb = g.company_briefing || {};
+  const ep = cb.elevator_pitch || {};
+  const pitchItems = [
+    { icon: 'building-2', title: `Ce que fait ${analyzedJobData.company || "l'entreprise"}`, body: ep.who_they_are || cb.mission_vision || analyzedJobData.company_summary || 'Entreprise orientée impact et innovation.', preLine: true },
+    { icon: 'flame', title: 'Leur défi #1 du moment', body: ep.main_challenge || `Accélérer la livraison autour de ${(analyzedJobData.must_have_skills || []).slice(0,3).join(', ') || 'leurs projets clés'}.` },
+    { icon: 'target', title: 'Pourquoi CE poste maintenant ?', body: ep.why_now || `Renforcer l'équipe sur ${analyzedJobData.title} avec un profil opérationnel.` }
+  ];
+  document.getElementById('elevator-pitch-cards').innerHTML = pitchItems.map((it, idx) => `
+    <div class="pitch-card ${idx === 0 ? 'open' : ''}" onclick="this.classList.toggle('open'); this.querySelector('.pitch-card-body').style.display = this.classList.contains('open') ? 'block' : 'none';">
+      <div class="pitch-card-title"><span class="d-inline-flex align-items-center gap-2"><i data-lucide="${it.icon}" style="width:16px;height:16px;color:var(--accent-primary);"></i> ${esc(it.title)}</span><i data-lucide="chevron-down" style="width:15px;height:15px;"></i></div>
+      <div class="pitch-card-body" style="display:${idx === 0 ? 'block' : 'none'}; ${it.preLine ? 'white-space:pre-line;' : ''}">${esc(it.body)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('icebreaker-text').textContent = cb.icebreaker || `« J'ai particulièrement remarqué votre besoin autour de ${(analyzedJobData.must_have_skills || ['vos enjeux tech'])[0]} chez ${analyzedJobData.company || 'vous'} — c'est précisément là où j'ai déjà apporté des résultats concrets. »`;
+
+  const qta = Array.isArray(cb.questions_to_ask) && cb.questions_to_ask.length ? cb.questions_to_ask : [
+    { tag: 'Tech', question: `Quel est le plus grand défi technique actuel autour de ${(analyzedJobData.must_have_skills || ['la stack'])[0]} ?`, why_it_wins: 'Montre que vous pensez déjà en mode solution.' },
+    { tag: 'Produit', question: 'À quoi ressemblera un succès concret sur ce poste après 90 jours ?', why_it_wins: 'Prouve votre orientation impact et résultats.' },
+    { tag: 'Culture', question: 'Comment fonctionne la collaboration entre tech et produit au quotidien ?', why_it_wins: 'Valorise votre esprit d’équipe et votre autonomie.' }
+  ];
+  document.getElementById('questions-to-ask-list').innerHTML = qta.map(q => `
+    <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color);">
+      <span class="badge rounded-pill mb-1" style="background:var(--accent-primary-light); color:var(--accent-primary); font-size:0.66rem;">${esc(q.tag || 'Stratégie')}</span>
+      <div class="fw-bold small" style="color:var(--text-primary);">${esc(q.question)}</div>
+      <div class="small text-secondary mt-1"><em>Pourquoi ça marque des points : ${esc(q.why_it_wins || '')}</em></div>
+    </div>
+  `).join('');
+
+  const qbr = Array.isArray(cb.questions_by_recruiter) && cb.questions_by_recruiter.length ? cb.questions_by_recruiter : [
+    { tag: 'Tech', question: `Pouvez-vous décrire un projet concret utilisant ${(analyzedJobData.must_have_skills || ['vos compétences clés'])[0]} ?`, what_they_expect: 'Une réalisation réelle, votre rôle exact et un résultat mesurable.' },
+    { tag: 'Expérience', question: 'Comment avez-vous géré un obstacle technique ou un délai serré ?', what_they_expect: 'Méthode, calme et esprit de résolution de problèmes.' },
+    { tag: 'Culture', question: `Pourquoi souhaitez-vous rejoindre ${analyzedJobData.company || 'notre équipe'} maintenant ?`, what_they_expect: 'Un lien précis entre votre parcours et leur mission.' }
+  ];
+  document.getElementById('questions-by-recruiter-list').innerHTML = qbr.map(q => `
+    <div class="p-3 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color);">
+      <span class="badge rounded-pill mb-1" style="background:rgba(0,163,218,0.16); color:#0079A3; font-size:0.66rem;">${esc(q.tag || 'Recruteur')}</span>
+      <div class="fw-bold small" style="color:var(--text-primary);">${esc(q.question)}</div>
+      <div class="small text-secondary mt-1"><em>Ce qu'ils évaluent : ${esc(q.what_they_expect || '')}</em></div>
+    </div>
+  `).join('');
+
+  // Plan de Montée en Compétences
+  const plan = g.skill_upskilling_plan || [];
+  document.getElementById('upskilling-plan-list').innerHTML = plan.length ? plan.map(it => it.available ? `
+    <div class="upskill-card-available">
+      <span class="badge rounded-pill mb-2" style="background:#10b981; color:#fff; font-size:0.65rem; font-weight:800;">DISPONIBLE SUR APTUS</span>
+      <h4 class="h6 fw-bold mb-1" style="color:var(--text-primary);">${esc(it.titre)}</h4>
+      <div class="small fw-semibold mb-1" style="color:#059669;">${esc(it.domaine)}</div>
+      <p class="small text-secondary mb-2">${esc(it.advice)}</p>
+      <a href="/formations/${it.formation_id}/" class="btn-primary-cv" style="padding:6px 14px; font-size:0.78rem; text-decoration:none; display:inline-block;">S'inscrire maintenant</a>
+    </div>
+  ` : `
+    <div class="upskill-card-advice">
+      <span class="small fw-bold text-uppercase" style="color:var(--accent-primary); font-size:0.68rem;">CONSEIL STRATÉGIQUE</span>
+      <h4 class="h6 fw-bold mt-1 mb-1" style="color:var(--text-primary);">${esc(it.titre)}</h4>
+      <p class="small fst-italic mb-1" style="color:var(--text-primary);">"${esc(it.advice)}"</p>
+      <div class="small text-secondary">Note : Formation non disponible dans notre catalogue actuel.</div>
+    </div>
+  `).join('') : '<p class="small text-secondary mb-0">Aucune lacune critique identifiée.</p>';
+
+  // Init Dynamic Salary Simulator
+  const sd = g.salary_strategy_data || {};
+  salCurrency = analyzedJobData.currency || 'TND';
+  let rawMin = Number(sd.min) || (salCurrency === 'TND' ? 28 : 38);
+  let rawMax = Number(sd.max) || (salCurrency === 'TND' ? 48 : 56);
+  // Normalize 'k' values (e.g. 35..50 -> 35000..50000)
+  salMinAnnual = rawMin < 500 ? rawMin * 1000 : rawMin;
+  salMaxAnnual = rawMax < 500 ? rawMax * 1000 : rawMax;
+  if (salMaxAnnual <= salMinAnnual) salMaxAnnual = salMinAnnual + 15000;
+  initSalarySlider();
+
+  // Culture Fit
+  const cf = g.culture_fit || {};
+  const fitPct = Math.min(100, Math.max(20, cf.score_pct || 85));
+  document.getElementById('fit-ring').style.setProperty('--fit', fitPct);
+  document.getElementById('fit-score-val').textContent = `${fitPct}%`;
+  document.getElementById('fit-label').textContent = cf.label || 'Excellente Compatibilité';
+  document.getElementById('fit-explanation').textContent = cf.explanation || 'Votre profil correspond aux valeurs de l’entreprise.';
+  document.getElementById('neg-gauge-fill').style.width = `${Math.min(100, Math.max(15, sd.negotiation_power_pct || r.match_score_after))}%`;
+  document.getElementById('neg-match-sub').textContent = `Basé sur le match ${r.match_score_after}% de votre CV.`;
+  document.getElementById('fit-ei').textContent = cf.emotional_intelligence || 'Communication claire et écoute active.';
+  document.getElementById('fit-posture-advice').textContent = `"${cf.expert_posture_advice || 'Montrez une attitude positive et orientée impact.'}"`;
+
+  // Quiz Data
+  quizData = Array.isArray(g.quiz_questions) && g.quiz_questions.length ? g.quiz_questions : (g.interview_questions || []).map(q => ({
+    question: q.question, options: ['Structurer avec la méthode STAR et des chiffres', 'Rester très général', 'Éviter les détails techniques', 'Changer de sujet'], correct_index: 0, explanation: q.tip || 'Utilisez des exemples concrets et chiffrés.'
+  }));
+
+  renderHeatmapPreview();
+  if (window.lucide) lucide.createIcons();
+}
+
+/* ── Interactive Salary Simulator + Trick Question ── */
+function fmtMoney(val) {
+  return `${Math.round(val).toLocaleString('fr-FR')} ${salCurrency}`;
+}
+function initSalarySlider() {
+  const sl = document.getElementById('salary-slider');
+  const div = salPeriod === 'monthly' ? 12 : 1;
+  const minV = Math.round(salMinAnnual / div);
+  const maxV = Math.round(salMaxAnnual / div);
+  sl.min = minV;
+  sl.max = maxV;
+  sl.step = salPeriod === 'monthly' ? 50 : 500;
+  sl.value = Math.round((minV + maxV) / 2);
+  document.getElementById('sal-min-label').textContent = `Min : ${fmtMoney(minV)}`;
+  document.getElementById('sal-max-label').textContent = `Max : ${fmtMoney(maxV)}`;
+  onSalarySliderChange();
+}
+function setSalaryPeriod(period) {
+  salPeriod = period;
+  document.getElementById('sal-btn-annual').classList.toggle('active', period === 'annual');
+  document.getElementById('sal-btn-monthly').classList.toggle('active', period === 'monthly');
+  initSalarySlider();
+}
+function onSalarySliderChange() {
+  const val = Number(document.getElementById('salary-slider').value || 0);
+  document.getElementById('sal-target-display').textContent = `${fmtMoney(val)} / ${salPeriod === 'monthly' ? 'mois' : 'an'}`;
+  updateTrickAnswer();
+}
+function selectTrickMode(mode, btn) {
+  trickMode = mode;
+  document.querySelectorAll('.trick-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  updateTrickAnswer();
+}
+function updateTrickAnswer() {
+  const sl = document.getElementById('salary-slider');
+  const target = Number(sl.value || 0);
+  const minV = Number(sl.min || 0);
+  const maxV = Number(sl.max || 0);
+  const per = salPeriod === 'monthly' ? 'par mois' : 'par an';
+  const map = {
+    cautious: `« Au vu des responsabilités du poste et de mon profil, je me situe de façon réaliste autour de ${fmtMoney(Math.round((minV + target) / 2))} ${per}, tout en restant ouvert selon le package global. »`,
+    balanced: `« Compte tenu de mon expérience alignée avec vos besoins (${tailorResult?.match_score_after || 80}% match), je vise ${fmtMoney(target)} ${per}, ce qui reflète la valeur que je peux apporter dès les premiers mois. »`,
+    ambitious: `« Grâce à mon expertise sur ${(tailorResult?.matched_skills || ['vos technos clés']).slice(0,2).join(' et ')}, ma cible se situe dans le haut de la fourchette, autour de ${fmtMoney(Math.round((target + maxV) / 2))} ${per}. »`
+  };
+  document.getElementById('trick-answer-text').textContent = map[trickMode] || map.balanced;
+}
+async function generateSalaryScript() {
+  if (!analyzedJobData) return;
+  const btn = document.getElementById('btn-gen-salary-script');
+  btn.classList.add('ai-loading'); btn.disabled = true;
+  try {
+    const res = await postJson('/api/cv/generate-salary-script', {
+      jobData: analyzedJobData,
+      targetSalary: Number(document.getElementById('salary-slider').value || 0),
+      period: salPeriod,
+      currency: salCurrency,
+      matchScore: tailorResult?.match_score_after || 80,
+      keyStrengths: (tailorResult?.matched_skills || []).slice(0, 5)
+    });
+    document.getElementById('sc-oral-text').value = res.spoken_script || '';
+    document.getElementById('sc-email-subject').value = res.counter_offer_email.subject || '';
+    document.getElementById('sc-email-body').value = res.counter_offer_email.body || '';
+    document.getElementById('salary-script-result').style.display = 'block';
+    showToast('Script de négociation généré !');
+  } catch (e) { showToast(e.message, 'alert-triangle'); }
+  finally { btn.classList.remove('ai-loading'); btn.disabled = false; }
+}
+
+/* ── Web Audio API Sound Effects for Quiz Last 5 Seconds ── */
+let audioCtx = null;
+function playQuizBeep(freq = 780, duration = 0.09, gainVal = 0.08) {
+  if (quizMuted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.value = gainVal;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (_) {}
+}
+function toggleQuizMute() {
+  quizMuted = !quizMuted;
+  localStorage.setItem('aptus_quiz_muted', quizMuted ? '1' : '0');
+  updateQuizSoundUI();
+}
+function updateQuizSoundUI() {
+  const ic = document.getElementById('quiz-sound-icon');
+  const lbl = document.getElementById('quiz-sound-label');
+  if (ic) ic.setAttribute('data-lucide', quizMuted ? 'volume-x' : 'volume-2');
+  if (lbl) lbl.textContent = quizMuted ? 'Son coupé' : 'Son activé';
+  if (window.lucide) lucide.createIcons();
+}
+
+function startQuiz() {
+  if (!quizData.length) return;
+  quizIdx = 0; quizAnswers = [];
+  document.getElementById('quiz-intro').style.display = 'none';
+  document.getElementById('quiz-summary').style.display = 'none';
+  document.getElementById('quiz-active').style.display = 'block';
+  renderQuizQuestion();
+}
+function updateQuizRing(sec) {
+  const fg = document.getElementById('quiz-ring-fg');
+  const wrap = document.getElementById('quiz-ring-wrap');
+  const lbl = document.getElementById('quiz-timer-label');
+  if (!fg || !lbl) return;
+  lbl.textContent = sec;
+  const offset = RING_CIRCUMFERENCE * (1 - sec / 30);
+  fg.style.strokeDashoffset = offset.toFixed(2);
+  if (sec > 14) { fg.style.stroke = '#10b981'; wrap.classList.remove('danger'); }
+  else if (sec > 5) { fg.style.stroke = '#f59e0b'; wrap.classList.remove('danger'); }
+  else { fg.style.stroke = '#ef4444'; wrap.classList.add('danger'); }
+}
+function renderQuizQuestion() {
+  clearInterval(quizTimerInt);
+  const q = quizData[quizIdx];
+  quizTimeLeft = 30;
+  document.getElementById('quiz-progress-label').textContent = `Question ${quizIdx + 1}/${quizData.length}`;
+  document.getElementById('quiz-question-text').textContent = q.question;
+  document.getElementById('quiz-options-box').innerHTML = (q.options || []).map((opt, idx) => `
+    <button type="button" class="quiz-option-btn" onclick="selectQuizOption(${idx}, this)">${esc(opt)}</button>
+  `).join('');
+  updateQuizRing(30);
+
+  quizTimerInt = setInterval(() => {
+    quizTimeLeft--;
+    updateQuizRing(Math.max(0, quizTimeLeft));
+    if (quizTimeLeft <= 5 && quizTimeLeft >= 1) {
+      playQuizBeep(660 + (6 - quizTimeLeft) * 80, 0.09, 0.08);
+    }
+    if (quizTimeLeft <= 0) {
+      playQuizBeep(440, 0.14, 0.1);
+      setTimeout(() => playQuizBeep(554, 0.18, 0.09), 120);
+      nextQuizQuestion();
+    }
+  }, 1000);
+}
+function selectQuizOption(idx, btn) {
+  document.querySelectorAll('.quiz-option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  quizAnswers[quizIdx] = idx;
+}
+function nextQuizQuestion() {
+  clearInterval(quizTimerInt);
+  if (quizIdx + 1 < quizData.length) { quizIdx++; renderQuizQuestion(); }
+  else finishQuiz();
+}
+function finishQuiz() {
+  document.getElementById('quiz-active').style.display = 'none';
+  document.getElementById('quiz-summary').style.display = 'block';
+  let score = 0;
+  document.getElementById('quiz-review-list').innerHTML = quizData.map((q, i) => {
+    const ok = quizAnswers[i] === q.correct_index;
+    if (ok) score++;
+    return `<div class="p-3 rounded-3 small" style="background:${ok ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.08)'}; border:1px solid ${ok ? '#10b981' : '#ef4444'};"><div class="fw-bold">${i+1}. ${esc(q.question)}</div><div class="mt-1">Bonne réponse : <strong>${esc((q.options || [])[q.correct_index] || '')}</strong></div><div class="text-secondary mt-1">${esc(q.explanation || '')}</div></div>`;
+  }).join('');
+  document.getElementById('quiz-final-score').textContent = `Score final : ${score} / ${quizData.length}`;
+}
+
+function renderHeatmapPreview() {
+  if (!tailorResult) return;
+  const d = tailorResult.diff || {};
+  const merged = ['title','summary','experience','skills'].map(k => acceptedSections[k] ? (d[k]?.after || '') : (d[k]?.before || '')).filter(Boolean).join('\n\n');
+  const box = document.getElementById('heatmap-preview-box');
+  const legend = document.getElementById('heatmap-legend');
+  if (!document.getElementById('toggle-heatmap').checked) { box.textContent = merged; legend.style.display = 'none'; return; }
+  let html = esc(merged);
+  const hm = tailorResult.heatmap || {};
+  (hm.matched || []).forEach(kw => { if (kw && kw.length >= 2) html = html.replace(new RegExp(`(${kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi'), '<span class="hm-matched">$1</span>'); });
+  (hm.weak_phrases || []).forEach(wp => { if (wp && wp.length >= 4) html = html.replace(new RegExp(`(${wp.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi'), '<span class="hm-weak" title="Remplacez par un verbe d’action fort">$1</span>'); });
+  box.innerHTML = html;
+  const covered = new Set([...(tailorResult.matched_skills || []), ...(tailorResult.transferable_skills || [])].map(s => String(s).trim().toLowerCase()));
+  const missing = (hm.missing_must_have || []).filter(m => !covered.has(String(m).trim().toLowerCase()));
+  legend.style.display = missing.length ? 'flex' : 'none';
+  legend.innerHTML = missing.length ? '<strong class="small" style="color:#dc2626;">Manquants critiques :</strong> ' + missing.map(m => `<span class="hm-missing">${esc(m)}</span>`).join('') : '';
+}
+
+async function saveTailoredClone() {
+  if (!tailorResult || !analyzedJobData) return;
+  const d = tailorResult.diff || {};
+  const acceptedFields = {};
+  ['title','summary','experience','skills'].forEach(k => { if (acceptedSections[k] && d[k]?.after) acceptedFields[k] = d[k].after; });
+  try {
+    const res = await postJson('/api/cv/save-clone', { id_cv: selectedCvId, guide_id: currentGuideId, jobData: analyzedJobData, acceptedFields });
+    showToast(`Clone créé : ${res.clone_name}`);
+    setTimeout(() => { window.location.href = res.detail_url; }, 900);
+  } catch (e) { showToast(e.message, 'alert-triangle'); }
+}
+
+async function generateOutreach() {
+  if (!analyzedJobData || !tailorResult) return;
+  const btn = document.getElementById('btn-gen-outreach');
+  btn.classList.add('ai-loading'); btn.disabled = true;
+  try {
+    const res = await postJson('/api/cv/generate-outreach', {
+      guide_id: currentGuideId, jobData: analyzedJobData, cvDiff: tailorResult.diff,
+      companySummary: analyzedJobData.company_summary || '', tone: selectedTone, language: 'auto'
+    });
+    document.getElementById('cl-subject').value = res.cover_letter.subject || '';
+    document.getElementById('cl-body').value = res.cover_letter.body || '';
+    document.getElementById('dm-body').value = res.linkedin_dm.message || '';
+    document.getElementById('dm-char-count').textContent = `${res.linkedin_dm.char_count || 0} caractères`;
+    showToast('Lettre et DM LinkedIn générés !');
+  } catch (e) { showToast(e.message, 'alert-triangle'); }
+  finally { btn.classList.remove('ai-loading'); btn.disabled = false; }
+}
+
+function copyText(id) { copyRawText(document.getElementById(id)?.value || ''); }
+function copyRawText(val) {
+  if (val) navigator.clipboard.writeText(val).then(() => showToast('Copié !')).catch(() => showToast('Copie impossible', 'alert-triangle'));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  scalePickerThumbs();
+  window.addEventListener('resize', scalePickerThumbs);
+  updateQuizSoundUI();
+  const params = new URLSearchParams(window.location.search);
+  const jid = params.get('job_id');
+  if (jid || params.get('step') === '2') {
+    document.getElementById('step-1-cv-picker').style.display = 'none';
+    document.getElementById('step-2-jd-input').style.display = 'block';
+    document.getElementById('st-pill-1').classList.add('done');
+    document.getElementById('st-pill-2').classList.add('active');
+    if (jid) { switchJdTab('url'); document.getElementById('jd-url-input').value = `/offres/${jid}`; }
+  }
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+{% endblock %}

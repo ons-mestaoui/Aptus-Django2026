@@ -138,13 +138,34 @@ GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
 GITHUB_CLIENT_ID = os.environ.get('GITHUB_CLIENT_ID', '')
 GITHUB_CLIENT_SECRET = os.environ.get('GITHUB_CLIENT_SECRET', '')
 
-# Groq AI (3-key rotation / fallback on rate limit)
+# AI Providers (multi-provider reliability layer — never expose keys to frontend)
 GROQ_API_KEYS = [
     k for k in [
+        os.environ.get('GROQ_API_KEY', '').strip(),
         os.environ.get('GROQ_API_KEY_1', '').strip(),
         os.environ.get('GROQ_API_KEY_2', '').strip(),
         os.environ.get('GROQ_API_KEY_3', '').strip(),
-        os.environ.get('GROQ_API_KEY', '').strip(),
     ] if k
 ]
-GROQ_MODEL = os.environ.get('GROQ_MODEL', 'llama-3.3-70b-versatile')
+GROQ_API_KEY = GROQ_API_KEYS[0] if GROQ_API_KEYS else ''
+GROQ_MODEL = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-120b')
+GROQ_FAST_MODEL = os.environ.get('GROQ_FAST_MODEL', 'openai/gpt-oss-20b')
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+GEMINI_EMBEDDING_MODEL = os.environ.get('GEMINI_EMBEDDING_MODEL', 'text-embedding-004')
+FIRECRAWL_API_KEY = os.environ.get('FIRECRAWL_API_KEY', '').strip()
+DEEPL_API_KEY = os.environ.get('DEEPL_API_KEY', '').strip()
+OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '').strip()
+OPENROUTER_MODEL = os.environ.get('OPENROUTER_MODEL', 'google/gemma-4-31b-it:free')
+
+# Cache (used for ESCO/AI skill suggestions caching & per-user AI rate limiting)
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'aptus-ai-cache',
+    }
+}
+
+# AI Rate Limit (requests per minute per user)
+AI_RATE_LIMIT_MAX = int(os.environ.get('AI_RATE_LIMIT_MAX', 20))
+AI_RATE_LIMIT_WINDOW = int(os.environ.get('AI_RATE_LIMIT_WINDOW', 60))

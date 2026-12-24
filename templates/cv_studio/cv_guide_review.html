@@ -1,0 +1,121 @@
+{% extends 'layout_front.html' %}
+{% load static %}
+
+{% block title %}Guide &amp; Entreprise — {{ cv.nom_document }} | Aptus{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cv_premium.css' %}?v=20261223e">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1180px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <a href="{% url 'cv_studio:cv_list' %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none; font-weight:600;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Retour à Mes CVs
+    </a>
+    <div class="d-flex gap-2">
+      <a href="{% url 'cv_studio:cv_detail' cv.pk %}" class="btn-secondary-cv" style="text-decoration:none; border-radius:99px; padding:7px 14px; font-size:0.82rem;">Voir le CV</a>
+      <a href="{% url 'cv_studio:cv_audit' cv.pk %}" class="btn-ai-premium" style="text-decoration:none; padding:7px 14px; font-size:0.82rem;">Audit IA</a>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <section class="aptus-glass-hero py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill mb-2" style="background:var(--accent-primary-light); color:var(--accent-primary); font-weight:800;">GUIDE SAUVEGARDÉ</span>
+        <h1 class="h3 fw-bold mb-1" style="color:var(--text-primary);">{{ job_data.title|default:cv.nom_document }}</h1>
+        <div class="small text-secondary">{{ job_data.company|default:'Entreprise' }} &bull; {{ job_data.country|default:'Tunisie' }} ({{ job_data.currency|default:'TND' }}) &bull; Match ATS : <strong>{{ guide_record.match_score_before }}% → {{ guide_record.match_score_after }}%</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Immersion Entreprise -->
+  <div class="aptus-glass-card mb-4">
+    <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+      <i data-lucide="zap" style="width:20px;height:20px;color:var(--accent-primary);"></i> L'Entreprise en 30 secondes
+    </h2>
+    <div class="pitch-cards-grid" id="review-pitch-grid"></div>
+  </div>
+
+  <div class="icebreaker-card mb-4" id="review-icebreaker-box" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small fw-bold text-uppercase" style="color:#fff !important; opacity:0.95;">💬 La phrase qui fait mouche en entretien</span>
+      <button type="button" class="btn btn-sm btn-light fw-bold" style="border-radius:99px; font-size:0.74rem; color:#1f2937;" onclick="copyReviewText(document.getElementById('review-icebreaker').textContent)">Copier</button>
+    </div>
+    <p id="review-icebreaker" class="mb-0 fs-6 fw-semibold" style="color:#fff !important;"></p>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="aptus-glass-card h-100">
+        <h3 class="h5 fw-bold mb-3" style="color:var(--text-primary);">3 Questions à poser AU recruteur</h3>
+        <div id="review-q-ask" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="aptus-glass-card h-100">
+        <h3 class="h5 fw-bold mb-3" style="color:var(--text-primary);">3 Questions posées PAR le recruteur</h3>
+        <div id="review-q-rec" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  {% if cover_letter.body or linkedin_dm.message %}
+  <div class="aptus-glass-card">
+    <h3 class="h5 fw-bold mb-3" style="color:var(--text-primary);">Lettre &amp; DM LinkedIn enregistrés</h3>
+    {% if cover_letter.body %}
+      <div class="mb-3">
+        <strong class="small d-block mb-1">Lettre de motivation{% if cover_letter.subject %} — {{ cover_letter.subject }}{% endif %}</strong>
+        <div class="p-3 rounded-3 small" style="background:var(--bg-secondary); white-space:pre-line;">{{ cover_letter.body }}</div>
+      </div>
+    {% endif %}
+    {% if linkedin_dm.message %}
+      <div>
+        <strong class="small d-block mb-1">Message LinkedIn</strong>
+        <div class="p-3 rounded-3 small" style="background:var(--bg-secondary); white-space:pre-line;">{{ linkedin_dm.message }}</div>
+      </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+<div id="aptus-toast" class="toast-notification" role="status"><i data-lucide="check-circle" style="width:18px;height:18px;color:#10b981;"></i><span id="toast-message">Copié !</span></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const GUIDE = {{ guide_json|safe }};
+const JOB = {{ job_data_json|safe }};
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function copyReviewText(txt) {
+  navigator.clipboard.writeText(txt || '').then(() => {
+    const t = document.getElementById('aptus-toast');
+    t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500);
+  });
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const cb = GUIDE.company_briefing || {};
+  const ep = cb.elevator_pitch || {};
+  const items = [
+    { t: `Ce que fait ${JOB.company || "l'entreprise"}`, b: ep.who_they_are || cb.mission_vision || JOB.company_summary || '—' },
+    { t: 'Leur défi #1 du moment', b: ep.main_challenge || '—' },
+    { t: 'Pourquoi CE poste maintenant ?', b: ep.why_now || '—' }
+  ];
+  document.getElementById('review-pitch-grid').innerHTML = items.map(i => `
+    <div class="pitch-card open"><div class="pitch-card-title">${esc(i.t)}</div><div class="pitch-card-body" style="white-space:pre-line;">${esc(i.b)}</div></div>
+  `).join('');
+
+  if (cb.icebreaker) {
+    document.getElementById('review-icebreaker').textContent = cb.icebreaker;
+    document.getElementById('review-icebreaker-box').style.display = 'block';
+  }
+  document.getElementById('review-q-ask').innerHTML = (cb.questions_to_ask || []).map(q => `
+    <div class="p-3 rounded-3 small" style="background:var(--bg-secondary);"><strong>${esc(q.question)}</strong><div class="text-secondary mt-1"><em>${esc(q.why_it_wins || '')}</em></div></div>
+  `).join('') || '<div class="small text-secondary">—</div>';
+  document.getElementById('review-q-rec').innerHTML = (cb.questions_by_recruiter || []).map(q => `
+    <div class="p-3 rounded-3 small" style="background:var(--bg-secondary);"><strong>${esc(q.question)}</strong><div class="text-secondary mt-1"><em>${esc(q.what_they_expect || '')}</em></div></div>
+  `).join('') || '<div class="small text-secondary">—</div>';
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+{% endblock %}

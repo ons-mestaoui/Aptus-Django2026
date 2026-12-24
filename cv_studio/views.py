@@ -1,13 +1,17 @@
 import json
 import re
+from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
 from django.templatetags.static import static
+from django.views.decorators.http import require_POST
 from accounts.auth_helpers import admin_required, get_current_user
 from accounts.models import Candidat, Profil
-from .models import CV, Template
+from .models import CV, Template, CVAudit, CVTailorGuide
 from .forms import CVForm, TemplateForm, parse_info_contact
+from . import ai_service
+from . import ai_suite_service
 
 
 # Valeur « couleur d'origine du modèle » (= ancien défaut) : aucun recoloriage n'est appliqué.
@@ -96,16 +100,22 @@ def _build_rendered_cv_srcdoc(cv):
     if '<html' not in raw_html.lower():
         raw_html = (
             '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">'
-            '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'
+            '<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">'
             '</head><body style="margin:0;padding:0;background:#fff;">'
             f'{raw_html}</body></html>'
         )
 
+    is_arabic = bool(re.search(r'[\u0600-\u06FF]', f"{cv.titre_poste or ''} {cv.resume or ''}"))
+    rtl_css = (
+        "html,body{direction:rtl!important;text-align:right!important;font-family:'Cairo','Tajawal','Inter',sans-serif!important;}"
+        if is_arabic else ""
+    )
     accent = (cv.couleur_theme or '#6b34a3').strip()
     override_css = (
         '<style data-aptus-skip>'
         'html,body{overflow:hidden!important;background:#fff!important;margin:0!important;padding:0!important;}'
         '::-webkit-scrollbar{display:none!important;}'
+        f'{rtl_css}'
         f':root{{--cv-accent:{accent}!important;--primary:{accent}!important;}}'
         '#cv-preview-content,.cv-render,.cv-container,.cv-page,.ats-cv{width:100%!important;min-height:100%!important;margin:0!important;box-shadow:none!important;}'
         'img[src=""],img:not([src]){display:none!important;}'
@@ -267,16 +277,20 @@ def cv_list(request):
     for cv in cvs:
         if last_edit is None or (cv.date_mise_a_jour and cv.date_mise_a_jour > last_edit):
             last_edit = cv.date_mise_a_jour
-        is_ready = bool(
-            (cv.nom_complet or '').strip()
-            and (cv.titre_poste or '').strip()
-            and ((cv.experience or '').strip() or (cv.formation or '').strip() or (cv.competences or '').strip())
-        )
+        latest_audit = CVAudit.objects.filter(cv=cv).order_by('-created_at').first()
+        has_audit = latest_audit is not None
+        ats_score = latest_audit.score_ats if latest_audit else None
+        # Badge "Prêt à l'envoi" uniquement si audité avec score ATS >= 80 %
+        is_ready = bool(has_audit and ats_score >= 80)
         if is_ready:
             ready_count += 1
+        has_guide = CVTailorGuide.objects.filter(cv=cv).exists() if cv.is_tailored else False
         cv_cards.append({
             'cv': cv,
             'is_ready': is_ready,
+            'has_audit': has_audit,
+            'ats_score': ats_score,
+            'has_guide': has_guide,
             'theme': cv.couleur_theme or '#6b34a3',
             'preview_srcdoc': _build_rendered_cv_srcdoc(cv),
         })
@@ -290,6 +304,7 @@ def cv_list(request):
     return render(request, 'cv_studio/cv_list.html', {
         'cvs': cvs,
         'cv_cards': cv_cards,
+        'first_cv': cvs.first() if cvs else None,
         'stats': {
             'total': len(cv_cards),
             'ready': ready_count,
@@ -400,7 +415,7 @@ def cv_create(request):
                 request,
                 f"CV « {cv.nom_document} » créé avec succès ({cv.template.nom if cv.template else 'Standard'}) !"
             )
-            return redirect('cv_studio:cv_list')
+            return redirect(f"/cv-studio/{cv.pk}/?saved=1&prompt_audit=1")
     else:
         form = CVForm(initial=initial)
 
@@ -437,7 +452,7 @@ def cv_update(request, pk):
             updated_cv.candidat = cv.candidat  # Enforced server-side (anti-IDOR)
             updated_cv.save()
             messages.success(request, "CV mis à jour avec succès en base de données !")
-            return redirect('cv_studio:cv_list')
+            return redirect(f"/cv-studio/{updated_cv.pk}/?saved=1")
     else:
         form = CVForm(instance=cv)
 
@@ -584,3 +599,631 @@ def template_delete(request, pk):
         messages.success(request, f"Template « {nom} » supprimé définitivement de la base de données avec succès !")
         return redirect('backoffice_cv_templates')
     return render(request, 'cv_studio/template_confirm_delete.html', {'template': template})
+
+
+# ── AI CV Builder API Endpoints (Secured: Auth 401, CSRF, Rate Limit 429, Input Caps) ──
+
+def _authorize_ai_request(request):
+    """
+    Validate method, session auth (401), CSRF header presence (403),
+    and per-user rate limit (429). Returns (user, json_payload, error_response).
+    """
+    if request.method != 'POST':
+        return None, None, JsonResponse({'success': False, 'error': 'Méthode non autorisée.'}, status=405)
+
+    user = get_current_user(request)
+    if not user:
+        return None, None, JsonResponse({'success': False, 'error': 'Authentification requise.'}, status=401)
+
+    csrf_hdr = (request.headers.get('X-CSRF-Token') or request.headers.get('X-CSRFToken') or '').strip()
+    if not csrf_hdr:
+        return None, None, JsonResponse({'success': False, 'error': 'Jeton CSRF manquant.'}, status=403)
+
+    allowed, retry_after = ai_service.check_rate_limit(user.id_utilisateur)
+    if not allowed:
+        resp = JsonResponse(
+            {'success': False, 'error': f'Limite de requêtes IA atteinte. Réessayez dans {retry_after}s.'},
+            status=429,
+        )
+        resp['Retry-After'] = str(retry_after)
+        return None, None, resp
+
+    try:
+        payload = json.loads((request.body or b'{}').decode('utf-8'))
+        if not isinstance(payload, dict):
+            raise ValueError('JSON object expected')
+    except Exception:
+        return None, None, JsonResponse({'success': False, 'error': 'Corps JSON invalide.'}, status=400)
+
+    return user, payload, None
+
+
+def api_ai_polish(request):
+    """POST /api/cv/ai-polish — Feature A & B: Summary / Experience AI Polish."""
+    _, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    result = ai_service.polish_text(
+        text=payload.get('text', ''),
+        context=payload.get('context', ''),
+        section=payload.get('section', 'summary'),
+        gender=payload.get('gender', 'm'),
+        mode=payload.get('mode', 'polish'),
+        job_title=payload.get('jobTitle', ''),
+    )
+    status = 200 if result.get('success') else 422
+    return JsonResponse(result, status=status)
+
+
+def api_ai_roi(request):
+    """POST /api/cv/ai-roi — Feature C: 3 Ranked ROI Impact Suggestions."""
+    _, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    result = ai_service.generate_roi(
+        text=payload.get('text', ''),
+        value=payload.get('value', ''),
+        metric=payload.get('metric', ''),
+        role=payload.get('role', ''),
+        company=payload.get('company', ''),
+        language=payload.get('language', 'auto'),
+    )
+    status = 200 if result.get('success') else 422
+    return JsonResponse(result, status=status)
+
+
+def api_ai_suggest_skills(request):
+    """POST /api/cv/ai-suggest-skills — Feature D: ESCO-Grounded Skill Suggestions."""
+    _, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    existing = payload.get('existingSkills')
+    if not isinstance(existing, list):
+        existing = []
+
+    result = ai_service.suggest_skills(
+        job_title=payload.get('jobTitle', ''),
+        existing_skills=existing,
+        experience_context=payload.get('experienceContext', ''),
+        language=payload.get('language', 'fr'),
+    )
+    status = 200 if result.get('success') else 422
+    return JsonResponse(result, status=status)
+
+
+def api_ai_translate(request):
+    """POST /api/cv/ai-translate — Feature E: Polyglot CV Translation + Arabic RTL."""
+    _, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    result = ai_service.translate_cv(
+        cv_data=payload.get('cvData'),
+        target_lang=payload.get('targetLang', 'Anglais'),
+    )
+    status = 200 if result.get('success') else 422
+    return JsonResponse(result, status=status)
+
+
+# ── Module 1: CV Analysis (Audit Stratégique IA) Views & API ──
+
+def _safe_json_load(raw, default):
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except Exception:
+        return default
+
+
+def _get_owned_cv(request, pk):
+    """Return (cv, error_response) enforcing login + ownership."""
+    user = get_current_user(request)
+    if not user:
+        return None, redirect('login')
+    cv = get_object_or_404(CV.objects.select_related('candidat__utilisateur', 'template'), pk=pk)
+    if user.role == 'Candidat' and cv.candidat.utilisateur != user:
+        messages.error(request, "Accès refusé : ce CV ne vous appartient pas.")
+        return None, redirect('cv_studio:cv_list')
+    return cv, None
+
+
+def cv_audit(request, pk):
+    """Page Audit Stratégique IA (Module 1)."""
+    cv, err = _get_owned_cv(request, pk)
+    if err:
+        return err
+
+    audits = list(CVAudit.objects.filter(cv=cv).order_by('-created_at')[:2])
+    latest = audits[0] if audits else None
+    previous = audits[1] if len(audits) > 1 else None
+    delta = (latest.score_ats - previous.score_ats) if (latest and previous) else None
+
+    latest_data = None
+    if latest:
+        saved_ai = _safe_json_load(cv.ai_analysis, {})
+        latest_data = {
+            'id': latest.pk,
+            'score_ats': latest.score_ats,
+            'delta': delta,
+            'sub_scores': _safe_json_load(latest.sub_scores_json, {}),
+            'deterministic_signals': _safe_json_load(latest.deterministic_signals_json, {}),
+            'market_positioning': _safe_json_load(latest.market_positioning_json, {}),
+            'market_benchmark': saved_ai.get('market_benchmark') if isinstance(saved_ai, dict) else None,
+            'score_explanation': latest.score_explanation or '',
+            'points_forts': _safe_json_load(latest.strengths_json, []),
+            'points_faibles': _safe_json_load(latest.weaknesses_json, []),
+            'detailed_recommendations': _safe_json_load(latest.recommendations_json, []),
+            'keywords': _safe_json_load(latest.keywords_json, []),
+            'missing_skills': _safe_json_load(latest.missing_skills_json, []),
+            'suggested_training_domains': _safe_json_load(latest.training_domains_json, []),
+            'six_second_scan': _safe_json_load(latest.six_second_scan_json, None),
+            'created_at': latest.created_at,
+        }
+
+    job_matches = ai_suite_service.match_jobs_for_cv(cv, top_k=5)
+    cv_text = ai_suite_service.build_cv_plain_text(cv)
+    cv_fields = {
+        'summary': cv.resume or '',
+        'experience': cv.experience or '',
+        'skills': cv.competences or '',
+        'education': cv.formation or '',
+    }
+
+    return render(request, 'cv_studio/cv_audit.html', {
+        'cv': cv,
+        'latest_audit': latest_data,
+        'latest_audit_json': json.dumps(latest_data, default=str).replace('</', '<\\/') if latest_data else 'null',
+        'cv_fields_json': json.dumps(cv_fields, ensure_ascii=False).replace('</', '<\\/'),
+        'job_matches': job_matches,
+        'cv_text_json': json.dumps(cv_text).replace('</', '<\\/'),
+        'preview_srcdoc': _build_rendered_cv_srcdoc(cv),
+    })
+
+
+def api_ai_analyze(request):
+    """POST /api/cv/ai-analyze — Hybrid Deterministic + AI Audit with Delta."""
+    user, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    cv_id = payload.get('id_cv')
+    cv = None
+    if cv_id:
+        cv = CV.objects.filter(pk=cv_id).select_related('candidat__utilisateur').first()
+        if not cv or (user.role == 'Candidat' and cv.candidat.utilisateur != user):
+            return JsonResponse({'success': False, 'error': 'CV introuvable ou accès refusé.'}, status=403)
+
+    cv_text = payload.get('cvText') or (ai_suite_service.build_cv_plain_text(cv) if cv else '')
+    contact_info = cv.info_contact if cv else ''
+    result = ai_suite_service.analyze_cv_hybrid(
+        cv_text=cv_text,
+        target_role=payload.get('targetRole') or (cv.titre_poste if cv else ''),
+        seniority=payload.get('seniority', 'mid'),
+        country=payload.get('country', ''),
+        currency=payload.get('currency', ''),
+        contact_info=contact_info or '',
+        job_description=payload.get('jobDescription', ''),
+    )
+    if not result.get('success'):
+        return JsonResponse(result, status=422)
+
+    delta = None
+    if cv:
+        prev = CVAudit.objects.filter(cv=cv).order_by('-created_at').first()
+        audit = CVAudit.objects.create(
+            cv=cv,
+            score_ats=result['score_ats'],
+            sub_scores_json=json.dumps(result['sub_scores'], ensure_ascii=False),
+            deterministic_signals_json=json.dumps(result['deterministic_signals'], ensure_ascii=False),
+            market_positioning_json=json.dumps(result['market_positioning'], ensure_ascii=False),
+            score_explanation=result['score_explanation'],
+            strengths_json=json.dumps(result['points_forts'], ensure_ascii=False),
+            weaknesses_json=json.dumps(result['points_faibles'], ensure_ascii=False),
+            recommendations_json=json.dumps(result['detailed_recommendations'], ensure_ascii=False),
+            keywords_json=json.dumps(result['keywords'], ensure_ascii=False),
+            missing_skills_json=json.dumps(result['missing_skills'], ensure_ascii=False),
+            training_domains_json=json.dumps(result['suggested_training_domains'], ensure_ascii=False),
+        )
+        cv.ai_analysis = json.dumps(result, ensure_ascii=False)
+        cv.save(update_fields=['ai_analysis'])
+        if prev:
+            delta = audit.score_ats - prev.score_ats
+        result['audit_id'] = audit.pk
+        result['delta'] = delta
+        result['previous_weaknesses'] = _safe_json_load(prev.weaknesses_json, []) if prev else []
+
+    return JsonResponse(result)
+
+
+def _clean_autofix_text(text: str, section: str) -> str:
+    """Strip meta-instructions that an LLM might accidentally prepend (e.g. 'Remplacer le résumé par :')."""
+    t = (text or '').strip()
+    t = re.sub(
+        r'^(?:remplacer\s+[^:]{0,40}:|modifier\s+[^:]{0,50}(?:en\s+ajoutant\s*)?:?|ajouter\s+[^:]{0,40}:|résumé\s*:|compétences\s*:|proposition\s*:)\s*',
+        '',
+        t,
+        flags=re.IGNORECASE,
+    ).strip()
+    t = t.strip('"\'«» ')
+    if section == 'skills':
+        # Keep only clean comma-separated skill names
+        t = re.sub(r'^.*?(?:en ajoutant|ajouter)\s*', '', t, flags=re.IGNORECASE).strip('"\'«» .')
+    return t
+
+
+def api_ai_autofix(request):
+    """POST /api/cv/ai-autofix — Apply a single recommendation's suggested_fix OR restore a full snapshot."""
+    user, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    cv_id = payload.get('id_cv')
+    cv = CV.objects.filter(pk=cv_id).select_related('candidat__utilisateur', 'template').first()
+    if not cv or (user.role == 'Candidat' and cv.candidat.utilisateur != user):
+        return JsonResponse({'success': False, 'error': 'CV introuvable ou accès refusé.'}, status=403)
+
+    # Full snapshot restore for 1-click Undo
+    if payload.get('action') == 'restore_snapshot' and isinstance(payload.get('snapshot'), dict):
+        snap = payload['snapshot']
+        cv.resume = str(snap.get('resume') or '')
+        cv.experience = str(snap.get('experience') or '')
+        cv.competences = str(snap.get('competences') or '')
+        cv.formation = str(snap.get('formation') or '')
+        cv.save()
+        # Unmark recommendation card if rec_idx provided
+        rec_idx = payload.get('rec_idx')
+        if rec_idx is not None:
+            latest_a = CVAudit.objects.filter(cv=cv).order_by('-created_at').first()
+            if latest_a:
+                recs = _safe_json_load(latest_a.recommendations_json, [])
+                if isinstance(rec_idx, int) and 0 <= rec_idx < len(recs):
+                    recs[rec_idx]['applied'] = False
+                    latest_a.recommendations_json = json.dumps(recs, ensure_ascii=False)
+                    latest_a.save(update_fields=['recommendations_json'])
+        live_det = ai_suite_service.run_deterministic_audit(
+            ai_suite_service.build_cv_plain_text(cv), cv.info_contact or '', cv.titre_poste or ''
+        )
+        return JsonResponse({
+            'success': True,
+            'updated_cv_text': ai_suite_service.build_cv_plain_text(cv),
+            'cv_fields': {
+                'summary': cv.resume or '',
+                'experience': cv.experience or '',
+                'skills': cv.competences or '',
+                'education': cv.formation or '',
+            },
+            'live_metrics': {
+                'score_ats': live_det['base_score_ats'],
+                'sub_scores': live_det['sub_scores'],
+            },
+            'preview_srcdoc': _build_rendered_cv_srcdoc(cv),
+        })
+
+    section = (payload.get('section') or '').strip().lower()
+    raw_fix = (payload.get('suggested_fix') or '').strip()
+    fix_text = _clean_autofix_text(raw_fix, section)
+    if not fix_text:
+        return JsonResponse({'success': False, 'error': 'Texte de correction vide.'}, status=400)
+
+    snapshot = {
+        'resume': cv.resume or '',
+        'experience': cv.experience or '',
+        'competences': cv.competences or '',
+        'formation': cv.formation or '',
+    }
+
+    if section == 'summary':
+        cv.resume = fix_text[:2000]
+    elif section == 'skills':
+        existing = [s.strip() for s in (cv.competences or '').split(',') if s.strip()]
+        additions = [s.strip().strip('"\'«».') for s in fix_text.split(',') if s.strip().strip('"\'«».')]
+        for a in additions:
+            if len(a) <= 45 and a.lower() not in {e.lower() for e in existing}:
+                existing.append(a)
+        cv.competences = ', '.join(existing)
+    elif section == 'experience':
+        cur = (cv.experience or '').strip()
+        cv.experience = (cur + '\n• ' + fix_text) if cur else ('• ' + fix_text)
+    elif section == 'education':
+        cur = (cv.formation or '').strip()
+        cv.formation = (cur + '\n' + fix_text) if cur else fix_text
+    else:
+        return JsonResponse({'success': False, 'error': f'Section non supportée : {section}'}, status=400)
+
+    cv.save()
+
+    # Persist 'applied' flag on latest CVAudit recommendation so it stays ✓ Appliquée on reload
+    rec_idx = payload.get('rec_idx')
+    if rec_idx is not None:
+        latest_a = CVAudit.objects.filter(cv=cv).order_by('-created_at').first()
+        if latest_a:
+            recs = _safe_json_load(latest_a.recommendations_json, [])
+            if isinstance(rec_idx, int) and 0 <= rec_idx < len(recs):
+                recs[rec_idx]['applied'] = True
+                latest_a.recommendations_json = json.dumps(recs, ensure_ascii=False)
+                latest_a.save(update_fields=['recommendations_json'])
+
+    # Instant deterministic recalculation for live KPI bars (0ms LLM cost!)
+    live_det = ai_suite_service.run_deterministic_audit(
+        ai_suite_service.build_cv_plain_text(cv), cv.info_contact or '', cv.titre_poste or ''
+    )
+
+    return JsonResponse({
+        'success': True,
+        'snapshot': snapshot,
+        'updated_cv_text': ai_suite_service.build_cv_plain_text(cv),
+        'cv_fields': {
+            'summary': cv.resume or '',
+            'experience': cv.experience or '',
+            'skills': cv.competences or '',
+            'education': cv.formation or '',
+        },
+        'live_metrics': {
+            'score_ats': live_det['base_score_ats'],
+            'sub_scores': live_det['sub_scores'],
+        },
+        'preview_srcdoc': _build_rendered_cv_srcdoc(cv),
+    })
+
+
+def api_ai_six_second_scan(request):
+    """POST /api/cv/ai-six-second-scan — Recruiter 6-Second Scan Critique."""
+    user, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    cv_id = payload.get('id_cv')
+    cv = None
+    if cv_id:
+        cv = CV.objects.filter(pk=cv_id).select_related('candidat__utilisateur').first()
+        if cv and user.role == 'Candidat' and cv.candidat.utilisateur != user:
+            return JsonResponse({'success': False, 'error': 'Accès refusé.'}, status=403)
+
+    cv_text = payload.get('cvText') or (ai_suite_service.build_cv_plain_text(cv) if cv else '')
+    result = ai_suite_service.six_second_scan(
+        cv_text=cv_text,
+        target_role=payload.get('targetRole') or (cv.titre_poste if cv else ''),
+        job_description=payload.get('jobDescription', ''),
+    )
+    if not result.get('success'):
+        return JsonResponse(result, status=422)
+
+    if cv:
+        latest = CVAudit.objects.filter(cv=cv).order_by('-created_at').first()
+        if latest:
+            latest.six_second_scan_json = json.dumps(result, ensure_ascii=False)
+            latest.save(update_fields=['six_second_scan_json'])
+
+    return JsonResponse(result)
+
+
+# ── Module 2: CV Sur Mesure (Job Tailoring & Application Suite) Views & API ──
+
+def cv_guide_review(request, pk):
+    """Read-only review of the saved Tailoring Guide (Immersion Entreprise, Quiz 30s, Salaire, Outreach) for a Clone CV."""
+    cv, err = _get_owned_cv(request, pk)
+    if err:
+        return err
+
+    guide_obj = CVTailorGuide.objects.filter(cv=cv).order_by('-created_at').first()
+    if not guide_obj and cv.parent_cv_id:
+        guide_obj = CVTailorGuide.objects.filter(source_cv_id=cv.parent_cv_id).order_by('-created_at').first()
+
+    if not guide_obj:
+        messages.info(request, "Aucun guide d'entretien enregistré pour ce CV.")
+        return redirect('cv_studio:cv_tailor', pk=cv.pk)
+
+    job_data = _safe_json_load(guide_obj.job_data_json, {})
+    guide_data = _safe_json_load(guide_obj.guide_json, {})
+    cover_letter = _safe_json_load(guide_obj.cover_letter_json, {})
+    linkedin_dm = _safe_json_load(guide_obj.linkedin_dm_json, {})
+
+    return render(request, 'cv_studio/cv_guide_review.html', {
+        'cv': cv,
+        'guide_record': guide_obj,
+        'job_data': job_data,
+        'guide_data': guide_data,
+        'guide_json': json.dumps(guide_data, ensure_ascii=False).replace('</', '<\\/'),
+        'job_data_json': json.dumps(job_data, ensure_ascii=False).replace('</', '<\\/'),
+        'cover_letter': cover_letter,
+        'linkedin_dm': linkedin_dm,
+    })
+
+
+def cv_tailor(request, pk):
+    """Page CV Sur Mesure & Suite de Candidature (Module 2)."""
+    cv, err = _get_owned_cv(request, pk)
+    if err:
+        return err
+
+    from jobs.models import OffreEmploi
+    internal_jobs = OffreEmploi.objects.select_related('entreprise').order_by('-date_publication')[:12]
+    user_cvs = CV.objects.filter(candidat=cv.candidat).select_related('template').order_by('-date_mise_a_jour')
+    user_cv_cards = []
+    for ucv in user_cvs:
+        la = CVAudit.objects.filter(cv=ucv).order_by('-created_at').first()
+        user_cv_cards.append({
+            'cv': ucv,
+            'ats_score': la.score_ats if la else None,
+            'preview_srcdoc': _build_rendered_cv_srcdoc(ucv),
+        })
+    latest_guide = CVTailorGuide.objects.filter(source_cv=cv).order_by('-created_at').first()
+    cv_payload = _build_cv_payload(cv)
+    clones = CV.objects.filter(parent_cv=cv).order_by('-date_mise_a_jour')
+
+    return render(request, 'cv_studio/cv_tailor.html', {
+        'cv': cv,
+        'user_cvs': user_cvs,
+        'user_cv_cards': user_cv_cards,
+        'cv_payload_json': json.dumps(cv_payload, ensure_ascii=False).replace('</', '<\\/'),
+        'cv_text_json': json.dumps(ai_suite_service.build_cv_plain_text(cv), ensure_ascii=False).replace('</', '<\\/'),
+        'internal_jobs': internal_jobs,
+        'clones': clones,
+        'latest_guide': latest_guide,
+        'preview_srcdoc': _build_rendered_cv_srcdoc(cv),
+    })
+
+
+def api_analyze_job(request):
+    """POST /api/cv/analyze-job — Dual JD Input (Paste Text or URL/Firecrawl/DB)."""
+    _, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    result = ai_suite_service.analyze_job_posting(
+        job_text=payload.get('jobText', ''),
+        job_url=payload.get('jobUrl', ''),
+    )
+    return JsonResponse(result, status=200 if result.get('success') else 422)
+
+
+def api_tailor_questions(request):
+    """POST /api/cv/tailor-questions — 2-3 Clarifying Questions Before Tailoring."""
+    user, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    cv_id = payload.get('id_cv')
+    cv_text = payload.get('cvText', '')
+    if cv_id and not cv_text:
+        cv = CV.objects.filter(pk=cv_id).select_related('candidat__utilisateur').first()
+        if cv and (user.role != 'Candidat' or cv.candidat.utilisateur == user):
+            cv_text = ai_suite_service.build_cv_plain_text(cv)
+
+    result = ai_suite_service.generate_tailor_questions(
+        cv_text=cv_text,
+        job_data=payload.get('jobData') or {},
+    )
+    return JsonResponse(result, status=200 if result.get('success') else 422)
+
+
+def api_tailor_cv(request):
+    """POST /api/cv/tailor — Truthfulness-First Tailoring + Diff + Heatmap + Guide."""
+    user, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    cv_id = payload.get('id_cv')
+    cv = CV.objects.filter(pk=cv_id).select_related('candidat__utilisateur').first() if cv_id else None
+    if cv and user.role == 'Candidat' and cv.candidat.utilisateur != user:
+        return JsonResponse({'success': False, 'error': 'Accès refusé.'}, status=403)
+
+    cv_data = payload.get('cvData') or (_build_cv_payload(cv) if cv else {})
+    job_data = payload.get('jobData') or {}
+    qa_answers = payload.get('qaAnswers') or []
+
+    result = ai_suite_service.tailor_cv_suite(cv_data, job_data, qa_answers)
+    if not result.get('success'):
+        return JsonResponse(result, status=422)
+
+    if cv:
+        guide = CVTailorGuide.objects.create(
+            cv=cv,
+            source_cv=cv,
+            job_data_json=json.dumps(job_data, ensure_ascii=False),
+            qa_answers_json=json.dumps(qa_answers, ensure_ascii=False),
+            diff_json=json.dumps(result['diff'], ensure_ascii=False),
+            match_score_before=result['match_score_before'],
+            match_score_after=result['match_score_after'],
+            heatmap_json=json.dumps(result['heatmap'], ensure_ascii=False),
+            guide_json=json.dumps(result['guide'], ensure_ascii=False),
+        )
+        result['guide_id'] = guide.pk
+
+    return JsonResponse(result)
+
+
+def api_save_tailored_clone(request):
+    """POST /api/cv/save-clone — Never overwrite Master CV; save linked tailored clone."""
+    user, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    master = CV.objects.filter(pk=payload.get('id_cv')).select_related('candidat__utilisateur', 'template').first()
+    if not master or (user.role == 'Candidat' and master.candidat.utilisateur != user):
+        return JsonResponse({'success': False, 'error': 'CV source introuvable ou accès refusé.'}, status=403)
+
+    job_data = payload.get('jobData') or {}
+    accepted = payload.get('acceptedFields') or {}
+    title = (job_data.get('title') or 'Poste Cible').strip()[:80]
+    company = (job_data.get('company') or 'Entreprise').strip()[:80]
+    clone_name = f"CV — {title} @ {company}"[:250]
+
+    clone = CV.objects.create(
+        candidat=master.candidat,
+        template=master.template,
+        parent_cv=master,
+        is_tailored=True,
+        nom_document=clone_name,
+        nom_complet=master.nom_complet,
+        titre_poste=accepted.get('title') or master.titre_poste,
+        resume=accepted.get('summary') or master.resume,
+        info_contact=master.info_contact,
+        experience=accepted.get('experience') or master.experience,
+        formation=master.formation,
+        competences=accepted.get('skills') or master.competences,
+        langues=master.langues,
+        url_photo=master.url_photo,
+        couleur_theme=master.couleur_theme,
+        statut='Actif',
+        target_job_json=json.dumps(job_data, ensure_ascii=False),
+        target_job_url=job_data.get('source_url') or '',
+    )
+
+    guide_id = payload.get('guide_id')
+    if guide_id:
+        guide = CVTailorGuide.objects.filter(pk=guide_id, source_cv=master).first()
+        if guide:
+            guide.cv = clone
+            guide.save(update_fields=['cv'])
+
+    return JsonResponse({
+        'success': True,
+        'clone_id': clone.pk,
+        'clone_name': clone.nom_document,
+        'detail_url': f'/cv-studio/{clone.pk}/',
+    })
+
+
+def api_generate_outreach(request):
+    """POST /api/cv/generate-outreach — Tailored Cover Letter & LinkedIn DM."""
+    _, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    result = ai_suite_service.generate_outreach(
+        job_data=payload.get('jobData') or {},
+        cv_diff=payload.get('cvDiff') or {},
+        company_summary=payload.get('companySummary', ''),
+        tone=payload.get('tone', 'direct'),
+        language=payload.get('language', 'auto'),
+    )
+    if result.get('success') and payload.get('guide_id'):
+        guide = CVTailorGuide.objects.filter(pk=payload.get('guide_id')).first()
+        if guide:
+            guide.cover_letter_json = json.dumps(result['cover_letter'], ensure_ascii=False)
+            guide.linkedin_dm_json = json.dumps(result['linkedin_dm'], ensure_ascii=False)
+            guide.save(update_fields=['cover_letter_json', 'linkedin_dm_json'])
+
+    return JsonResponse(result, status=200 if result.get('success') else 422)
+
+
+def api_generate_salary_script(request):
+    """POST /api/cv/generate-salary-script — Spoken dialogue + counter-offer email for target salary."""
+    _, payload, err = _authorize_ai_request(request)
+    if err:
+        return err
+
+    result = ai_suite_service.generate_salary_script(
+        job_data=payload.get('jobData') or {},
+        target_salary=payload.get('targetSalary') or 0,
+        period=payload.get('period', 'annual'),
+        currency=payload.get('currency', 'TND'),
+        match_score=int(payload.get('matchScore') or 80),
+        key_strengths=payload.get('keyStrengths') or [],
+    )
+    return JsonResponse(result, status=200 if result.get('success') else 422)

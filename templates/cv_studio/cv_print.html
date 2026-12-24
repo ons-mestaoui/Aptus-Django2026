@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Impression CV — {{ cv.nom_document }} ({{ cv.nom_complet }})</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="{% static 'js/cv_recolor.js' %}"></script>
   <style>
@@ -152,6 +152,19 @@
 
     .pdf-export #cv-preview-content { box-shadow: none !important; }
     .pdf-export .print-page-stage { padding: 0 !important; }
+
+    /* Arabic RTL support */
+    #cv-preview-content.cv-rtl {
+      direction: rtl !important;
+      text-align: right !important;
+      font-family: 'Cairo', 'Tajawal', 'Inter', sans-serif !important;
+    }
+    #cv-preview-content.cv-rtl .cv-section-title {
+      border-left: none;
+      border-right: 4px solid var(--cv-accent);
+      padding-left: 0;
+      padding-right: 0.7rem;
+    }
 
     @media print {
       body { background: #ffffff !important; }
@@ -320,6 +333,15 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     if (window.lucide) lucide.createIcons();
+
+    // Auto-apply Arabic RTL & Cairo/Tajawal font when the CV content contains Arabic script
+    (function() {
+      const box = document.getElementById('cv-preview-content');
+      if (box && /[\u0600-\u06FF]/.test(box.innerText || '')) {
+        box.classList.add('cv-rtl');
+        box.setAttribute('dir', 'rtl');
+      }
+    })();
 
     // Génère un vrai fichier PDF A4 (sans passer par la boîte de dialogue d'impression).
     function downloadCvPdf() {

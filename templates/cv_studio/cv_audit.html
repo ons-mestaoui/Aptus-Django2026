@@ -1,0 +1,729 @@
+{% extends 'layout_front.html' %}
+{% load static %}
+
+{% block title %}Audit Stratégique IA — {{ cv.nom_document }} | Aptus{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cv_premium.css' %}?v=20261223d">
+<style>
+  /* Exact job card styles reused from /offres/ for consistency */
+  .job-card-grid-item { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; height: 100%; transition: all .25s ease; box-shadow: var(--shadow-sm); }
+  .job-card-grid-item:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--accent-primary); }
+  .job-card-img-header { position: relative; height: 150px; overflow: hidden; background: var(--bg-secondary); }
+  .job-card-img-header img { width: 100%; height: 100%; object-fit: cover; }
+  .company-avatar-box { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-primary-light); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .job-card-title { font-size: 0.98rem; font-weight: 700; color: var(--text-primary); margin: 0; }
+  .job-card-company-sub { font-size: 0.78rem; color: var(--text-secondary); }
+  .job-card-desc-clamp { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 0.65rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tag-skill-badge { font-size: 0.75rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border-color); padding: 4px 10px; border-radius: 8px; display: inline-flex; gap: 6px; align-items: flex-start; max-width: 100%; }
+  .meta-tag-pill { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); background: var(--bg-secondary); padding: 3px 9px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px; }
+  .btn-voir-detail-gradient { background: var(--gradient-primary); color: #fff !important; font-size: 0.76rem; font-weight: 700; padding: 6px 12px; border-radius: 10px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+  .audit-live-preview-box { width: 100%; aspect-ratio: 1 / 1.414; background: #fff; border-radius: 16px; border: 1px solid var(--border-color); overflow: hidden; box-shadow: var(--shadow-md); }
+  .audit-live-preview-iframe { width: 794px; height: 1123px; border: none; transform-origin: top left; pointer-events: none; background: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1320px;">
+  <!-- Top Bar -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <a href="{% url 'cv_studio:cv_detail' cv.pk %}" class="text-secondary small d-inline-flex align-items-center gap-1" style="text-decoration:none; font-weight:600;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Retour au CV
+    </a>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      <button type="button" id="btn-run-scan" class="btn-primary-cv tooltip-trigger" data-tooltip="Simule le regard d'un recruteur pressé en 6 secondes : verdict GO / À améliorer, points qui accrochent, red flags et quick win." style="border-radius:99px; padding:8px 18px; font-size:0.86rem; display:inline-flex; align-items:center; gap:7px; background:linear-gradient(135deg,#00A3DA 0%,#6B34A3 100%); box-shadow:0 6px 18px rgba(0,163,218,0.28);" onclick="runSixSecondScan()" title="Simule le regard d'un recruteur pressé en 6 secondes : verdict GO / À améliorer, points qui accrochent, red flags et quick win.">
+        <i data-lucide="eye" style="width:16px;height:16px;"></i>
+        <span>Scan Recruteur 6s</span>
+      </button>
+      <button type="button" id="btn-run-audit" class="btn-ai-premium" onclick="runHybridAudit()">
+        <i data-lucide="sparkles" style="width:15px;height:15px;"></i>
+        <span>Lancer / Actualiser l'Audit IA</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ BLOC 1 : VISION GLOBALE & KPIs CRITIQUES (Pyramide inversée BI) ═══ -->
+  <section class="aptus-glass-hero">
+    <div class="d-flex align-items-center gap-4 flex-wrap">
+      <div class="ats-hero-ring" id="hero-score-ring" style="--score: {{ latest_audit.score_ats|default:0 }};">
+        <span class="ats-hero-ring__val" id="hero-score-val">{{ latest_audit.score_ats|default:'--' }}</span>
+        <span class="ats-hero-ring__sub">SCORE ATS</span>
+      </div>
+      <div style="flex:1; min-width:260px;">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+          <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent-primary);">
+            1. Vision Globale &amp; KPIs
+          </span>
+          <span id="audit-delta-badge" class="audit-delta-badge flat" style="display:none;"></span>
+          <span id="scan-verdict-pill" class="scan-verdict-badge go" style="display:none; padding:4px 12px; font-size:0.74rem;"></span>
+        </div>
+        <h1 class="h3 fw-bold mb-1" style="color:var(--text-primary);">{{ cv.nom_document }}</h1>
+        <p class="mb-3" id="hero-explanation" style="color:var(--text-secondary); font-size:0.94rem; max-width:740px;">
+          {% if latest_audit %}{{ latest_audit.score_explanation }}{% else %}Cliquez sur <strong>Lancer / Actualiser l'Audit IA</strong> pour obtenir votre score ATS hybride, vos corrections et votre benchmarking marché.{% endif %}
+        </p>
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+          <input type="text" id="audit-target-role" class="form-control" style="max-width:240px; border-radius:12px;" value="{{ cv.titre_poste|default:'' }}" placeholder="Poste cible">
+          <select id="audit-seniority" class="form-control" style="max-width:140px; border-radius:12px;">
+            <option value="junior">Junior</option>
+            <option value="mid" selected>Intermédiaire</option>
+            <option value="senior">Senior</option>
+          </select>
+          <input type="text" id="audit-country" class="form-control" style="max-width:130px; border-radius:12px;" value="Tunisie" placeholder="Pays">
+          <select id="audit-currency" class="form-control" style="max-width:95px; border-radius:12px;">
+            <option value="TND" selected>TND</option>
+            <option value="EUR">EUR</option>
+            <option value="USD">USD</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-4">
+      <div class="col-6 col-md-3"><div class="aptus-glass-card py-3"><div class="d-flex justify-content-between small fw-bold"><span class="text-secondary">Structure</span><span id="sub-structure">{{ latest_audit.sub_scores.structure|default:'--' }}%</span></div><div class="subscore-bar-track"><div class="subscore-bar-fill" id="bar-structure" style="width:{{ latest_audit.sub_scores.structure|default:0 }}%;"></div></div></div></div>
+      <div class="col-6 col-md-3"><div class="aptus-glass-card py-3"><div class="d-flex justify-content-between small fw-bold"><span class="text-secondary">Qualité contenu</span><span id="sub-content">{{ latest_audit.sub_scores.content_quality|default:'--' }}%</span></div><div class="subscore-bar-track"><div class="subscore-bar-fill" id="bar-content" style="width:{{ latest_audit.sub_scores.content_quality|default:0 }}%;"></div></div></div></div>
+      <div class="col-6 col-md-3"><div class="aptus-glass-card py-3"><div class="d-flex justify-content-between small fw-bold"><span class="text-secondary">Mots-clés</span><span id="sub-keywords">{{ latest_audit.sub_scores.keyword_relevance|default:'--' }}%</span></div><div class="subscore-bar-track"><div class="subscore-bar-fill" id="bar-keywords" style="width:{{ latest_audit.sub_scores.keyword_relevance|default:0 }}%;"></div></div></div></div>
+      <div class="col-6 col-md-3"><div class="aptus-glass-card py-3"><div class="d-flex justify-content-between small fw-bold"><span class="text-secondary">Impact / Chiffres</span><span id="sub-impact">{{ latest_audit.sub_scores.impact_metrics|default:'--' }}%</span></div><div class="subscore-bar-track"><div class="subscore-bar-fill" id="bar-impact" style="width:{{ latest_audit.sub_scores.impact_metrics|default:0 }}%;"></div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ═══ SCAN 6 SECONDES (SI LANCÉ) ═══ -->
+  <section class="aptus-glass-card mb-4" id="six-second-card" style="{% if not latest_audit.six_second_scan %}display:none;{% endif %}">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <i data-lucide="timer" style="width:20px;height:20px;color:var(--accent-primary);"></i>
+        <h2 class="h5 fw-bold mb-0" style="color:var(--text-primary);">Critique Recruteur « Scan 6 Secondes »</h2>
+      </div>
+      <span id="scan-verdict-badge" class="scan-verdict-badge go">GO</span>
+    </div>
+    <p id="scan-verdict-reason" class="fw-semibold small mb-3" style="color:var(--text-primary);"></p>
+    <div class="row g-3">
+      <div class="col-md-6"><div class="p-3 rounded-4 h-100" style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28);"><div class="fw-bold small mb-2" style="color:#059669;"><i data-lucide="eye" style="width:14px;height:14px;"></i> Ce qui accroche immédiatement</div><ul id="scan-impressions" class="small mb-0 ps-3"></ul></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-4 h-100" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28);"><div class="fw-bold small mb-2" style="color:#dc2626;"><i data-lucide="alert-triangle" style="width:14px;height:14px;"></i> Red Flags instantanés</div><ul id="scan-red-flags" class="small mb-0 ps-3"></ul></div></div>
+    </div>
+    <div class="mt-3 p-3 rounded-4 small" style="background:var(--accent-primary-light); border:1px solid var(--accent-primary);"><strong style="color:var(--accent-primary);">Quick Win :</strong> <span id="scan-quick-win"></span></div>
+  </section>
+
+  <!-- ═══ BLOC 2 : COMPARAISON INTERACTIVE + APERÇU TEMPS RÉEL (STICKY) ═══ -->
+  <section class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="aptus-glass-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+            <i data-lucide="wand-2" style="width:18px;height:18px;color:var(--accent-primary);"></i> 2. Corrections Proposées
+          </h2>
+        </div>
+        <div id="recommendations-list"><p class="text-secondary small mb-0">Aucune proposition pour le moment. Lancez l'audit IA ci-dessus.</p></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="aptus-glass-card" style="position:sticky; top:84px;">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <h3 class="h6 fw-bold mb-0" style="color:var(--text-primary);">Aperçu Temps Réel du CV</h3>
+          <span class="badge rounded-pill" style="background:rgba(16,185,129,0.14); color:#059669; font-size:0.68rem;">Sync live</span>
+        </div>
+        <!-- Smart-Fit, Mode Lecture & Mode Bionique Toolbar -->
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-2 px-2 py-2 rounded-3" style="background:var(--bg-secondary); border:1px solid var(--border-color); font-size:0.74rem; font-weight:600; color:var(--text-secondary);">
+          <label class="d-inline-flex align-items-center gap-1 m-0" style="cursor:pointer;" title="Ajuste automatiquement les espacements pour que le CV tienne sur 1 page A4">
+            <input type="checkbox" id="audit-smart-fit" onchange="toggleAuditSmartFit(this.checked)"> Smart-Fit
+          </label>
+          <label class="d-inline-flex align-items-center gap-1 m-0" style="cursor:pointer;" title="Police OpenDyslexic pour faciliter la lecture">
+            <input type="checkbox" id="audit-dyslexia" onchange="toggleAuditDyslexia(this.checked)"> Mode Lecture
+          </label>
+          <label class="d-inline-flex align-items-center gap-1 m-0" style="cursor:pointer;" title="Met en gras le début des mots pour relire plus rapidement">
+            <input type="checkbox" id="audit-bionic" onchange="toggleAuditBionic(this.checked)"> Mode Bionique
+          </label>
+        </div>
+        <div class="audit-live-preview-box" id="audit-preview-box">
+          <iframe class="audit-live-preview-iframe" id="audit-preview-iframe" srcdoc="{{ preview_srcdoc|escape }}" title="Aperçu CV temps réel"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ BLOC 3 : COMPÉTENCES MANQUANTES (AVERTISSEMENT ÉTHIQUE + FORMATIONS FILTRÉES) ═══ -->
+  <section class="aptus-glass-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+          <i data-lucide="alert-triangle" style="width:19px;height:19px;color:#f59e0b;"></i> 3. Compétences Manquantes — Vérification &amp; Formations
+        </h2>
+        <p class="small text-secondary mb-0">Possédez-vous réellement l'une de ces compétences (oubliée par erreur), ou souhaitez-vous vous former dessus sur Aptus ?</p>
+      </div>
+      <a id="btn-all-suggested-trainings" href="{% url 'training:formation_list' %}" class="btn-secondary-cv" style="text-decoration:none; border-radius:99px; padding:7px 14px; font-size:0.8rem; display:none; align-items:center; gap:6px;">
+        <i data-lucide="graduation-cap" style="width:15px;height:15px;color:#10b981;"></i> Voir les formations suggérées
+      </a>
+    </div>
+    <div id="missing-skills-cards" class="row g-3">
+      <div class="col-12 small text-secondary">Lancez l'audit pour identifier les compétences manquantes critiques.</div>
+    </div>
+  </section>
+
+  <!-- ═══ BLOC 4 : POINTS FORTS & POINTS À RENFORCER (CARTES VISUELLES) ═══ -->
+  <section class="row g-4 mb-4">
+    <div class="col-md-6">
+      <div class="aptus-glass-card h-100">
+        <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-2" style="color:#059669;"><i data-lucide="check-circle" style="width:18px;height:18px;"></i> 4. Points Forts</h3>
+        <div id="strengths-list" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="aptus-glass-card h-100">
+        <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-2" style="color:#d97706;"><i data-lucide="alert-circle" style="width:18px;height:18px;"></i> Points à Renforcer</h3>
+        <div id="weaknesses-list" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ BLOC 5 : BENCHMARKING MARCHÉ & CONSEIL D'EXPERT ═══ -->
+  <section class="aptus-glass-card mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+      <div>
+        <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+          <i data-lucide="bar-chart-3" style="width:19px;height:19px;color:var(--accent-primary);"></i> 5. Benchmarking Marché
+        </h2>
+        <p id="benchmark-subtitle" class="small text-secondary mb-0">
+          Basé sur les standards mondiaux du recrutement pour un poste de {{ cv.titre_poste|default:'ce profil' }}, voici les expertises qu'il vous manque pour passer au niveau supérieur.
+        </p>
+      </div>
+      <span id="market-pill" class="badge rounded-pill" style="background:var(--accent-primary-light); color:var(--accent-primary); font-weight:700; padding:6px 12px;"></span>
+    </div>
+    <div id="benchmark-chips" class="d-flex flex-wrap gap-2 mt-3"></div>
+    <div class="expert-advice-quote">
+      <div class="small fw-bold text-uppercase mb-1" style="color:var(--accent-primary); font-style:normal; letter-spacing:0.06em;">Conseil d'Expert</div>
+      <span id="benchmark-advice">"Le marché actuel ne valorise plus seulement la maîtrise des outils, mais l'impact business. Concentrez-vous sur la démonstration de résultats quantifiables."</span>
+    </div>
+  </section>
+
+  <!-- ═══ BLOC 6 : OFFRES D'EMPLOI COMPATIBLES (MÊME DESIGN QUE /offres/) ═══ -->
+  <section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--text-primary);">
+        <i data-lucide="briefcase" style="width:19px;height:19px;color:#00A3DA;"></i> 6. Offres d'Emploi Compatibles sur Aptus
+      </h2>
+      <a href="{% url 'jobs:offre_list' %}" class="small fw-semibold" style="color:var(--accent-primary); text-decoration:none;">Voir toutes les offres →</a>
+    </div>
+    <div class="row g-4">
+      {% for jm in job_matches %}
+      {% with o=jm.offre %}
+      <div class="col-md-6 col-xl-4">
+        <div class="job-card-grid-item">
+          <div class="job-card-img-header">
+            <img src="{% if o.image %}{{ o.image.url }}{% else %}{{ o.card_image }}{% endif %}" alt="{{ o.titre }}" loading="lazy">
+            <span class="match-score-overlay-badge">{{ jm.score_pct }}% Match</span>
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <div class="d-flex align-items-start gap-2 mb-2">
+              <div class="company-avatar-box"><i data-lucide="building-2" style="width:18px;height:18px;"></i></div>
+              <div class="flex-grow-1 overflow-hidden">
+                <h3 class="job-card-title text-truncate" title="{{ o.titre }}">
+                  <a href="{% url 'jobs:offre_detail' o.pk %}" style="color:inherit; text-decoration:none;">{{ o.titre }}</a>
+                </h3>
+                <div class="job-card-company-sub text-truncate">{{ jm.entreprise }} &bull; {{ jm.country }}</div>
+              </div>
+            </div>
+            <p class="job-card-desc-clamp">{{ o.description|striptags|truncatewords:16 }}</p>
+            <div class="mb-2">
+              <div class="tag-skill-badge"><i data-lucide="award" style="width:13px;height:13px;flex-shrink:0;"></i><span>{{ o.competences_requises|default:'Voir détails'|truncatewords:8 }}</span></div>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <span class="meta-tag-pill"><i data-lucide="clock" style="width:12px;height:12px;"></i> {{ o.experience_requise|default:'1 an' }}</span>
+              {% if o.salaire %}<span class="meta-tag-pill"><i data-lucide="credit-card" style="width:12px;height:12px;"></i> {{ o.salaire|floatformat:0 }} {{ jm.currency }}</span>{% endif %}
+            </div>
+            <div class="d-flex align-items-center justify-content-between pt-2 border-top mt-auto gap-2" style="border-color:var(--border-color-light)!important;">
+              <a href="{% url 'cv_studio:cv_tailor' cv.pk %}?job_id={{ o.pk }}" class="btn-secondary-cv" style="padding:5px 10px; font-size:0.74rem; text-decoration:none; border-radius:9px;">Adapter CV</a>
+              <a href="{% url 'jobs:offre_detail' o.pk %}" class="btn-voir-detail-gradient"><i data-lucide="eye" style="width:13px;height:13px;"></i> Voir détails</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endwith %}
+      {% empty %}
+      <div class="col-12"><div class="aptus-glass-card text-center small text-secondary">Aucune offre active disponible pour le matching.</div></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div id="aptus-toast" class="toast-notification" role="status"><i data-lucide="check-circle" id="toast-icon" style="width:18px;height:18px;color:#10b981;"></i><span id="toast-message">Prêt</span></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CV_ID = {{ cv.pk }};
+const CSRF_TOKEN = '{{ csrf_token }}';
+let currentCvText = {{ cv_text_json|safe }};
+let currentCvFields = {{ cv_fields_json|safe }};
+let initialAudit = {{ latest_audit_json|safe }};
+let currentAuditData = null;
+let currentMissingSkills = [];
+let undoHistory = [];
+let cardSnapshots = {};
+let recItems = {};
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function cleanSuggestionPreview(s) {
+  return String(s || '').replace(/^(?:remplacer\s+[^:]{0,40}:|modifier\s+[^:]{0,50}:?|ajouter\s+[^:]{0,40}:|résumé\s*:|compétences\s*:|proposition\s*:)\s*/i, '').trim();
+}
+
+function setUndoButtonState() {
+  const btn = document.getElementById('btn-audit-undo');
+  if (!btn) return;
+  const hasUndo = undoHistory.length > 0;
+  btn.disabled = !hasUndo;
+  btn.style.opacity = hasUndo ? '1' : '0.55';
+  btn.style.borderColor = hasUndo ? 'var(--accent-primary)' : 'var(--border-color)';
+  btn.style.color = hasUndo ? 'var(--accent-primary)' : 'var(--text-secondary)';
+}
+
+function refreshLivePreview(srcdoc) {
+  const box = document.getElementById('audit-preview-box');
+  const ifr = document.getElementById('audit-preview-iframe');
+  if (ifr && srcdoc) {
+    ifr.srcdoc = srcdoc;
+    ifr.onload = () => {
+      scaleAuditPreview();
+      applyAllAuditPreviewModes();
+    };
+  }
+  if (box) {
+    box.classList.remove('emerald-flash');
+    void box.offsetWidth;
+    box.classList.add('emerald-flash');
+  }
+}
+
+/* ── Smart-Fit, Mode Lecture & Mode Bionique on Audit Live Preview ── */
+function applyAllAuditPreviewModes() {
+  if (document.getElementById('audit-smart-fit')?.checked) toggleAuditSmartFit(true);
+  if (document.getElementById('audit-dyslexia')?.checked) toggleAuditDyslexia(true);
+  if (document.getElementById('audit-bionic')?.checked) toggleAuditBionic(true);
+}
+
+function toggleAuditSmartFit(enabled) {
+  const doc = document.getElementById('audit-preview-iframe')?.contentDocument;
+  if (!doc || !doc.head || !doc.body) return;
+  let st = doc.getElementById('audit-smartfit-style');
+  if (!enabled) {
+    if (st) st.remove();
+    doc.body.style.zoom = '';
+    return;
+  }
+  if (!st) { st = doc.createElement('style'); st.id = 'audit-smartfit-style'; doc.head.appendChild(st); }
+  const h = () => Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+  doc.body.style.zoom = '';
+  st.textContent = 'body, body * { line-height: 1.25 !important; } .cv-section, section { margin-bottom: 8px !important; } .item { margin-bottom: 5px !important; }';
+  let zoom = 1;
+  while (h() > 1123 && zoom > 0.72) {
+    zoom -= 0.03;
+    doc.body.style.zoom = zoom.toFixed(2);
+  }
+}
+
+function toggleAuditDyslexia(enabled) {
+  // Parent page
+  const pId = 'audit-dyslexia-parent';
+  let pSt = document.getElementById(pId);
+  if (enabled && !pSt) {
+    pSt = document.createElement('style');
+    pSt.id = pId;
+    pSt.innerHTML = "@import url('https://cdn.jsdelivr.net/npm/opendyslexic@1.0.3/dist/opendyslexic.css'); body * { font-family: 'OpenDyslexic', sans-serif !important; line-height: 1.6 !important; }";
+    document.head.appendChild(pSt);
+  } else if (!enabled && pSt) {
+    pSt.remove();
+  }
+  // Preview iframe
+  const doc = document.getElementById('audit-preview-iframe')?.contentDocument;
+  if (!doc || !doc.head) return;
+  let iSt = doc.getElementById('audit-dyslexia-iframe');
+  if (enabled && !iSt) {
+    iSt = doc.createElement('style');
+    iSt.id = 'audit-dyslexia-iframe';
+    iSt.innerHTML = "@import url('https://cdn.jsdelivr.net/npm/opendyslexic@1.0.3/dist/opendyslexic.css'); * { font-family: 'OpenDyslexic', sans-serif !important; }";
+    doc.head.appendChild(iSt);
+  } else if (!enabled && iSt) {
+    iSt.remove();
+  }
+}
+
+function toggleAuditBionic(enabled) {
+  const doc = document.getElementById('audit-preview-iframe')?.contentDocument;
+  if (!doc || !doc.body) return;
+  doc.querySelectorAll('b.bionic').forEach(b => b.replaceWith(doc.createTextNode(b.textContent)));
+  doc.body.normalize();
+  if (!enabled) return;
+  const skip = 'script,style,noscript,h1,h2,h3,h4,.cv-name,.cv-title,.cv-section-title,b.bionic';
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => (!n.nodeValue || !n.nodeValue.trim() || !n.parentElement || n.parentElement.closest(skip))
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const words = node.nodeValue.split(/(\s+)/);
+    const frag = doc.createDocumentFragment();
+    words.forEach(w => {
+      if (!w || /^\s+$/.test(w) || w.length < 2) { frag.appendChild(doc.createTextNode(w)); return; }
+      const cut = w.length <= 3 ? 1 : Math.ceil(w.length * 0.5);
+      const b = doc.createElement('b');
+      b.className = 'bionic';
+      b.style.fontWeight = '800';
+      b.textContent = w.slice(0, cut);
+      frag.appendChild(b);
+      frag.appendChild(doc.createTextNode(w.slice(cut)));
+    });
+    node.parentNode.replaceChild(frag, node);
+  });
+}
+
+function scaleAuditPreview() {
+  const box = document.getElementById('audit-preview-box');
+  const ifr = document.getElementById('audit-preview-iframe');
+  if (box && ifr && box.clientWidth > 0) {
+    ifr.style.transform = `scale(${box.clientWidth / 794})`;
+  }
+}
+
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN, 'X-CSRFToken': CSRF_TOKEN },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erreur (${res.status})`);
+  return data;
+}
+
+function showToast(msg, icon = 'check-circle') {
+  const el = document.getElementById('aptus-toast');
+  document.getElementById('toast-message').textContent = msg;
+  const ic = document.getElementById('toast-icon');
+  ic.setAttribute('data-lucide', icon);
+  ic.style.color = icon === 'alert-triangle' ? '#ef4444' : '#10b981';
+  if (window.lucide) lucide.createIcons();
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3600);
+}
+
+function renderAudit(data) {
+  if (!data) return;
+  currentAuditData = data;
+  document.getElementById('hero-score-val').textContent = data.score_ats;
+  document.getElementById('hero-score-ring').style.setProperty('--score', data.score_ats);
+  document.getElementById('hero-explanation').textContent = data.score_explanation || '';
+
+  const deltaEl = document.getElementById('audit-delta-badge');
+  if (typeof data.delta === 'number') {
+    deltaEl.style.display = 'inline-flex';
+    deltaEl.className = 'audit-delta-badge ' + (data.delta > 0 ? 'up' : (data.delta < 0 ? 'down' : 'flat'));
+    deltaEl.textContent = `${data.delta > 0 ? '+' : ''}${data.delta} pts depuis la dernière analyse`;
+  }
+
+  const sub = data.sub_scores || {};
+  [['structure', 'structure'], ['content_quality', 'content'], ['keyword_relevance', 'keywords'], ['impact_metrics', 'impact']].forEach(([k, id]) => {
+    const v = sub[k] ?? 0;
+    document.getElementById(`sub-${id}`).textContent = `${v}%`;
+    document.getElementById(`bar-${id}`).style.width = `${v}%`;
+  });
+
+  const mp = data.market_positioning || {};
+  document.getElementById('market-pill').textContent = `${mp.market || 'Tunisie'} • Demande : ${mp.demand_level || 'Élevée'} • ${mp.salary_estimate || ''} ${mp.currency || ''}`.trim();
+
+  // Bloc 4 : Clean icon + text (no colored background boxes)
+  document.getElementById('strengths-list').innerHTML = (data.points_forts || []).map(x => `
+    <div class="py-1 small d-flex align-items-start gap-2" style="color:var(--text-primary);">
+      <i data-lucide="check-circle-2" style="width:16px;height:16px;color:#10b981;flex-shrink:0;margin-top:2px;"></i>
+      <span>${esc(x)}</span>
+    </div>
+  `).join('') || '<div class="small text-secondary">—</div>';
+
+  document.getElementById('weaknesses-list').innerHTML = (data.points_faibles || []).map(x => `
+    <div class="py-1 small d-flex align-items-start gap-2" style="color:var(--text-primary);">
+      <i data-lucide="alert-triangle" style="width:16px;height:16px;color:#f59e0b;flex-shrink:0;margin-top:2px;"></i>
+      <span>${esc(x)}</span>
+    </div>
+  `).join('') || '<div class="small text-secondary">—</div>';
+
+  // Bloc 2 : Clean recommendations (safe index-based click handlers — never breaks on apostrophes)
+  const recs = data.detailed_recommendations || [];
+  recItems = {};
+  const secLabels = { summary: 'Résumé', experience: 'Expérience', skills: 'Compétences', education: 'Formation' };
+  document.getElementById('recommendations-list').innerHTML = recs.length ? recs.map((r, idx) => {
+    const sec = (r.section || 'summary').toLowerCase();
+    const cleanFix = cleanSuggestionPreview(r.suggested_fix || '');
+    const isApplied = !!r.applied;
+    recItems[idx] = { sec, fix: cleanFix };
+    return `
+      <div id="rec-card-${idx}" class="p-3 rounded-4 mb-3" style="background:var(--bg-secondary); border:1px solid ${isApplied ? '#10b981' : 'var(--border-color)'}; transition: all 0.25s ease;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <span class="badge rounded-pill" style="background:var(--accent-primary-light); color:var(--accent-primary); font-weight:700; text-transform:uppercase; font-size:0.68rem;">${esc(secLabels[sec] || sec)} • Impact ${esc(r.impact || 'medium')}</span>
+          <div class="d-flex gap-2 align-items-center" id="rec-actions-${idx}">
+            ${isApplied
+              ? `<span class="badge rounded-pill" style="background:rgba(16,185,129,0.16); color:#059669; font-weight:700;">✓ Appliquée</span>`
+              : `<button type="button" class="btn-secondary-cv" style="padding:4px 10px; font-size:0.72rem; border-radius:99px;" onclick="ignoreRec(${idx})">Ignorer</button>`
+                + (cleanFix ? `<button type="button" class="btn-ai-premium" style="padding:5px 12px; font-size:0.72rem;" onclick="applyAutoFixByIdx(${idx}, this)"><i data-lucide="wand-2" style="width:12px;height:12px;"></i> Appliquer</button>` : '')
+            }
+          </div>
+        </div>
+        <div class="small fw-bold" style="color:var(--text-primary);">${esc(r.finding || '')}</div>
+        <div class="small text-secondary mb-2">${esc(r.correction || '')}</div>
+        ${cleanFix ? `<div class="ai-diff-box diff-after" style="font-size:0.82rem; max-height:130px;"><div class="ai-diff-label after-lbl">Proposition IA</div>${esc(cleanFix)}</div>` : ''}
+      </div>
+    `;
+  }).join('') : '<p class="small text-secondary mb-0">Aucune correction supplémentaire requise.</p>';
+
+  // Bloc 3 : Compétences Manquantes (always filtered against real CV skills)
+  currentMissingSkills = Array.from(data.missing_skills || []);
+  renderMissingSkillsCards();
+
+  // Bloc 5 : Benchmarking Marché
+  const bm = data.market_benchmark || {};
+  if (bm.subtitle) document.getElementById('benchmark-subtitle').textContent = bm.subtitle;
+  const bmSkills = bm.skills && bm.skills.length ? bm.skills : currentMissingSkills.slice(0, 4).map((s, i) => ({ skill: s, boost_pct: 4 + (i % 5) }));
+  document.getElementById('benchmark-chips').innerHTML = bmSkills.map(it => `
+    <span class="benchmark-chip">${esc(it.skill)} <span class="benchmark-chip__boost">+${esc(it.boost_pct || 5)}%</span></span>
+  `).join('');
+  if (bm.expert_advice) document.getElementById('benchmark-advice').textContent = `"${bm.expert_advice}"`;
+
+  if (data.six_second_scan) renderSixSecondScan(data.six_second_scan);
+  if (window.lucide) lucide.createIcons();
+}
+
+function getExistingSkillsSet() {
+  return new Set(
+    String(currentCvFields.skills || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+function renderMissingSkillsCards() {
+  const existing = getExistingSkillsSet();
+  const visibleMissing = currentMissingSkills.filter(sk => !existing.has(String(sk || '').trim().toLowerCase()));
+  const msBtn = document.getElementById('btn-all-suggested-trainings');
+  const box = document.getElementById('missing-skills-cards');
+  if (visibleMissing.length) {
+    msBtn.href = `/formations/?suggested=1&competences=${encodeURIComponent(visibleMissing.join(','))}`;
+    msBtn.style.display = 'inline-flex';
+    box.innerHTML = visibleMissing.map((sk) => `
+      <div class="col-md-6">
+        <div class="p-3 rounded-4 h-100" style="background:var(--bg-secondary); border:1px solid rgba(245,158,11,0.38);">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong style="color:var(--text-primary);">${esc(sk)}</strong>
+            <span class="hm-missing">Manquante</span>
+          </div>
+          <p class="small text-secondary mb-2">Possédez-vous réellement cette compétence (oubliée dans votre CV) ?</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn-ai-premium" style="padding:5px 11px; font-size:0.72rem;" onclick="addMissingSkillByName(${esc(JSON.stringify(sk))}, this)">Oui, l'ajouter</button>
+            <a href="/formations/?suggested=1&competences=${encodeURIComponent(sk)}" class="btn-secondary-cv" style="padding:5px 11px; font-size:0.72rem; text-decoration:none; border-radius:99px;">
+              <i data-lucide="graduation-cap" style="width:12px;height:12px;"></i> Me former
+            </a>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    msBtn.style.display = 'none';
+    box.innerHTML = '<div class="col-12 small" style="color:#059669; font-weight:600;">✓ Toutes les compétences critiques ont été traitées !</div>';
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+function addMissingSkillByName(sk, btnEl) {
+  if (!sk) return;
+  addMissingSkillConfirmed(sk, btnEl);
+}
+
+function ignoreRec(idx) {
+  const el = document.getElementById(`rec-card-${idx}`);
+  if (el) { el.style.opacity = '0.42'; el.style.pointerEvents = 'none'; }
+  showToast('Proposition ignorée.', 'info');
+}
+
+function renderSixSecondScan(scan) {
+  document.getElementById('six-second-card').style.display = 'block';
+  const isGo = scan.verdict === 'GO';
+  const label = isGo ? 'GO — Prêt à envoyer' : 'À améliorer avant d’envoyer';
+  ['scan-verdict-badge', 'scan-verdict-pill'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) { b.style.display = 'inline-flex'; b.className = 'scan-verdict-badge ' + (isGo ? 'go' : 'improve'); b.textContent = label; }
+  });
+  document.getElementById('scan-verdict-reason').textContent = scan.verdict_reason || '';
+  document.getElementById('scan-impressions').innerHTML = (scan.first_impressions || []).map(x => `<li class="mb-1">${esc(x)}</li>`).join('');
+  document.getElementById('scan-red-flags').innerHTML = (scan.red_flags || []).map(x => `<li class="mb-1">${esc(x)}</li>`).join('');
+  document.getElementById('scan-quick-win').textContent = scan.quick_win || '';
+}
+
+async function runHybridAudit() {
+  const btn = document.getElementById('btn-run-audit');
+  btn.classList.add('ai-loading'); btn.disabled = true;
+  try {
+    const res = await postJson('/api/cv/ai-analyze', {
+      id_cv: CV_ID,
+      cvText: currentCvText,
+      targetRole: document.getElementById('audit-target-role').value.trim(),
+      seniority: document.getElementById('audit-seniority').value,
+      country: document.getElementById('audit-country').value.trim(),
+      currency: document.getElementById('audit-currency').value
+    });
+    renderAudit(res);
+    showToast('Audit stratégique terminé !');
+  } catch (e) {
+    showToast(e.message, 'alert-triangle');
+  } finally {
+    btn.classList.remove('ai-loading'); btn.disabled = false;
+  }
+}
+
+async function runSixSecondScan() {
+  const btn = document.getElementById('btn-run-scan');
+  btn.disabled = true;
+  try {
+    const res = await postJson('/api/cv/ai-six-second-scan', { id_cv: CV_ID, cvText: currentCvText, targetRole: document.getElementById('audit-target-role').value.trim() });
+    renderSixSecondScan(res);
+    showToast('Scan Recruteur 6s terminé !');
+  } catch (e) {
+    showToast(e.message, 'alert-triangle');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function applyAutoFixByIdx(idx, btnEl) {
+  const item = recItems[idx];
+  if (!item) return;
+  applyAutoFix(idx, item.sec, item.fix, btnEl);
+}
+
+function addMissingSkillByIdx(sIdx, btnEl) {
+  const sk = currentMissingSkills[sIdx];
+  if (!sk) return;
+  addMissingSkillConfirmed(sk, btnEl);
+}
+
+function updateLiveKpis(liveMetrics) {
+  if (!liveMetrics) return;
+  if (typeof liveMetrics.score_ats === 'number') {
+    document.getElementById('hero-score-val').textContent = liveMetrics.score_ats;
+    document.getElementById('hero-score-ring').style.setProperty('--score', liveMetrics.score_ats);
+  }
+  const sub = liveMetrics.sub_scores || {};
+  [['structure', 'structure'], ['content_quality', 'content'], ['keyword_relevance', 'keywords'], ['impact_metrics', 'impact']].forEach(([k, id]) => {
+    if (typeof sub[k] === 'number') {
+      document.getElementById(`sub-${id}`).textContent = `${sub[k]}%`;
+      document.getElementById(`bar-${id}`).style.width = `${sub[k]}%`;
+    }
+  });
+}
+
+async function applyAutoFix(idx, section, suggestedFix, btnEl) {
+  if (btnEl) { btnEl.classList.add('ai-loading'); btnEl.disabled = true; }
+  try {
+    const res = await postJson('/api/cv/ai-autofix', { id_cv: CV_ID, rec_idx: idx, section, suggested_fix: suggestedFix });
+    if (res.snapshot) {
+      undoHistory.push(res.snapshot);
+      cardSnapshots[idx] = { snapshot: res.snapshot, section, suggestedFix };
+      setUndoButtonState();
+    }
+    currentCvText = res.updated_cv_text || currentCvText;
+    if (res.cv_fields) currentCvFields = res.cv_fields;
+    if (res.live_metrics) updateLiveKpis(res.live_metrics);
+    if (res.preview_srcdoc) refreshLivePreview(res.preview_srcdoc);
+    renderMissingSkillsCards();
+
+    // Mark card as applied WITH inline "Annuler" button next to ✓ Appliquée
+    const card = document.getElementById(`rec-card-${idx}`);
+    const acts = document.getElementById(`rec-actions-${idx}`);
+    if (card) card.style.borderColor = '#10b981';
+    if (acts) {
+      acts.innerHTML = `<span class="badge rounded-pill" style="background:rgba(16,185,129,0.16); color:#059669; font-weight:700;">✓ Appliquée</span>`
+        + `<button type="button" class="btn-secondary-cv" style="padding:4px 10px; font-size:0.72rem; border-radius:99px; display:inline-flex; align-items:center; gap:4px;" onclick="undoRecCard(${idx})"><i data-lucide="undo-2" style="width:12px;height:12px;"></i> Annuler</button>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    showToast('Modification appliquée en temps réel !');
+  } catch (e) {
+    showToast(e.message, 'alert-triangle');
+    if (btnEl) { btnEl.classList.remove('ai-loading'); btnEl.disabled = false; }
+  }
+}
+
+async function undoRecCard(idx) {
+  const entry = cardSnapshots[idx];
+  if (!entry) return;
+  try {
+    const res = await postJson('/api/cv/ai-autofix', { id_cv: CV_ID, rec_idx: idx, action: 'restore_snapshot', snapshot: entry.snapshot });
+    currentCvText = res.updated_cv_text || currentCvText;
+    if (res.cv_fields) currentCvFields = res.cv_fields;
+    if (res.live_metrics) updateLiveKpis(res.live_metrics);
+    if (res.preview_srcdoc) refreshLivePreview(res.preview_srcdoc);
+    renderMissingSkillsCards();
+    delete cardSnapshots[idx];
+
+    const card = document.getElementById(`rec-card-${idx}`);
+    const acts = document.getElementById(`rec-actions-${idx}`);
+    if (card) card.style.borderColor = 'var(--border-color)';
+    if (acts) {
+      recItems[idx] = { sec: entry.section, fix: entry.suggestedFix };
+      acts.innerHTML = `<button type="button" class="btn-secondary-cv" style="padding:4px 10px; font-size:0.72rem; border-radius:99px;" onclick="ignoreRec(${idx})">Ignorer</button>`
+        + `<button type="button" class="btn-ai-premium" style="padding:5px 12px; font-size:0.72rem;" onclick="applyAutoFixByIdx(${idx}, this)"><i data-lucide="wand-2" style="width:12px;height:12px;"></i> Appliquer</button>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    showToast('Modification annulée !', 'undo-2');
+  } catch (e) {
+    showToast(e.message, 'alert-triangle');
+  }
+}
+
+async function addMissingSkillConfirmed(skill, btnEl) {
+  if (btnEl) { btnEl.classList.add('ai-loading'); btnEl.disabled = true; }
+  try {
+    const res = await postJson('/api/cv/ai-autofix', { id_cv: CV_ID, section: 'skills', suggested_fix: skill });
+    if (res.snapshot) { undoHistory.push(res.snapshot); setUndoButtonState(); }
+    currentCvText = res.updated_cv_text || currentCvText;
+    if (res.cv_fields) currentCvFields = res.cv_fields;
+    if (res.live_metrics) updateLiveKpis(res.live_metrics);
+    if (res.preview_srcdoc) refreshLivePreview(res.preview_srcdoc);
+    renderMissingSkillsCards();
+
+    // Remove ONLY this skill from the Missing Skills box (do NOT refresh all suggestions!)
+    currentMissingSkills = currentMissingSkills.filter(s => s.toLowerCase() !== skill.toLowerCase());
+    renderMissingSkillsCards();
+    showToast(`« ${skill} » ajoutée au CV en temps réel !`);
+  } catch (e) {
+    showToast(e.message, 'alert-triangle');
+    if (btnEl) { btnEl.classList.remove('ai-loading'); btnEl.disabled = false; }
+  }
+}
+
+async function undoLastAuditFix() {
+  const snap = undoHistory.pop();
+  if (!snap) return;
+  setUndoButtonState();
+  try {
+    const res = await postJson('/api/cv/ai-autofix', { id_cv: CV_ID, action: 'restore_snapshot', snapshot: snap });
+    currentCvText = res.updated_cv_text || currentCvText;
+    if (res.cv_fields) currentCvFields = res.cv_fields;
+    if (res.preview_srcdoc) refreshLivePreview(res.preview_srcdoc);
+    renderMissingSkillsCards();
+    showToast('Dernière modification annulée !', 'undo-2');
+  } catch (e) {
+    showToast(e.message, 'alert-triangle');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  scaleAuditPreview();
+  window.addEventListener('resize', scaleAuditPreview);
+  if (initialAudit) renderAudit(initialAudit);
+  if (window.lucide) lucide.createIcons();
+  if (new URLSearchParams(location.search).get('autostart') === '1') {
+    runHybridAudit();
+  }
+});
+</script>
+{% endblock %}

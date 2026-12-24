@@ -59,7 +59,13 @@
       <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
       <span>Retour à Mes CVs</span>
     </a>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'cv_studio:cv_audit' cv.pk %}" class="btn btn-sm" style="border-radius:10px; background:linear-gradient(135deg,#10b981,#3b82f6); color:#fff; font-weight:600;">
+        <i data-lucide="shield-check" style="width:15px;height:15px;"></i> Audit Stratégique IA
+      </a>
+      <a href="{% url 'cv_studio:cv_tailor' cv.pk %}" class="btn btn-sm" style="border-radius:10px; background:var(--gradient-primary); color:#fff; font-weight:600;">
+        <i data-lucide="target" style="width:15px;height:15px;"></i> CV Sur Mesure
+      </a>
       <a href="{% url 'cv_studio:cv_print' cv.pk %}" target="_blank" class="btn btn-sm btn-primary" style="border-radius:10px;">
         <i data-lucide="printer" style="width:15px;height:15px;"></i> Imprimer / Export PDF
       </a>
@@ -72,6 +78,29 @@
     </div>
   </div>
 
+  {% if request.GET.saved == '1' %}
+  <div id="post-save-ai-banner" class="p-4 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3" style="background:linear-gradient(135deg, rgba(16,185,129,0.10) 0%, rgba(107,52,163,0.10) 100%); border:1.5px solid rgba(107,52,163,0.35); border-radius:22px;">
+    <div>
+      <div class="d-flex align-items-center gap-2 fw-bold" style="color:var(--text-primary); font-size:1.05rem;">
+        <i data-lucide="sparkles" style="width:18px;height:18px;color:var(--accent-primary);"></i>
+        <span>CV enregistré ! Passez à l'étape suivante avec l'IA :</span>
+      </div>
+      <p class="small text-secondary mb-0 mt-1">Évaluez votre score ATS avec un scan recruteur 6 secondes, ou adaptez ce CV à une offre précise avec lettre &amp; DM LinkedIn.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      <a href="{% url 'cv_studio:cv_audit' cv.pk %}" class="btn btn-sm" style="border-radius:99px; padding:8px 16px; background:linear-gradient(135deg,#10b981,#3b82f6); color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
+        <i data-lucide="shield-check" style="width:15px;height:15px;"></i> Lancer l'Audit IA
+      </a>
+      <a href="{% url 'cv_studio:cv_tailor' cv.pk %}" class="btn btn-sm" style="border-radius:99px; padding:8px 16px; background:var(--gradient-primary); color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
+        <i data-lucide="target" style="width:15px;height:15px;"></i> Créer un CV Sur Mesure
+      </a>
+      <button type="button" class="btn btn-sm btn-link text-secondary p-1" aria-label="Fermer" onclick="document.getElementById('post-save-ai-banner').remove();">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+  </div>
+  {% endif %}
+
   <div class="row g-4">
     <!-- Left Column: Structured CV Details -->
     <div class="col-lg-7">
@@ -81,7 +110,12 @@
             <img src="{{ cv.url_photo }}" alt="{{ cv.nom_complet }}" class="cv-photo-avatar">
           {% endif %}
           <div>
-            <h2 class="h3 fw-bold mb-1" style="color:var(--text-primary);">{{ cv.nom_complet }}</h2>
+            <h2 class="h3 fw-bold mb-1" style="color:var(--text-primary);">
+              {{ cv.nom_complet }}
+              {% if cv.is_tailored %}
+                <span class="badge rounded-pill ms-2" style="font-size:0.65rem; background:var(--accent-primary-light); color:var(--accent-primary); vertical-align:middle;">Clone Sur Mesure</span>
+              {% endif %}
+            </h2>
             <div class="fw-semibold" style="color:{{ cv.couleur_theme|default:'var(--accent-primary)' }};">{{ cv.titre_poste|default:'Poste non spécifié' }}</div>
           </div>
         </div>
@@ -192,6 +226,44 @@
 {% endblock %}
 
 {% block extra_js %}
+{% if request.GET.prompt_audit == '1' %}
+<!-- Interactive Post-Save AI Audit Invitation Modal -->
+<div class="aptus-modal-overlay active" id="post-save-audit-modal">
+  <div class="aptus-modal-content" style="max-width:520px; border-radius:26px; padding:2.2rem; text-align:left; border:1px solid var(--border-color); background:var(--bg-primary);">
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+      <div class="modal-icon-circle icon-purple" style="width:62px;height:62px;margin:0;flex-shrink:0;">
+        <i data-lucide="shield-check" style="width:30px;height:30px;"></i>
+      </div>
+      <div>
+        <span style="font-size:0.7rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent-primary);">CV enregistré avec succès</span>
+        <h3 class="h4 fw-bold mb-0" style="color:var(--text-primary);">Voulez-vous lancer l'Analyse IA ?</h3>
+      </div>
+    </div>
+    <p class="small text-secondary mb-3" style="line-height:1.6;">
+      Avant d'envoyer votre CV à un recruteur, notre IA peut le vérifier en <strong>~10 secondes</strong> et calculer votre <strong>score ATS-friendly</strong> :
+    </p>
+    <div class="d-flex flex-column gap-2 mb-4">
+      <div class="p-3 rounded-3 small d-flex gap-2" style="background:var(--bg-secondary);">
+        <i data-lucide="check-circle" style="width:16px;height:16px;color:#10b981;flex-shrink:0;margin-top:2px;"></i>
+        <div><strong>C'est quoi un score ATS ?</strong> La mesure de lisibilité de votre CV par les logiciels de tri automatique des recruteurs.</div>
+      </div>
+      <div class="p-3 rounded-3 small d-flex gap-2" style="background:var(--bg-secondary);">
+        <i data-lucide="sparkles" style="width:16px;height:16px;color:var(--accent-primary);flex-shrink:0;margin-top:2px;"></i>
+        <div><strong>Que fait l'analyse IA ?</strong> Détecte les fautes, les mots-clés manquants, votre positionnement marché et propose des corrections en 1 clic (avec Undo).</div>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn-secondary-cv" style="flex:1; justify-content:center;" onclick="document.getElementById('post-save-audit-modal').classList.remove('active');">
+        Non, enregistrer simplement
+      </button>
+      <a href="{% url 'cv_studio:cv_audit' cv.pk %}?autostart=1" class="btn-ai-premium" style="flex:1.2; justify-content:center; text-decoration:none; border-radius:12px; padding:0.75rem 1rem;">
+        <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
+        <span>Oui, lancer l'analyse IA</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
 <script>
   function scaleDetailPreview() {
     const box = document.getElementById('detail-preview-box');

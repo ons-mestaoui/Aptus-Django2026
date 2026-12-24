@@ -28,6 +28,9 @@ class OffreEmploi(models.Model):
         verbose_name="Type de poste"
     )
     adresse = models.CharField(max_length=255, null=True, blank=True, verbose_name="Adresse de l'entreprise")
+    country = models.CharField(max_length=100, null=True, blank=True, default='Tunisie')
+    currency = models.CharField(max_length=10, null=True, blank=True, default='TND')
+    embedding_json = models.TextField(null=True, blank=True)
     image = models.ImageField(upload_to='offres/', null=True, blank=True, verbose_name="Image de l'offre")
 
     class Meta:

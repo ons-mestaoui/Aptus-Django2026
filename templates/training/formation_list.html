@@ -74,6 +74,24 @@
 
 {% block content %}
 <div class="container py-4">
+  {% if suggested_mode %}
+  <div class="mb-4 p-3 p-md-4 d-flex justify-content-between align-items-center flex-wrap gap-3" style="background:linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(107,52,163,0.10) 100%); border:1.5px solid rgba(16,185,129,0.45); border-radius:20px;">
+    <div>
+      <div class="fw-bold d-flex align-items-center gap-2" style="color:var(--text-primary);">
+        <i data-lucide="sparkles" style="width:18px;height:18px;color:#10b981;"></i>
+        <span>Formations suggérées pour combler vos compétences manquantes</span>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        {% for sk in suggested_skills %}
+          <span class="badge rounded-pill" style="background:rgba(16,185,129,0.18); color:#059669; font-weight:700; padding:5px 12px;">{{ sk }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    <a href="{% url 'training:formation_list' %}" class="btn btn-sm btn-outline-secondary" style="border-radius:99px; font-weight:600;">
+      Voir tout le catalogue
+    </a>
+  </div>
+  {% endif %}
   <!-- Bandeau -->
   <div class="fl-hero mb-4">
     <div class="row align-items-center g-4">

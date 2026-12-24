@@ -307,15 +307,38 @@
     </div>
   </div>
 
+  <!-- Dedicated CV Sur Mesure Banner CTA -->
+  {% if first_cv %}
+  <div class="aptus-glass-card mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3" style="background:linear-gradient(135deg, rgba(0,163,218,0.08) 0%, rgba(107,52,163,0.10) 100%); border:1.5px solid rgba(107,52,163,0.28);">
+    <div>
+      <div class="d-flex align-items-center gap-2 fw-bold" style="color:var(--text-primary); font-size:1.08rem;">
+        <i data-lucide="target" style="width:20px;height:20px;color:var(--accent-primary);"></i>
+        <span>CV Sur Mesure pour une offre d'emploi</span>
+      </div>
+      <p class="small text-secondary mb-0 mt-1">Choisissez un CV Master, collez l'offre (ou son lien) : l'IA adapte votre CV sans rien inventer, génère le briefing entreprise, le quiz 30s, la stratégie salariale et la lettre.</p>
+    </div>
+    <a href="{% url 'cv_studio:cv_tailor' first_cv.pk %}" class="btn-primary-cv" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none; white-space:nowrap;">
+      <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
+      <span>Lancer un CV Sur Mesure</span>
+    </a>
+  </div>
+  {% endif %}
+
   {% if cv_cards %}
   <div class="cv-compact-grid">
     {% for card in cv_cards %}
     {% with cv=card.cv %}
-    <div class="cv-miniature-card">
-      {% if card.is_ready %}
-      <div class="ready-badge">
-        <i data-lucide="check-circle" style="width:12px;height:12px;"></i>
-        <span>Prêt à l'envoi</span>
+    <div class="cv-miniature-card{% if cv.is_tailored %} cv-card-tailored-gold{% endif %}" style="{% if cv.is_tailored %}background:linear-gradient(145deg, #FFFDF0 0%, #FEF3C7 100%); border:1.5px solid #F59E0B;{% endif %}">
+      {% if cv.is_tailored %}
+      <div class="ready-badge" style="background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); top:-8px; right:-8px; box-shadow:0 6px 16px rgba(245,158,11,0.4);">
+        <i data-lucide="sparkles" style="width:12px;height:12px;"></i>
+        <span>Sur Mesure</span>
+      </div>
+      {% endif %}
+      {% if card.has_audit %}
+      <div class="ready-badge" style="background:{% if card.ats_score >= 80 %}linear-gradient(135deg, #10b981 0%, #059669 100%){% else %}linear-gradient(135deg, #f59e0b 0%, #d97706 100%){% endif %};{% if cv.is_tailored %} top:26px; right:-8px;{% endif %}">
+        <i data-lucide="{% if card.ats_score >= 80 %}check-circle{% else %}alert-circle{% endif %}" style="width:12px;height:12px;"></i>
+        <span>{% if card.ats_score >= 80 %}Prêt à l'envoi • {{ card.ats_score }}%{% else %}À améliorer • {{ card.ats_score }}%{% endif %}</span>
       </div>
       {% endif %}
 
@@ -338,10 +361,19 @@
 
       <div class="cv-miniature__info">
         <h3 class="cv-miniature__name">{{ cv.nom_document }}</h3>
-        <span class="cv-miniature__role">{{ cv.nom_complet }}{% if cv.titre_poste %} • {{ cv.titre_poste }}{% endif %}</span>
-        <div class="cv-miniature__meta">
-          <span class="cv-theme-dot" style="background:{{ card.theme }};"></span>
-          <span>{{ cv.template.nom|default:'Standard Aptus' }}</span>
+        <span class="cv-miniature__role text-truncate d-block" style="margin-bottom:10px;">{{ cv.nom_complet }}{% if cv.titre_poste %} • {{ cv.titre_poste }}{% endif %}</span>
+
+        <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:10px;">
+          <a href="{% url 'cv_studio:cv_audit' cv.pk %}" class="btn-ai-premium" style="width:100%; justify-content:center; padding:7px 12px; font-size:0.78rem; text-decoration:none; border-radius:10px;">
+            <i data-lucide="{% if card.has_audit %}bar-chart-2{% else %}shield-check{% endif %}" style="width:14px;height:14px;"></i>
+            <span>{% if card.has_audit %}Voir l'audit{% else %}Analyser (IA){% endif %}</span>
+          </a>
+          {% if cv.is_tailored %}
+          <a href="{% url 'cv_studio:cv_guide_review' cv.pk %}" class="btn-secondary-cv" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:6px 12px; font-size:0.76rem; text-decoration:none; border-radius:10px; border-color:var(--accent-primary); color:var(--accent-primary); font-weight:700;">
+            <i data-lucide="compass" style="width:14px;height:14px;"></i>
+            <span>Voir le Guide &amp; Entreprise</span>
+          </a>
+          {% endif %}
         </div>
 
         <div class="cv-miniature__actions">
